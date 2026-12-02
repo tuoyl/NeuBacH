@@ -26,6 +26,7 @@ product_reference.py, tie_fit.py, occult_fit.py, aperture_fit.py; apply_source.p
 """
 
 import json
+import os
 import shutil
 import sys
 import time as clock
@@ -46,6 +47,9 @@ log = lambda s="": print(s, flush=True)  # noqa: E731
 
 
 PREDICT_ROWS = 2_000_000                 # rows per call of the prediction
+# Threads of a fit: one per physical core. Measured 2026-12-02 on 2.1e6 rows (16 cores, 32 logical): 76 ms per tree
+# with 16 threads, 89 ms with all 32, 145 ms with 8; the loss is the same to five digits. NEUBACH_THREADS overrides.
+THREADS = int(os.environ.get("NEUBACH_THREADS", 0)) or max(1, (os.cpu_count() or 2) // 2)
 
 
 def lean_table(path: Path, first: int | None = None, scratch: Path | None = None):
@@ -123,7 +127,7 @@ def fit_family(x, cols, names, use, split, expected, targets, rounds: int = 2000
     part = (lambda r: np.asarray(x[r])) if cols is None else (lambda r: np.asarray(x[np.ix_(r, cols)]))
     train = lgb.Dataset(part(tr), init_score=offset[tr], feature_name=list(names), free_raw_data=True)
     valid = lgb.Dataset(part(va), init_score=offset[va], reference=train, free_raw_data=True)
-    par = {**B.LGB_PARAMS, "seed": 0}
+    par = {**B.LGB_PARAMS, "seed": 0, "num_threads": THREADS}
     for name, y, *more in targets:
         y = np.asarray(y, float)
         if more:
