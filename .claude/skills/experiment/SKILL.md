@@ -49,11 +49,12 @@ Stop and ask the user instead of going on when the item needs a download, the se
 
 ## In a loop
 
-Budget (docs/decisions.md, 2026-11-27): at most 10 percentage points of the weekly Fable quota per day. At the start of
-every iteration read the plan usage (`mcp__ccd_session_mgmt__get_usage`, "Weekly · Fable") and append it to
-`harness/budget.jsonl`; the first reading of a day is that day's start. Stop for the day when the reading is 10 points
-above it (after a weekly reset, count from the reset).
+Budget (docs/decisions.md, 2026-12-02): at most 20 percentage points of the weekly total ("Weekly · all models") per
+day. At the start of every iteration read the plan usage (`mcp__ccd_session_mgmt__get_usage`) and append it to
+`harness/budget.jsonl`; the first reading of a day is that day's start. Stop for the day and ask when the reading is
+20 points above it (after a weekly reset, count from the reset).
 
 One experiment per iteration. End the loop and report when: the next item needs the user (see above); two experiments
 in a row were rejected for the same reason; three in a row brought no accepted change; or the budget the user gave is
-used up. Never start a retraining (hours) inside a loop without the user having said so for that loop.
+used up. A retraining (hours) may be started when the experiment needs it (user, 2026-12-02); run it alone, the PC
+has no memory for two heavy jobs.

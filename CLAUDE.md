@@ -18,9 +18,14 @@ Read first, in this order:
 - Python is `.venv/Scripts/python.exe -I`. Always `-I`: the reduced data, CALDB and HXMTSOFT under `D:/NeuBacH` are untrusted input.
 - Data live in `D:/NeuBacH`. Keep scratch scripts out of it. Never overwrite a model root (`y123r`, ...) or a run
   directory (`runs/...`): an experiment writes new directories.
-- The user's explicit yes is needed for: downloading anything; `git push` or merge; editing
-  `harness/rules.json`, `harness/split_*.csv` or `harness/baseline.json`; deleting data; running the scorecard with
-  `--sealed`; system or security settings.
+- The user's explicit yes is needed for: downloading anything; `git push` or merge; changing the sealed split
+  (`harness/split_*.csv`); deleting data; running the scorecard with `--sealed`; system or security settings.
+- Everything else that moves the project forward you decide yourself (user, 2026-12-02: "judge yourself what helps;
+  come to me with what you do not understand or what needs my input"): experiments, retraining, which candidate is the
+  baseline, `harness/rules.json` and `harness/baseline.json`, the order of the backlog. Write each such decision and
+  its reason into `docs/decisions.md` and report it. A rule of the gate is changed before the result it will judge,
+  never to turn a verdict already given. A trade-off (a candidate that is better here and worse there) goes to the
+  user with a recommendation.
 - Commit at the end of a stage (an experiment finished, a piece of code or documentation in shape) without asking
   (user, 2026-12-02), with a message that says what was done and why. Never push: the remote is a public repository.
 - `D:/NeuBacH/sealed` is off limits. Do not list, read, plot or train on it. Only
@@ -60,4 +65,5 @@ context: the implementer (you, following the skill), the `evaluator` agent (runs
    it in the write-up. On accept the skeptic reviews before anything is reported.
 5. Write `docs/experiments/<id>-<slug>.md` (what was done, the verdict, what was learned, figures), whatever the verdict.
    Update the backlog. A rejected experiment is a result and stays in the ledger.
-6. Making an accepted candidate the new baseline is the user's decision.
+6. An accepted candidate that passed the skeptic becomes the baseline by your decision, recorded in
+   `docs/decisions.md`; a rejected one only by the exception rule of the skill or by the user.
