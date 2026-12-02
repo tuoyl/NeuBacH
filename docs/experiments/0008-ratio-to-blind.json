@@ -1,0 +1,41 @@
+{
+ "id": "0008",
+ "title": "Forward test of ratio trees: each science bin predicted per unit of the smoothed rate of the blind detector in the same band (trained to the end of 2022, judged on 2023-2025)",
+ "hypothesis": "The forward test (ledger, 2026-12-02) showed that trees trained to the end of 2022 fail once the orbit decays below the range they were trained on: on the 138 blank-sky observations from 2023 Q4 on (blank_far) the trees alone are biased by -4.4% at 26-100 keV with a scatter of 4.8%, the default product has a scatter of 3.8% and chi2/dof 15.4, and the nine new Crab observations fit with chi2/dof 46 (trees). The bias is negative because a tree gives, for inputs below its range, the value at the edge of the range, that is the lowest background rate it has seen. If the trees predict the ratio of a science bin to the rate the blind detector measures at the same time in the same band, the quantity that stays at its edge value outside the range is the ratio, and the prediction follows the measured monitor down. The forward error of the trees should then fall to the size of the drift of the ratio.",
+ "mechanism": "The blind detector is a NaI crystal of the same kind behind a closed collimator: it sees the particle background and the activation lines and no sky. Check made before this card on the blank sky of the training table (good time, 633 observations, scratch script ratio.py): by 2025 Q1 the rates of the science detectors are 27% to 39% below their median before 2023 in the five bands of 26-150 keV, while the ratio science / blind in the same band has moved by +2.9% to +7.0% (26-30 keV +3.0%, 30-50 keV +7.0%, 50-80 keV +3.6%, 80-100 keV +3.2%, 100-150 keV +2.9%); in 2023 Q4 to 2024 Q3 the ratio is within -0.2% to +4.5%. Implementation: the logarithm of the blind rate smoothed over 256 s (columns blind_<band>_s256, already inputs of the trees; the band is the one the centre of the bin falls in, above 150 keV the band of 100-150 keV) is added to the offset log(live time) of the Poisson fit, in training and in prediction. Inside the range the trees can represent what they represented before, because the same smoothed rate is one of their inputs and boosting is additive in the logarithm; the counting noise of the monitor (2.5% to 4% per 256 s) is the risk: what the trees do not learn back goes into the prediction. Expected on the far quarters: the bias of the trees goes from -4.4% to between 0 and +3% (the ratio drifts upwards, so the prediction is now low), their scatter from 4.8% to below 3%; the default product, whose level is already corrected by the tie to the high band and by the occultation monitor, gains less in level but should gain in shape (chi2/dof 15.4, tilt 4.2%) because the lines of the blind detector fall with those of the science detectors. On the near quarters (2023 Q1-Q3, 61 observations, inputs mostly inside the range) the default product should stay where it is (scatter 0.71%). The Crab after 2023-11 also carries a residual that is not background (backlog item 2: chi2/dof 2.6-6 in period), so its chi2/dof cannot come below about 4; the trees alone should come down from 46 by a large factor. Not judged here: whether the ratio trees cost anything inside the training period against the baseline (blank.*, blank_new.*, crab_tested.*, crab_after.* of the baseline scorecard). That needs trees trained on all data and is a second card (0009), written only if this one is accepted; adoption is decided there, not here. Known limits of the forward test stay: the exposure-loss curve and the CsI gain table use data after the cut.",
+ "change": "src/neubach/products/background.py: MONITOR_BANDS, monitor_columns(), monitor_offset(); predict() adds the logarithm of the monitor to the offset when features.json of the model has the key 'monitor' (without the key nothing changes). scripts/cross_year/retrain.py: option --monitor (fit_family takes an extra offset per target; fit_all leaves the few seconds without a monitor out of the fit; features.json records the monitor of every bin). tests/test_products.py: tests of the mapping of bins to bands and of predict() with and without a monitor. scripts/cross_year/forward_all.sh (new): the steps of the forward test as one script (retraining to the cut, Crab predictions, calibrate.sh, forward predictions). scripts/cross_year/README.md: the two additions. New data, nothing overwritten: model root D:/NeuBacH/y17_22m (retrain.py D:/NeuBacH/y17_22 ... 3 --monitor, then calibrated like y17_22r), Crab predictions D:/NeuBacH/crab_f22m and D:/NeuBacH/crab_new_f22m, forward predictions D:/NeuBacH/y17_22m/forward. Reference run (existing trees, computed before this card was registered): D:/NeuBacH/runs/0008-forward-reference with docs/experiments/0008-forward-reference.config.json (the forward test with the blank sky also split into blank_near, 2023 Q1-Q3, and blank_far, from 2023 Q4). Candidate config docs/experiments/0008-ratio-to-blind.config.json (the same with the new roots), run D:/NeuBacH/runs/0008-ratio-to-blind. Documentation: docs/experiments/0008-ratio-to-blind.md and .evaluator.md, docs/experiments/LEDGER.md, docs/backlog.md, docs/decisions.md, docs/harness.md (a correction of section 9: the spectral chi2 of the near quarters).",
+ "targets": [
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "by": 1.5
+  },
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.5
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "by": 0.8
+  },
+  {
+   "metric": "blank_far.product.chi2_dof",
+   "by": 4.0
+  },
+  {
+   "metric": "crab_new_forward.trees.chi2_dof",
+   "by": 15.0
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.15
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "retraining to the end of 2022 (about 2.5 hours), calibration and forward predictions (about 40 minutes), scorecard (about 15 minutes)"
+}

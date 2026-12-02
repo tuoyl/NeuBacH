@@ -5,3 +5,4 @@
 {"id": "0005", "sha256": "095a581bc02dd9dbb38af8e6", "when": "2026-12-02T01:37:22", "file": "docs\\experiments\\0005-retrain-2017-2025.json", "code": "64bfdd7355388e101270be61"}
 {"id": "0006", "sha256": "9e010af4e4c894c1586f8f7b", "when": "2026-12-02T11:41:30", "file": "docs\\experiments\\0006-product-sample.json", "code": "de08d1597091f64ee5a218c5"}
 {"id": "0007", "sha256": "d60fd18c2a7b44c7290a3c85", "when": "2026-12-02T12:44:23", "file": "docs\\experiments\\0007-calibration-by-era.json", "code": "de08d1597091f64ee5a218c5"}
+{"id": "0008", "sha256": "7642cf338503e40def4eda6a", "when": "2026-12-02T17:34:42", "file": "docs\\experiments\\0008-ratio-to-blind.json", "code": "c6acb6bebf435587abf1b82f"}

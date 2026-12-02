@@ -173,3 +173,41 @@ def test_products_take_the_calibrations_of_the_era_an_observation_starts_in(tmp_
         raise AssertionError("an observation outside every era must not pass")
     except ValueError:
         pass
+
+
+def test_every_bin_has_the_monitor_of_the_band_its_centre_falls_in():
+    cols = PB.monitor_columns()
+    kev = D.pi_to_kev(D.SPEC_EDGES)
+    assert len(cols) == D.N_SPEC and cols[0] == "blind_26-30_s256" and cols[-1] == "blind_100-150_s256"
+    line = int(np.searchsorted(kev, 67.3)) - 1                                      # the activation line of 67 keV
+    assert cols[line] == "blind_50-80_s256"
+    order = [name for _, name in PB.MONITOR_BANDS]
+    assert all(order.index(a) <= order.index(b) for a, b in zip(cols, cols[1:]))    # bands in order of energy
+
+
+def test_predict_multiplies_a_ratio_model_by_its_monitor(tmp_path):
+    import lightgbm as lgb
+
+    rng = np.random.default_rng(0)
+    n = 400
+    feats = ["a", "blind_26-30_s256", "blind_30-50_s256", "blind_50-80_s256", "blind_80-100_s256", "blind_100-150_s256"]
+    df = pd.DataFrame(rng.uniform(1.0, 3.0, (n, len(feats))), columns=feats)
+    df["time"], df["obsid"], df["live"], df["live_blind"], df["blind_on"] = np.arange(n), "P0", 0.9, 0.9, True
+    for i in range(D.N_SPEC):
+        df[f"s_{i:02d}"], df[f"sb_{i:02d}"] = rng.poisson(20.0, n), rng.poisson(2.0, n)
+    booster = lgb.train({"objective": "poisson", "verbose": -1, "min_data_in_leaf": 20}, lgb.Dataset(df[feats], label=df["s_00"]), 3)
+    models = tmp_path / "models_live"
+    models.mkdir()
+    for name in [f"s_{i:02d}" for i in range(D.N_SPEC)] + ["blind_lo", "blind_hi"]:
+        booster.save_model(str(models / f"{name}.txt"))
+    meta = {"science": feats, "blind": feats, "bands": {"lo": [0, 1], "hi": [2, 3]}}
+    json.dump(meta, open(models / "features.json", "w"))
+    plain = PB.predict(df, tmp_path)
+    json.dump({**meta, "monitor": PB.monitor_columns(), "monitor_shift": [0.5] * D.N_SPEC}, open(models / "features.json", "w"))
+    ratio = PB.predict(df, tmp_path)
+    assert np.allclose(ratio["p_00"], plain["p_00"] * df["blind_26-30_s256"] * np.exp(0.5))
+    assert np.allclose(ratio["p_38"], plain["p_38"] * df["blind_100-150_s256"] * np.exp(0.5))
+    assert np.allclose(ratio["blind_lo_pred"], plain["blind_lo_pred"])               # the blind detector's own model is not a ratio model
+    df.loc[3, "blind_30-50_s256"], df.loc[4, "blind_30-50_s256"] = np.nan, 0.0     # no monitor in these seconds
+    ratio = PB.predict(df, tmp_path)
+    assert np.isnan(ratio.loc[[3, 4], "p_03"]).all() and np.isfinite(ratio["p_03"].drop([3, 4])).all()

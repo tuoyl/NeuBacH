@@ -1,6 +1,11 @@
 """Retraining with everything on disk: the models for new observations, and what their calibration needs.
 
-    python scripts/cross_year/retrain.py <root with table.parquet> <new root> [folds (3)]
+    python scripts/cross_year/retrain.py <root with table.parquet> <new root> [folds (3)] [--monitor]
+
+--monitor: ratio models. The trees of a science bin predict its counts per unit of the smoothed rate of the blind
+detector in the same band (neubach.products.background.monitor_columns), which enters as an offset next to the
+exposure; outside the range of the training the prediction then follows the monitor instead of staying at the
+lowest rate the trees have seen (docs/experiments/0008). The models of the blind detector are not changed.
 
 The saved models of <root>/models_live stop at a date; later data are predicted by extrapolation, which is
 where the model is weakest (docs/plan.md 8.15, 8.20, 8.24). This script trains on all blank sky of the table:
@@ -32,6 +37,7 @@ import pandas as pd
 from neubach.data import dataset as D
 from neubach.models import baseline as B
 from neubach.models import spectrum as SP
+from neubach.products import background as PB
 
 BLOCK = 5
 META = ["time", "exp_id", "obsid", "live", "live_blind", "blind_on", "mask_good", "mask_wide", "ang_dist", "elv", "cor", "t_saa", "tn_saa", "saa_flag"]
@@ -103,7 +109,11 @@ def fit_family(x, cols, names, use, split, expected, targets, rounds: int = 2000
     inputs of the training and of the validation rows are built once and every target is put on them as a label,
     instead of copying and binning the inputs for each of the 39 bins; the fits themselves are the same.
     ``cols``: columns of ``x`` (None: all), ``names`` their names, ``use`` the rows that may be fitted,
-    ``expected`` the exposure whose logarithm is the offset, ``targets`` pairs of a name and the counts per row.
+    ``expected`` the exposure whose logarithm is the offset, ``targets`` pairs of a name and the counts per row,
+    or triples with the logarithm of a monitor that is added to the offset of that target (ratio models; rows
+    where it is not finite are neither fitted nor predicted). With an offset LightGBM does not start from the mean,
+    and a tree that finds no split is dropped, so a ratio that is the same everywhere would never be learned: the
+    mean ratio of the training rows is put into the offset as well and kept as ``booster.shift`` (its logarithm).
     Yields (name, booster, predicted counts of every row)."""
     import lightgbm as lgb
 
@@ -114,19 +124,32 @@ def fit_family(x, cols, names, use, split, expected, targets, rounds: int = 2000
     train = lgb.Dataset(part(tr), init_score=offset[tr], feature_name=list(names), free_raw_data=True)
     valid = lgb.Dataset(part(va), init_score=offset[va], reference=train, free_raw_data=True)
     par = {**B.LGB_PARAMS, "seed": 0}
-    for name, y in targets:
+    for name, y, *more in targets:
         y = np.asarray(y, float)
+        if more:
+            extra = np.asarray(more[0], float)
+            if not (np.isfinite(extra[tr]).all() and np.isfinite(extra[va]).all()):
+                raise ValueError(f"target {name}: the monitor is missing on rows of the fit")
+            shift = float(np.log(y[tr].sum() / np.exp(offset[tr] + extra[tr]).sum()))
+            extra = extra + shift
+            train.set_init_score(offset[tr] + extra[tr])
+            valid.set_init_score(offset[va] + extra[va])
+        else:
+            extra, shift = 0.0, 0.0
         train.set_label(y[tr])
         valid.set_label(y[va])
         booster = lgb.train(par, train, rounds, valid_sets=[valid], callbacks=[lgb.early_stopping(50, verbose=False)])
         raw = np.concatenate([booster.predict(np.asarray(x[a:a + PREDICT_ROWS]) if cols is None else np.asarray(x[a:a + PREDICT_ROWS][:, cols]), raw_score=True,
                                               num_iteration=booster.best_iteration) for a in range(0, len(x), PREDICT_ROWS)])
-        yield name, booster, np.exp(raw + offset)
+        booster.shift = shift
+        yield name, booster, np.exp(raw + offset + extra)
 
 
-def fit_all(df, x, split, feats, no_blind, bands, save: Path | None, name: str, bins=None):
+def fit_all(df, x, split, feats, no_blind, bands, save: Path | None, name: str, bins=None, monitor=None, shifts=None):
     """Science bins and the blind detector; returns predicted counts [row, bin] and the two blind predictions.
-    ``bins``: only these science bins (for a check)."""
+    ``bins``: only these science bins (for a check). ``monitor``: for every bin the input column whose logarithm
+    is added to the offset (ratio models), or None; ``shifts``: a dictionary that receives, for every bin fitted, the
+    constant ``fit_family`` put into the offset."""
     pred = np.zeros((len(df), D.N_SPEC), np.float32)
     blind = {}
     wide = df.mask_wide.to_numpy()
@@ -140,8 +163,19 @@ def fit_all(df, x, split, feats, no_blind, bands, save: Path | None, name: str, 
             booster.save_model(str(save / f"blind_{band}.txt"), num_iteration=booster.best_iteration)
     trees = []
     todo = range(D.N_SPEC) if bins is None else bins
-    for i, booster, q in fit_family(x, None, feats, wide, split, df["live"].to_numpy(float), ((i, df[S[i]].to_numpy()) for i in todo)):
+    if monitor is None:
+        targets, fitted = ((i, df[S[i]].to_numpy()) for i in todo), wide
+    else:
+        logs = {}
+        for c in sorted(set(monitor)):
+            v = np.asarray(x[:, feats.index(c)], float)
+            logs[c] = np.log(np.where(v > 0, v, np.nan))
+        fitted = wide & np.all([np.isfinite(v) for v in logs.values()], axis=0)      # a few seconds have no monitor
+        targets = ((i, df[S[i]].to_numpy(), logs[monitor[i]]) for i in todo)
+    for i, booster, q in fit_family(x, None, feats, fitted, split, df["live"].to_numpy(float), targets):
         pred[:, i] = q
+        if shifts is not None:
+            shifts[int(i)] = booster.shift
         trees.append(int(booster.best_iteration))
         if save is not None:
             booster.save_model(str(save / f"s_{i:02d}.txt"), num_iteration=booster.best_iteration)
@@ -176,7 +210,9 @@ def main():
     if "--check" in sys.argv:                 # python retrain.py <root> --check <observations>
         return check(Path(sys.argv[1]), int(sys.argv[sys.argv.index("--check") + 1]))
     root, out = Path(sys.argv[1]), Path(sys.argv[2])
-    folds = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+    args = [a for a in sys.argv[3:] if not a.startswith("--")]
+    folds = int(args[0]) if args else 3
+    monitor = PB.monitor_columns() if "--monitor" in sys.argv else None
     (out / "folds").mkdir(parents=True, exist_ok=True)
     (out / "models_live").mkdir(exist_ok=True)
     (out / "cross_live").mkdir(exist_ok=True)
@@ -196,7 +232,7 @@ def main():
             log(f"fold {k}: on disk")
             continue
         split = fold_split(block, k, folds)
-        pred, blind = fit_all(df, x, split, feats, no_blind, bands, None, f"fold {k}")
+        pred, blind = fit_all(df, x, split, feats, no_blind, bands, None, f"fold {k}", monitor=monitor)
         rows = (split == "test").to_numpy() & pointed
         keep = df.loc[rows, META].copy()
         keep["obsid"], keep["exp_id"] = keep["obsid"].astype(str), keep["exp_id"].astype(str)
@@ -212,8 +248,10 @@ def main():
         log(f"fold {k}: {int(rows.sum())} pointed seconds written, {clock.time() - t0:.0f} s since the start")
     if not (out / "models_live" / f"s_{D.N_SPEC - 1:02d}.txt").exists():
         split = final_split(block)
-        fit_all(df, x, split, feats, no_blind, bands, out / "models_live", "all observations")
+        shifts = {}
+        fit_all(df, x, split, feats, no_blind, bands, out / "models_live", "all observations", monitor=monitor, shifts=shifts)
         json.dump({"science": feats, "blind": no_blind, "bands": {k: [int(i) for i in v] for k, v in bands.items()}, "train_until": float(df.time.max()),
+                   **({} if monitor is None else {"monitor": monitor, "monitor_shift": [shifts[i] for i in range(D.N_SPEC)]}),
                    "trained_on": str(root / "table.parquet"), "folds": folds, "block": BLOCK}, open(out / "models_live" / "features.json", "w"), indent=1)
         log(f"models written, {clock.time() - t0:.0f} s since the start")
     del df, x

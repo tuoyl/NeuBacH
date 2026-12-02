@@ -128,6 +128,26 @@ def table(files, model_root: Path, peaks_cache: Path | None = None, processes: i
     return df.sort_values("time", kind="stable").drop_duplicates("time", keep="first").reset_index(drop=True)
 
 
+MONITOR_BANDS = ((30.0, "blind_26-30_s256"), (50.0, "blind_30-50_s256"), (80.0, "blind_50-80_s256"), (100.0, "blind_80-100_s256"),
+                 (np.inf, "blind_100-150_s256"))
+
+
+def monitor_columns() -> list[str]:
+    """For every spectral bin the column of the monitor a ratio model is tied to: the rate of the blind detector,
+    smoothed over 256 s, in the band the centre of the bin falls in (above 150 keV the band of 100-150 keV).
+    The blind detector sees the same particle background and the same activation lines and no sky, so the ratio
+    of a science bin to it moves by a few per cent where the rates themselves fall by a third (plan 8.28)."""
+    kev = D.pi_to_kev(D.SPEC_EDGES)
+    centre = 0.5 * (kev[:-1] + kev[1:])
+    return [next(name for top, name in MONITOR_BANDS if c < top) for c in centre]
+
+
+def monitor_offset(df: pd.DataFrame, column: str) -> np.ndarray:
+    """Logarithm of the monitor of a ratio model; NaN where the monitor is missing or not positive (no prediction)."""
+    m = df[column].to_numpy(float)
+    return np.log(np.where(m > 0, m, np.nan))
+
+
 def predict(df: pd.DataFrame, model_root: Path) -> pd.DataFrame:
     """Observed (``s_##``) and predicted (``p_##``) counts of the science detectors per second,
     and the blind detector observed and predicted in two bands."""
@@ -137,10 +157,12 @@ def predict(df: pd.DataFrame, model_root: Path) -> pd.DataFrame:
     meta = json.load(open(models / "features.json"))
     keep = df[[c for c in KEEP if c in df]].copy()
     live = np.log(np.clip(df.live.to_numpy(float), 1e-6, None))
+    monitor = meta.get("monitor")                # ratio models (features.json): the trees give counts per unit of the monitor,
+    shift = meta.get("monitor_shift")            # after a constant that the fit put into the offset (retrain.fit_family)
     for i in range(D.N_SPEC):
         b = lgb.Booster(model_file=str(models / f"s_{i:02d}.txt"))
         keep[S[i]] = df[S[i]].to_numpy()
-        keep[P[i]] = np.exp(b.predict(df[meta["science"]], raw_score=True) + live)
+        keep[P[i]] = np.exp(b.predict(df[meta["science"]], raw_score=True) + live + (0.0 if monitor is None else monitor_offset(df, monitor[i]) + shift[i]))
     live_b = np.log(np.clip(np.where(df.blind_on, df.live_blind.to_numpy(float), 0.0), 1e-6, None))
     for band, bins in meta["bands"].items():
         b = lgb.Booster(model_file=str(models / f"blind_{band}.txt"))
