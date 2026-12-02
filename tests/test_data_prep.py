@@ -1,0 +1,259 @@
+import io
+import tarfile
+
+import numpy as np
+import pytest
+
+from neubach.data import reduce as R
+from neubach.io import archive as A
+
+
+def test_parse_wget_list():
+    text = (
+        " wget -c -t 0 -O HXMT_P0101293001_L1_Ver1_11_20210121.taz http://archive.hxmt.cn/iapi/downloadopen/1L/abc\n"
+        "junk line\n"
+        "wget -c -t 0 -O HXMT_P0202041146_L1_Ver1_20_20220603.taz http://archive.hxmt.cn/iapi/downloadopen/1L/xyz\n"
+    )
+    pkgs = A.parse_wget_list(text)
+    assert [p.obsid for p in pkgs] == ["P0101293001", "P0202041146"]
+    assert pkgs[1].url.endswith("/xyz")
+
+
+@pytest.mark.parametrize("name, keep", [
+    ("P0202041/P0202041146/AUX/HXMT_P0202041146_EHK_FFFFFF_V1_L1P.FITS", True),
+    ("P0202041/P0202041146/P020204114601-20200608-01-01/HE/HXMT_P020204114601_HE-Evt_FFFFFF_V2_L1P.FITS", True),
+    ("P0202041/P0202041146/P020204114601-20200608-01-01/ACS/HXMT_P020204114601_Att_FFFFFF_V1_L1P.FITS", True),
+    ("P0202041/P0202041146/P020204114601-20200608-01-01/ME/HXMT_P020204114601_ME-Evt_FFFFFF_V1_L1P.FITS", False),
+    ("P0202041/P0202041146/P020204114601-20200608-01-01/LE/HXMT_P020204114601_LE-Evt_FFFFFF_V1_L1P.FITS", False),
+])
+def test_wanted(name, keep):
+    assert A.wanted(name) is keep
+
+
+def _tar_gz(members: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def test_extract_keeps_only_wanted(tmp_path):
+    arc = tmp_path / "x.taz"
+    arc.write_bytes(_tar_gz({
+        "P1/P1001/P100101-x/HE/a_HE-HV_.FITS": b"hv",
+        "P1/P1001/P100101-x/ME/a_ME-Evt_.FITS": b"me",
+    }))
+    out = A.extract(arc, tmp_path / "l1")
+    assert [p.name for p in out] == ["a_HE-HV_.FITS"]
+    assert out[0].read_bytes() == b"hv"
+
+
+def test_extract_rejects_path_escape(tmp_path):
+    arc = tmp_path / "x.taz"
+    arc.write_bytes(_tar_gz({"../HE/evil.FITS": b"x"}))
+    with pytest.raises(ValueError):
+        A.extract(arc, tmp_path / "l1", patterns=("*",))
+
+
+def _events(rows):
+    ev = np.zeros(len(rows), R.EVT_DTYPE)
+    for i, (t, det, ch, pw, acd, et, fl) in enumerate(rows):
+        ev[i] = (t, det, ch, pw, (acd, 0, 0), et, fl)
+    return ev
+
+
+def test_reduce_events_classes_and_binning():
+    ev = _events([
+        (100.2, 3, 40, 60, 0, 0, 0),   # nai, second 0
+        (100.9, 3, 40, 60, 0, 0, 0),   # nai, second 0
+        (101.5, 3, 40, 60, 1, 0, 0),   # nai with ACD, second 1
+        (101.6, 5, 10, 90, 0, 0, 0),   # csi
+        (101.7, 5, 200, 95, 1, 0, 0),  # csi with ACD
+        (101.8, 5, 11, 95, 0, 1, 0),   # csi, event type 1: counted in the total only
+        (102.1, 0, 7, 40, 0, 0, 0),    # short pulse width
+        (102.2, 0, 7, 60, 0, 1, 0),    # event type 1: excluded from nai
+        (99.0, 0, 7, 60, 0, 0, 0),     # before the grid
+    ])
+    red = R.reduce_events(ev, t0=100, n_sec=3, chunk=3)  # small chunks exercise accumulation
+    assert red.counts["nai"].shape == (3, 18, 256)
+    assert red.counts["nai"][0, 3, 40] == 2
+    assert red.counts["nai"].sum() == 2
+    assert red.counts["nai_acd"][1, 3, 40] == 1
+    # CsI cubes stay in raw Channel
+    assert red.counts["csi"][1, 5, 10] == 1 and red.counts["csi"].sum() == 1
+    assert red.counts["csi_acd"][1, 5, 200] == 1 and red.counts["csi_acd"].sum() == 1
+    assert red.rates["csi_all"][1, 5] == 3
+    assert red.rates["short_pw"][2, 0] == 1
+    assert red.rates["event_type1"][2, 0] == 1 and red.rates["event_type1"].sum() == 2
+    assert red.rates["all"].sum() == 8
+    assert red.attrs["n_outside_grid"] == 1
+    assert red.pulse_width.sum() == 8
+
+
+def test_align_table_latest_before_and_gaps():
+    grid = np.arange(10, 16)
+    times = np.array([9.5, 11.0, 12.0, 15.0])
+    out = R.align_table(times, {"x": np.array([1, 2, 3, 4])}, grid, max_gap=2.0)["x"]
+    # grid 10 -> row at 9.5; 11 -> 11; 12 -> 12; 13 -> 12; 14 -> 12 (gap 2); 15 -> 15
+    np.testing.assert_array_equal(out, [1, 2, 3, 3, 3, 4])
+    out = R.align_table(times, {"x": np.array([1, 2, 3, 4])}, grid, max_gap=1.0)["x"]
+    assert np.isnan(out[4])
+
+
+def test_table_time_rebuilds_unusable_column():
+    fits = pytest.importorskip("astropy.io.fits")
+    good = fits.BinTableHDU.from_columns([fits.Column("Time", "D", array=[266244285.0, 266244286.0, 266244287.0])])
+    good.header["TSTART"], good.header["TSTOP"] = 266244285, 266244287
+    np.testing.assert_array_equal(R.table_time(good, "Time"), [266244285, 266244286, 266244287])
+    bad = fits.BinTableHDU.from_columns([fits.Column("Time", "D", array=[3e-232] * 3)], name="SAA_Info")
+    bad.header["TSTART"], bad.header["TSTOP"] = 266244285, 266244287
+    R.REPAIRED_TIME.clear()
+    np.testing.assert_array_equal(R.table_time(bad, "Time"), [266244285, 266244286, 266244287])
+    assert [n.upper() for n in R.REPAIRED_TIME] == ["SAA_INFO"]
+    # the same table running from 60 s before TSTART to 60 s after TSTOP
+    padded = fits.BinTableHDU.from_columns([fits.Column("Time", "D", array=[5e-257] * 123)], name="SAA_Info")
+    padded.header["TSTART"], padded.header["TSTOP"] = 266244285, 266244287
+    t = R.table_time(padded, "Time")
+    assert t[0] == 266244225 and t[60] == 266244285 and t[-1] == 266244347
+    other = fits.BinTableHDU.from_columns([fits.Column("Time", "D", array=[5e-257] * 50)], name="SAA_Info")
+    other.header["TSTART"], other.header["TSTOP"] = 266244285, 266244287
+    with pytest.raises(ValueError):
+        R.table_time(other, "Time")
+
+
+def test_write_h5_roundtrip(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    ev = _events([(100.2, 3, 40, 60, 0, 0, 0)])
+    red = R.reduce_events(ev, t0=100, n_sec=2)
+    p = tmp_path / "e_he.h5"
+    R.write_h5(red, p, {"exp_id": "E1", "missing": None})
+    with h5py.File(p) as f:
+        assert f["counts/nai"][0, 3, 40] == 1
+        assert f.attrs["exp_id"] == "E1"
+        assert list(f["time"][:]) == [100, 101]
+
+
+def test_catalog_reads_expolist_from_truncated_package():
+    from neubach.io import catalog as C
+
+    xml = (b"<HXMT_OBSERVATION><Target>BLANK_SKY1</Target><Ra_pnt CMT='x'>49.5</Ra_pnt>"
+           b"<Dec_pnt>-7.3</Dec_pnt><Tstart>1</Tstart><Tstop>9</Tstop>"
+           b"<DATE-OBS>2017-11-02T05:00:57</DATE-OBS><DATE-END>2017-11-02T17:56:12</DATE-END>"
+           b"<Exposure_Number>4</Exposure_Number></HXMT_OBSERVATION>")
+    pkg = _tar_gz({"P1/P1001/ExpoList.XML": xml, "P1/P1001/big.FITS": np.random.default_rng(0).bytes(200_000)})
+    info = C.parse_expolist(C.expolist_from_head(pkg[:50_000]))  # cut inside the second member
+    assert info["target"] == "BLANK_SKY1"
+    assert info["date_obs"] == "2017-11-02T05:00:57"
+    assert info["ra"] == "49.5" and info["n_exposures"] == "4"
+
+
+def test_catalog_falls_back_to_fits_cards():
+    from neubach.io import catalog as C
+
+    cards = (f"{'OBJECT':<8}= 'BLANK_SKY2'".ljust(80) + f"{'DATE-OBS':<8}= '2017-11-18T06:11:08'".ljust(80)
+             + f"{'TSTART':<8}= {185609468:>20}".ljust(80) + f"{'RA_PNT':<8}= {57.3952:>20}".ljust(80)).encode()
+    pkg = _tar_gz({"P1/P1001/x.FITS": cards + np.random.default_rng(0).bytes(200_000)})
+    with pytest.raises(ValueError):
+        C.expolist_from_head(pkg[:50_000])
+    info = C.parse_fits_cards(pkg[:50_000])
+    assert info["target"] == "BLANK_SKY2" and info["tstart"] == "185609468" and info["ra"] == "57.3952"
+
+
+# ---- HXMTDAS-equivalent HE steps ----
+
+from neubach.data import hxmt_he as H  # noqa: E402
+
+
+def _toy_chan2pi():
+    pi = np.full((18, 256, 2), -1, np.int16)
+    cum = np.full((18, 256, 2), np.inf)
+    n = np.zeros((18, 256), np.int16)
+    pi[:, 40] = (30, 31)
+    cum[:, 40] = (0.25, 1.0)
+    n[:, 40] = 2
+    pi[:, 41, 0] = 32
+    cum[:, 41, 0] = 1.0
+    n[:, 41] = 1
+    return H.Chan2Pi(pi, cum, n, source="toy")
+
+
+def test_chan_to_pi_follows_table_weights():
+    tab = _toy_chan2pi()
+    rng = np.random.default_rng(1)
+    det = np.zeros(20000, np.int64)
+    out = H.chan_to_pi(det, np.full(20000, 40), tab, rng)
+    assert set(np.unique(out)) == {30, 31}
+    assert abs((out == 30).mean() - 0.25) < 0.02
+    assert (H.chan_to_pi(det, np.full(20000, 41), tab, rng) == 32).all()
+    assert (H.chan_to_pi(det, np.full(20000, 5), tab, rng) == -1).all()  # channel without PI
+
+
+def test_flag_glitches_runs_and_multi_detector_reset():
+    step = 50e-6
+    # detector 2: five events 50 us apart -> spike; a sixth one 1 ms later is normal
+    t = [1000.0 + k * step for k in range(5)] + [1000.0 + 4 * step + 1e-3]
+    d = [2] * 6
+    # detector 4: only four close events -> not a spike
+    t += [2000.0 + k * step for k in range(4)]
+    d += [4] * 4
+    # detectors 6, 7, 8 spike at the same moment -> shower, kept
+    for det in (6, 7, 8):
+        t += [3000.0 + k * step + det * 1e-6 for k in range(5)]
+        d += [det] * 5
+    order = np.argsort(t)
+    t, d = np.array(t)[order], np.array(d)[order]
+    flag = H.flag_glitches(t, d, np.ones(len(t), bool))
+    assert flag[d == 2].tolist() == [True] * 5 + [False]
+    assert not flag[d == 4].any()
+    assert not flag[np.isin(d, (6, 7, 8))].any()
+    # Event_Type 1 events are never part of a spike
+    assert not H.flag_glitches(t, d, d != 2)[d == 2].any()
+
+
+def test_reduce_events_removes_spike_and_converts_to_pi():
+    rows = [(100.5 + k * 50e-6, 3, 41, 60, 0, 0, 0) for k in range(5)]  # spike
+    rows += [(101.2, 3, 41, 60, 0, 0, 0), (101.4, 3, 5, 60, 0, 0, 0)]    # good; no PI
+    red = R.reduce_events(_events(rows), t0=100, n_sec=2, chunk=3, overlap=10, chan2pi=_toy_chan2pi())
+    assert red.counts["nai"].sum() == 1 and red.counts["nai"][1, 3, 32] == 1
+    assert red.rates["glitch"][0, 3] == 5
+    assert red.rates["no_pi"][1, 3] == 1
+    assert red.attrs["spectral_axis"] == "PI"
+
+
+def test_interval_coverage_and_short_runs():
+    grid = np.arange(10.0, 16.0)
+    np.testing.assert_allclose(H.interval_coverage([10.5, 13.0], [12.0, 14.25], grid),
+                               [0.5, 1.0, 0.0, 1.0, 0.25, 0.0])
+    good = np.array([1, 1, 0, 1, 1, 1, 0, 1], bool)
+    np.testing.assert_array_equal(H.drop_short_runs(good, 3), [0, 0, 0, 1, 1, 1, 0, 0])
+    np.testing.assert_array_equal(H.both_ends(np.array([1, 1, 0, 1, 1], bool)), [1, 0, 0, 1, 1])
+
+
+def test_satpos_uses_ascending_or_descending_map():
+    asc, desc = np.zeros((18, 72)), np.zeros((18, 72))
+    asc[9, 2] = 99.0  # latitude 0..5, longitude 10..15, ascending only
+    lon = np.array([11.0, 11.0, 11.0, 11.0])
+    lat = np.array([1.0, 2.0, 3.0, 2.5])  # up, up, up, down
+    np.testing.assert_array_equal(H.satpos_ok(lon, lat, asc, desc), [False, False, False, True])
+
+
+def test_quality_combines_conditions():
+    pd = pytest.importorskip("pandas")
+    n = 30
+    hk = {"EHK.ELV": 50.0, "EHK.COR": 10.0, "EHK.SAA_FLAG": 0.0, "EHK.TN_SAA": 900.0,
+          "EHK.T_SAA": 900.0, "EHK.ANG_DIST": 0.01, "EHK.SAT_LON": 100.0, "EHK.SAT_LAT": 0.0}
+    hk = {k: np.full(n, v) for k, v in hk.items()}
+    for d in range(18):
+        hk[f"HE_HV.HE_HV_PHODet.HV_PHODet_{d}"] = np.full(n, -1000.0)
+        hk[f"HE_DTime.HE_DeadTime.DeadTime_PHODet_{d}"] = np.full(n, 30000.0)
+    for b in range(3):
+        hk[f"HE_DTime.HE_DeadTime.Length_Time_Cycle_{b}"] = np.full(n, 1e6)
+    hk["EHK.COR"][20:] = 5.0                              # low rigidity from second 20
+    hk["HE_HV.HE_HV_PHODet.HV_PHODet_7"][:] = -6.5        # detector 7 off
+    q = H.quality(pd.DataFrame(hk), np.ones((n, 18), np.float32))
+    np.testing.assert_allclose(q["live"], 0.97)
+    assert q["good"][:19, 0].all() and not q["good"][19:, 0].any()  # second 19 touches the bad sample
+    assert not q["good"][:, 7].any()
