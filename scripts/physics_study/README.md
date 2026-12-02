@@ -1,0 +1,24 @@
+# Physics study of the first year (docs/plan.md 8.6)
+
+Working scripts of the study, kept as they were run. Paths are fixed to
+`D:/NeuBacH` (table `m1_csi/table.parquet`, reduced data `reduced2`, output `m2`).
+Run from the repository root with the project environment; `cells.py` reads the
+reduced files directly and is run with `python -I`.
+
+| Script | What it does |
+| --- | --- |
+| `cells.py` | Full-resolution NaI spectra of every exposure in cells of rigidity and time since the SAA, science detectors and blind detector |
+| `lines.py` | Three difference spectra: end minus start of the year, right after minus far from the SAA, low minus high rigidity |
+| `decomp.py` | Per channel: constant + 59.4 d saturation curve + linear rise; positions of the lines in each part |
+| `drivers.py`, `dose_trend.py` | Particle monitor inside the SAA against date and altitude; bands against date |
+| `monitor.py` | Intensity of the 191 keV line per exposure |
+| `history.py` | Orbit fit, dose map, dose history of the eight days before every observation, activation states |
+| `hist_check.py`, `fig_checks.py` | 191 keV line against the 19 h state; 67 keV band against the 59.4 d curve |
+| `scaling.py` | Slow rise by time since the SAA |
+| `refs.py` | References of science and blind detector from the geomagnetic coordinates only |
+| `obs_study.py`, `obs_study2.py`, `obs_study3.py` | Slow terms compared on the excess of each observation; levels built from a few amplitudes of the blind detector |
+| `tree_exp.py` | The same offsets with the boosted trees on top, on a set of bins |
+| `resid.py` | Remaining residuals of the current model against orbit and instrument quantities |
+
+The reconstruction of the dose history is also in the package, with tests:
+`neubach.physics.history`.
