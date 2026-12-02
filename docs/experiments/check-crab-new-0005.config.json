@@ -1,0 +1,15 @@
+{
+ "name": "check (no card): the candidate of 0005 (y17_25r) on the ten Crab observations of 2020-10 to 2025-01 of check-crab-new",
+ "model_root": "D:/NeuBacH/y17_25r",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "crab_new": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_new5/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet",
+   "starts": [266262359.0, null]
+  }
+ }
+}

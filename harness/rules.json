@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "status": "confirmed by the user on 2026-11-27; changing this file is the user's decision (docs/decisions.md)",
+ "share_worse": 0.99,
+ "share_better": 0.975,
+ "z_worse": 2.5,
+ "z_better": 2.0,
+ "slack": {"%": 0.03, "x": 0.02, "mCrab": 0.03, "sigma": 0.1, "": 0.02, "default": 0.02},
+ "slack_relative": 0.02,
+ "guards": ["blank.*", "crab_tested.*", "crab_after.*", "sealed_*", "tests.failed"],
+ "not_guarded": ["*.chi2_tail", "*.chi2_worst"],
+ "absolute": {
+  "tests.failed": [0, 0],
+  "blank.product.sigma_26-100": [null, 0.7],
+  "blank.product.sigma_64-73": [null, 1.0],
+  "blank.product.bias_26-100": [-0.2, 0.2],
+  "blank.product.chi2_dof": [0.85, 1.15],
+  "blank.product.lc_z_good": [0.85, 1.15],
+  "blank.product.lc_z_added": [0.85, 1.15],
+  "blank.product.lc_z_after": [0.85, 1.15],
+  "blank.product.inject_10.pull": [0.85, 1.15],
+  "blank.product.inject_10.bias": [-0.2, 0.2],
+  "blank.product.time_ratio": [2.0, null],
+  "crab_tested.product.chi2_dof": [null, 1.2],
+  "crab_tested.product.index_scatter": [null, 0.004],
+  "crab_tested.product.lc_chi2_bin": [0.85, 1.15],
+  "crab_after.product.chi2_dof": [null, 1.5],
+  "crab_after.product.index_scatter": [null, 0.004]
+ }
+}

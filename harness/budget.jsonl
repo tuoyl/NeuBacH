@@ -1,0 +1,12 @@
+{"day": "2026-11-27", "when": "2026-11-27T16:45", "weekly_fable_percent": 11, "note": "first reading, taken after layers one and two and experiment 0001; the value at the start of the day is not known"}
+{"day": "2026-11-27", "when": "2026-11-27T17:35", "weekly_fable_percent": 11, "note": "after experiment 0002 (diagnosis, change, evaluator); 0002 cost less than one point"}
+{"day": "2026-11-27", "when": "2026-11-27T17:50", "weekly_fable_percent": 11, "note": "start of loop iteration 0003"}
+{"day": "2026-11-27", "when": "2026-11-27T18:40", "weekly_fable_percent": 12, "note": "after 0003 (withdrawn) and 0004 (rejected)"}
+{"day": "2026-11-27", "when": "2026-11-27T18:55", "weekly_fable_percent": 12, "note": "diagnosis for backlog item 2"}
+{"day": "2026-11-27", "when": "2026-11-27T19:05", "weekly_fable_percent": 12, "note": "loop stopped: every remaining backlog item needs the 2020-07+ blank sky"}
+{"day": "2026-12-02", "when": "2026-12-02T00:33", "weekly_all_percent": 8, "weekly_fable_percent": 14, "note": "new budget from the user: stop and ask when a day uses more than 20 points of the weekly total; first reading of the day (weekly reset in 21.5 h)"}
+{"day": "2026-12-02", "when": "2026-12-02T01:19", "weekly_all_percent": 10, "weekly_fable_percent": 18, "note": "1K rebuild: EHK module, continuous reader, validation runs on the server; +2 points of the weekly total today (limit 20)"}
+{"day": "2026-12-02", "when": "2026-12-02T01:56", "weekly_all_percent": 12, "weekly_fable_percent": 21, "note": "1K batch rebuilt on the server, card 0005 registered, lean retraining and table builder checked; +4 points of the weekly total today (limit 20); connection to the server lost, waiting"}
+{"day": "2026-12-02", "when": "2026-12-02T05:32", "weekly_all_percent": 13, "weekly_fable_percent": 24, "note": "rebuilt blank sky copied and merged (701 observations), E: backup, lean reading for the calibration steps and the scorecard; +5 points of the weekly total today (limit 20)"}
+{"day": "2026-12-02", "when": "2026-12-02T10:27", "weekly_all_percent": 13, "weekly_fable_percent": 24, "note": "retraining on 701 observations done (15069 s), calibration steps rerun after a name clash in tie_fit.py; +5 points of the weekly total today (limit 20); the week resets at 21:00 UTC"}
+{"day": "2026-12-02", "when": "2026-12-02T11:35", "weekly_all_percent": 14, "weekly_fable_percent": 26, "note": "0005 evaluated (reject), diagnosed, written up; forward check on ten new Crab; +6 points of the weekly total today (limit 20)"}

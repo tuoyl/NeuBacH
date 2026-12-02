@@ -1,0 +1,30 @@
+{
+ "name": "y123r with light-curve errors on the seconds the products keep (experiment 0002)",
+ "model_root": "D:/NeuBacH/y123r_lc2",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/y123r/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y123r/table.parquet",
+   "wide_band": "D:/NeuBacH/y123r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced2",
+   "injection": true,
+   "calibration_in_sample": true
+  },
+  "crab_tested": {
+   "kind": "source",
+   "epoch": "tested",
+   "predictions": "D:/NeuBacH/crab_r/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_r/wide_band.parquet"
+  },
+  "crab_after": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_r/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_r/wide_band.parquet"
+  }
+ }
+}

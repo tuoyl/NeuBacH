@@ -1,0 +1,37 @@
+{
+ "id": "0005",
+ "title": "Trees retrained on the blank sky of 2017-11 to 2025-02 (the first three years plus the training observations of 2020-10 to 2025-02)",
+ "hypothesis": "The nine Crab observations after the training (2020-08 to 2025-02) are fitted badly (crab_after.product.chi2_dof 3.18, the trees alone 17.5, against 1.11 and 1.48 inside the tested period) because the trees extrapolate: after 2022 the activation lines and the orbit altitude fell and the inputs left the range of the training (docs/plan.md 8.28). With the blank sky of 2020-10 to 2025-02 in the training these observations lie inside the trained period, and their fits come close to those of the tested period.",
+ "mechanism": "A tree predicts well only where it has seen inputs. The training table ends on day 1090 (2020-06); the science/blind ratio, the line strengths and the altitude of 2023-2025 are outside it. Adding blank sky of that period puts the inputs back inside. Predicted: (1) crab_after: chi2/dof of the trees alone falls most (from 17.5 towards the 1.5 of the tested period), of the product from 3.18 towards 1.1-1.5; the net spectra of two observations agree better (pair_chi2 320 towards the 136 of the tested period); the scatter of the index falls (0.0072 towards 0.0033). (2) crab_tested (18 observations, four of them after the old training): the same or better. (3) blank sky of the first three years (the same 297 observations, cross-predicted by folds that now also hold later years): unchanged within the tolerances, possibly slightly better. (4) The usable time does not depend on the trees: time_ratio must not move. Not explained by this mechanism and expected to stay: the flux of 2021-09 and 2022-02 about 2% low (backlog 4), so crab_after.product.flux_scatter need not improve; the 1.5% lower level in view than occulted after the training (backlog 2) should disappear if it was extrapolation of the trees, and stay if it is physical. Named in advance as limits of the data: 2020-06-20 to 2020-10-03 has no blank sky (level 1 unreadable, the continuous data start in 2020-10), the Crab observation of 2020-08-31 lies in that gap; the observations of 2020-12 to 2023-10 are rebuilt from the continuous data with a recomputed EHK (docs/server.md: counts identical to level 1, the day/night-Earth inputs differ on 1.5% of the seconds, the SAA timers on rare grazing passages), those of 2020-10 and 2023-11 to 2025-02 are level 1 reduced on the server; the sealed observations are in neither.",
+ "change": "Data (prepared before this card, no model involved): src/neubach/data/ehk.py, continuous.py, saa_region.csv, reduce.py (helpers split out, behaviour unchanged), scripts/server/rebuild_1k.py, job_1k.sh, rebuild_list.py, compare_1k.py, ehk_check.py, saa_region.py, copy_back.sh, copy_flat.sh, tests/test_ehk.py; reduced observations in D:/NeuBacH/reduced_server (143, level 1) and D:/NeuBacH/reduced_1k (those of the 261 that the rebuild completes). Experiment: scripts/cross_year/union.py (new) copies reduced2, reduced_server and reduced_1k into D:/NeuBacH/reduced3; scripts/cross_year/build.py takes --reduced; new root D:/NeuBacH/y17_25 (table.parquet, csi_peaks.parquet, csi_gain.parquet, wide_band.parquet of all training blank sky; id list D:/NeuBacH/train_2020_2025_ids.txt); scripts/cross_year/retrain.py reads the table column by column and builds the binned inputs once per fold (the full table no longer fits the memory; checked on 60 observations to give the predictions of the old code to 6e-8); scripts/cross_year/retrain_all.sh unchanged, run as retrain_all.sh D:/NeuBacH/y17_25 D:/NeuBacH/y17_25r D:/NeuBacH/reduced3 D:/NeuBacH/crab D:/NeuBacH/crab_r5 (as for the baseline, whose Crab directory crab_r was made from D:/NeuBacH/crab: the same Crab observations and per-second inputs, new trees, every calibration redone on the cross-predictions of all about 700 observations). Scorecard: src/neubach/eval/scorecard.py takes an optional \"starts\" per suite so that the candidate is scored on the observations of the baseline although its training period differs (docs/harness.md 8), tests/test_gate.py; config docs/experiments/0005-retrain-2017-2025.config.json with blank, crab_tested and crab_after on the baseline's observations and a further suite blank_new (the training blank sky after 2020-06, cross-predicted) that the baseline does not have and the gate does not judge. Documentation: docs/server.md, docs/harness.md, docs/backlog.md, docs/decisions.md, docs/experiments/0005-retrain-2017-2025.md.",
+ "targets": [
+  {
+   "metric": "crab_after.trees.chi2_dof",
+   "by": 8.0
+  },
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "by": 1.0
+  },
+  {
+   "metric": "crab_after.product.pair_chi2",
+   "by": 90.0
+  },
+  {
+   "metric": "crab_after.product.index_scatter",
+   "by": 0.0015
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.02
+  },
+  {
+   "metric": "crab_tested.product.time_ratio",
+   "within": 0.02
+  }
+ ],
+ "observations_change": false,
+ "cost": "retraining (hours)"
+}

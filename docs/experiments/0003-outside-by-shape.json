@@ -1,0 +1,18 @@
+{
+ "id": "0003",
+ "title": "State outside the training decided by the whole occulted spectrum, not by one band total",
+ "hypothesis": "The occultation monitor takes an observation as outside the training only when the occulted residual of 26-100 keV as a whole is far off. The Crab observation of 2023-01 has the right total and a changed shape (chi2 190 for 37 dof after the monitor), so it is treated as inside and its occulted residual is discounted by the slopes. Deciding on all 39 bins catches it, and its fit improves as that of 2024 did.",
+ "mechanism": "After 2022 the activation lines fall faster than the continuum (lower orbit, solar maximum; docs/plan.md 8.28): the spectrum of the background changes shape before its total does. The rule of plan 8.29 is the one-dimensional case of a likelihood ratio: the occulted residual against its spread on blank sky inside the training, or against a wide spread FAR_SIGMA with prior FAR_PRIOR. Here the same ratio is taken over the vector of 39 bins: inside, mean and covariance of the occulted residual over the blank-sky observations (counting noise taken out, the noise of the observation added); outside, the same plus FAR_SIGMA^2 in every bin. No new constant. What follows: (1) blank sky inside the training stays inside: blank.product.outside stays 0 or moves by single observations, and every blank metric stays within noise; (2) the Crab inside the training stays inside (r near 0), so crab_tested moves little; the four observations of crab_tested that lie after the training may change state and with them move either way; (3) 2024 and 2025 are outside already and do not change; (4) 2023-01 becomes outside, takes its occulted residual in full, and its chi2 falls; 2021-09 and 2022-02 (chi2 78 and 74) may also flip. Not predicted: how far their chi2 falls. An observation taken as outside carries the counting noise of its occulted spectrum bin by bin, so for short occulted time the fit may get worse; that would show in crab_after and is the risk of this change.",
+ "change": "src/neubach/products/occultation.py: fit() also returns shape_mean and shape_cov (mean and covariance of the occulted residual per bin, counting noise taken out); outside() uses them when the calibration holds them, otherwise the band total as before. tests/test_occultation.py. New model root D:/NeuBacH/y123r_shape: copy of the model files of the baseline (y123r_lc2), occult.json with shape_mean and shape_cov added from the spectra of D:/NeuBacH/y123r/occult_fit.npz (the same observations occult_fit.py calibrated on); nothing else recalibrated. Config docs/experiments/0003-outside-by-shape.config.json.",
+ "targets": [
+  {"metric": "crab_after.product.chi2_dof", "by": 0.15}
+ ],
+ "controls": [
+  {"metric": "blank.product.outside", "within": 0.7},
+  {"metric": "blank.product.sigma_26-100", "within": 0.01},
+  {"metric": "blank.product.chi2_dof", "within": 0.01},
+  {"metric": "blank.trees.sigma_26-100", "within": 0.001}
+ ],
+ "observations_change": false,
+ "cost": "scorecard only"
+}

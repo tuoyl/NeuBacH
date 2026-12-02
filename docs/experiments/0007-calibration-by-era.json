@@ -1,0 +1,45 @@
+{
+ "id": "0007",
+ "title": "Calibrations by era: the trees of 0005 with one set of calibrations for the blank sky before the gap of 2020 and one for the blank sky after it",
+ "hypothesis": "0006 (the trees of 2017-2025 with one set of calibrations for all years) left ten guarded metrics worse than the baseline, and they point to one cause: the calibrated quantities are not the same before and after 2020. With one error model the blank sky of 2017-2020 has errors too large (injection pull 0.97, flux error 1.63 against 1.52 mCrab) while the blank sky after 2020-10 has them too small (blank_new.product.chi2_dof 1.09, lc_z_good 1.18). With one offset spectrum of the occultation monitor the Crab of the tested period fits the power law worse (crab_tested.product.chi2_dof 1.11 -> 1.27) although its spectra agree with each other better (pair_chi2 136 -> 128): a shape common to all observations, as a changed offset spectrum makes (the offsets fitted on all years and on the first three differ by 0.1-0.2% per bin and by 0.6% in the bin of 66-70 keV). The tie slopes and the light-curve errors are fitted over all years too (blank.product_level.sigma_50-64, sigma_73-102, bias; crab_tested.trees.lc_chi2_bin). Fitting every calibration separately for the two eras, and letting the products take the set of the era an observation starts in, brings the first era back to the baseline's calibration quality with the better trees, and gives the second era errors of its own.",
+ "mechanism": "The calibrations are properties of the trees and of the environment, not constants of the instrument: the offset between sky in view and Earth in front is the bias of trees that never saw occulted seconds (it depends on what they were trained on and on the albedo and particle environment, which changed with the orbit decay and the solar cycle); the scatter the error model describes grew with the solar activity (scatter per observation of the default product, unflagged: 0.60-0.69% in 2018-2020, 0.71-0.74% in 2021-2023). The only place where the blank-sky coverage is broken is 2020-06-20 to 2020-10-03 (no data); the eras are split there (2020-08-01, mission time 270864000 s), which is also where the baseline's training ended, so the choice is not tuned on a metric. A new observation after the training takes the last era. Predicted: (1) the Crab of the tested period, which no calibration has seen: crab_tested.product.chi2_dof returns to within 0.08 of the baseline's 1.11 (13 of its 18 observations start in the first era), pair_chi2 stays at 126-128; (2) blank sky of 2017-2020: blank.product.inject_10.error within 0.08 mCrab of the baseline's 1.52 or below, chi2_dof within 0.05 of 0.953, bias_26-100 within 0.07 of the baseline, the product_level bias and scatter back within the slack; (3) blank sky after 2020-10 (blank_new, not judged, calibrated in sample): chi2_dof from 1.09 towards 1.0, lc_z_good from 1.18 towards 1.0-1.1; (4) the Crab after the training: crab_after.trees.chi2_dof and crab_after.product.chi2_dof keep the gain of the retraining (the targets); the second era is the noisier one, so its error model is larger than the pooled one and these chi2 fall or stay against 0006 (2.49, 2.27); pair_chi2 (no error model) stays at about 160. What must not change: trees and predictions (byte-identical to 0005), usable time. Named in advance as not explained and likely to stay worse than the baseline: crab_tested.product.lc_beyond_3 (three light-curve bins beyond 3% instead of one of 3125; counts of rare events, the trees). The nine observations the blind detector flags stay out of every calibration as in 0006. Limits: each era is calibrated in sample (as the baseline is on its 297 observations); the first era of the candidate is then calibrated on exactly the observations the suite blank scores, which is what the baseline does, and the Crab of the tested period is the check that does not share this.",
+ "change": "src/neubach/products/background.py: products() looks for <model root>/models_live/eras.json; with it, the observations are grouped by the era their first second falls in and each group is written with the calibrations of <model root>/eras/<name>/models_live (same code path, one level of recursion; check.json records the era); without the file nothing changes (tests/test_products.py). scripts/cross_year/tie_fit.py, occult_fit.py, calibration_sample.py: options --from and --until (mission seconds) restrict a calibration to the observations that start in that window. New model root D:/NeuBacH/y17_25r_e: models_live copied from D:/NeuBacH/y17_25r_c plus eras.json; eras/2017-2020/models_live and eras/2020-2025/models_live hold reference.json, exposure_loss.json, aperture.json and calibration_sample.json copied from y17_25r_c (not refitted: the reference of the blind detector, the exposure loss fitted on the Crab and the threshold of the aperture monitor stay common) and, fitted on the era's observations of the cross-predictions of D:/NeuBacH/y17_25r, error_model.npz (calibration_sample.py), tie.json and error_model_tied.npz (tie_fit.py), occult.json and error_model_occult*.npz (occult_fit.py --product-seconds), the light-curve errors (tie_fit.py --product-lightcurve). retrain_all.sh is not changed unless the candidate is adopted. Config docs/experiments/0007-calibration-by-era.config.json: that of 0006 with the new model root. Documentation: docs/experiments/0007-calibration-by-era.md, docs/backlog.md, docs/decisions.md.",
+ "targets": [
+  {
+   "metric": "crab_after.trees.chi2_dof",
+   "by": 8.0
+  },
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "by": 0.8
+  },
+  {
+   "metric": "blank.product.sigma_27-35",
+   "by": 0.05
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.02
+  },
+  {
+   "metric": "blank.product.chi2_dof",
+   "within": 0.05
+  },
+  {
+   "metric": "blank.product.inject_10.error",
+   "within": 0.08
+  },
+  {
+   "metric": "blank.product.bias_26-100",
+   "within": 0.07
+  },
+  {
+   "metric": "crab_tested.product.chi2_dof",
+   "within": 0.08
+  }
+ ],
+ "observations_change": false,
+ "cost": "calibration (about 50 minutes), no retraining"
+}

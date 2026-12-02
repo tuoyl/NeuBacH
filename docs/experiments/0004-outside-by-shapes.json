@@ -1,0 +1,33 @@
+{
+ "id": "0004",
+ "title": "State outside the training decided by the occulted spectrum in the shapes of the error model",
+ "hypothesis": "The occultation monitor takes an observation as outside the training only when the occulted residual of 26-100 keV as a whole is far off. The Crab observation of 2023-01 has the right total and a changed shape (chi2 190 for 37 dof after the monitor), so it is treated as inside and its occulted residual is discounted by the slopes. Deciding on all 39 bins catches it, and its fit improves as that of 2024 did.",
+ "mechanism": "As in card 0003 for the physics: after 2022 the activation lines fall faster than the continuum (docs/plan.md 8.28), so the shape of the background changes before its total does. Card 0003 took the alternative 'outside' as FAR_SIGMA^2 more in each of the 39 bins; its implementation failed the unit test of plan 8.29 before any scoring (a plain 14% shift of the level got probability 3e-9: 39 free bins cost more likelihood than any real shift gains), and 0003 was withdrawn. Here the alternative is wide only in the ten shapes the background is known to move in, those of the error model of the products (level, slope, gain, seven lines): V_out = V_in + K^2 A C A^T, with A and C the shapes and the covariance of their amplitudes on blank sky, and K = FAR_SIGMA / (1 sigma of the level), so that the level reaches FAR_SIGMA as in 8.29 and every other shape is widened by the same factor. V_in is the covariance of the occulted residual per bin on blank sky inside the training, counting noise taken out, plus the noise of the observation. No new constant. Expected: (1) blank sky inside the training stays inside (blank.product.outside 0, or single observations); (2) the Crab inside the training stays inside; the four observations of crab_tested after the training may change state; (3) 2024 and 2025 stay outside; (4) 2023-01 becomes outside and its chi2 (190 for 37 dof) falls; 2021-09 and 2022-02 may flip too. Not predicted: by how much. Risk: an observation taken as outside carries the counting noise of its occulted spectrum bin by bin.",
+ "change": "src/neubach/products/occultation.py: wide_shapes(), shape_state(), outside_by_shape(); fit() takes the wide covariance and then also returns shape_mean, shape_cov, shape_wide; outside() uses them when the calibration holds them, otherwise the band total as before. scripts/cross_year/occult_fit.py: passes the shapes of error_model.npz to fit(). tests/test_occultation.py. New model root D:/NeuBacH/y123r_shape2: copy of the model files of the baseline (y123r_lc2), occult.json with the three entries added from the spectra of D:/NeuBacH/y123r/occult_fit.npz and from error_model.npz; nothing else recalibrated. Config docs/experiments/0004-outside-by-shapes.config.json. The root D:/NeuBacH/y123r_shape of the withdrawn 0003 is left as it is, unscored.",
+ "targets": [
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "by": 0.15
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.outside",
+   "within": 0.7
+  },
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.01
+  },
+  {
+   "metric": "blank.product.chi2_dof",
+   "within": 0.01
+  },
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "within": 0.001
+  }
+ ],
+ "observations_change": false,
+ "cost": "scorecard only"
+}

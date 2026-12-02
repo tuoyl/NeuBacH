@@ -1,0 +1,7 @@
+{"id": "0001", "sha256": "6ea265eb798e9233ca8d8ac9", "when": "2026-11-27T16:02:24", "file": "docs\\experiments\\0001-lightcurve-error.json", "code": "d4f49fdce0227094ca172e81"}
+{"id": "0002", "sha256": "6632208326351d53e8c2e3a7", "when": "2026-11-27T17:07:31", "file": "docs\\experiments\\0002-lightcurve-error-cut.json", "code": "a6fb4cab8520431382c2808a"}
+{"id": "0003", "sha256": "8cf2b5a2a229794de9a9f340", "when": "2026-11-27T18:03:18", "file": "docs\\experiments\\0003-outside-by-shape.json", "code": "86611444e54f8962d26d1d2e"}
+{"id": "0004", "sha256": "1f1c8420461349913ce55627", "when": "2026-11-27T18:06:24", "file": "docs\\experiments\\0004-outside-by-shapes.json", "code": "7a60af64b5b7f8868cc03047"}
+{"id": "0005", "sha256": "095a581bc02dd9dbb38af8e6", "when": "2026-12-02T01:37:22", "file": "docs\\experiments\\0005-retrain-2017-2025.json", "code": "64bfdd7355388e101270be61"}
+{"id": "0006", "sha256": "9e010af4e4c894c1586f8f7b", "when": "2026-12-02T11:41:30", "file": "docs\\experiments\\0006-product-sample.json", "code": "de08d1597091f64ee5a218c5"}
+{"id": "0007", "sha256": "d60fd18c2a7b44c7290a3c85", "when": "2026-12-02T12:44:23", "file": "docs\\experiments\\0007-calibration-by-era.json", "code": "de08d1597091f64ee5a218c5"}

@@ -1,0 +1,23 @@
+{
+ "id": "0001",
+ "title": "Light-curve BKG_SYS calibrated after the occultation monitor",
+ "hypothesis": "The light curves of the default product (usable time, occultation monitor, tie on changes) state errors that are too large: on blank sky the rms of residual / stated error is 0.83 in the good and in the added time, and the chi2 per bin of the Crab light curves about their mean is 0.55. Calibrating BKG_SYS on predictions that carry the occultation correction brings these to 1 on blank sky and nearer to 1 on the Crab.",
+ "mechanism": "BKG_SYS is the scatter of blank-sky bins of 128 s about their background, measured by tie_fit.py on predictions without the occultation monitor (26-100 keV, tie on changes: 1.13% good, 1.30% added). Most of it is the error of the level of an observation, and the occultation monitor halves that error (blank.product.lc_sigma_good is 0.89%). The products then quote the larger number for a smaller error. What follows from the mechanism besides the targets: (1) only stated errors change, so no residual, no spectrum, no fit and no time selection may move; (2) the trees case (no monitor) keeps its errors; (3) observations without an occultation correction keep the present BKG_SYS, and so do observations the monitor takes as outside the training (the blank sky the calibration comes from has none of them); (4) the Crab chi2 per bin is taken about the mean of each observation, where the level error does not enter, so it rises (expected from 0.55 to about 0.7) but does not reach 1; (5) crab_after.product.lc_chi2_bin is a pooled number, 1.45 now, of which the 2025 observation alone (7.7 per bin, outside the training, unchanged here) carries 60%: the seven observations not outside the training move from 0.44-0.72 towards 1, which raises the pooled number to about 1.6, away from 1. That is the expected sign for them and not a loss; the gate may count it as worse.",
+ "change": "scripts/cross_year/tie_fit.py: a step --occulted-lightcurve that adds lightcurve_error_occulted to tie.json (same bins, modes and classes, predictions multiplied by the factor of occultation.correction, observations with a correction applied and not outside the training). src/neubach/products/background.py: an observation whose occultation correction is applied and which is not outside the training takes its BKG_SYS from that block. scripts/cross_year/retrain_all.sh: the step after occult_fit.py. New model root D:/NeuBacH/y123r_lc (copy of the model files of y123r, tie.json with the added block); nothing else recalibrated.",
+ "targets": [
+  {"metric": "blank.product.lc_z_good", "by": 0.08},
+  {"metric": "blank.product.lc_z_added", "by": 0.08},
+  {"metric": "crab_tested.product.lc_chi2_bin", "by": 0.08}
+ ],
+ "controls": [
+  {"metric": "blank.product.sigma_26-100", "within": 0.002},
+  {"metric": "blank.product.lc_sigma_good", "within": 0.002},
+  {"metric": "blank.product.chi2_dof", "within": 0.002},
+  {"metric": "blank.product.time_ratio", "within": 0.002},
+  {"metric": "blank.trees.lc_z_good", "within": 0.002},
+  {"metric": "crab_tested.product.chi2_dof", "within": 0.002},
+  {"metric": "crab_after.product.chi2_dof", "within": 0.005}
+ ],
+ "observations_change": false,
+ "cost": "one calibration step (minutes) and the scorecard; no retraining"
+}
