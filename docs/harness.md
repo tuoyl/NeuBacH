@@ -111,3 +111,11 @@
 
 - 重训的候选：`crab_tested`、`crab_after`、`blank` 各自写上基线的时间界限，得到与基线相同的观测列表；新增的空天区放进另一个检验（如 `blank_new`），基线没有对应的键，不进入判定，只作参考。
 - 实现：`src/neubach/eval/scorecard.py` 的 `by_start`；单元测试在 `tests/test_gate.py`。
+
+## 9. 补充：前向检验（2026-12-02）
+
+交叉预言回答的是“训练期内、邻近有训练观测时如何”，不回答“对一个将来的观测如何”。前向检验回答后者：训练截止到 2022 年底（`scripts/cross_year/forward.py cut`，表在 `D:/NeuBacH/y17_22`），定标同基线（`calibrate.sh`），预言 2023-01 至 2025-02 的观测（`forward.py predict`），评分卡里是三个检验：`blank_forward`（199 次空天区）、`crab_forward`（3 次）、`crab_new_forward`（9 次），都用 `"starts": [347155200, null]` 取观测。
+
+- 参照的三次运行：`D:/NeuBacH/runs/check-forward-2022`（前向）、`check-forward-baseline`（现基线在同一批观测上，训练期内）、`check-forward-2020`（原基线，提前 2.5–4.7 年）；配置在 `docs/experiments/check-forward-*.config.json`，图由 `scripts/harness/forward_ladder.py` 画。
+- 改动树本身（输入、目标、结构）的实验：候选要另训一套截止到 2022 年底的，实验卡里写前向的目标，对 `check-forward-2022` 判定；通过之后再用全部数据训练、对基线判定。只改定标或产品的实验不需要前向的一套。
+- 局限：曝光损失曲线和 CsI 增益表是用全部时间的数据定的，前向检验对树是干净的，对这两项不是。2023 年前三个季度输入还在训练范围内，真正考验外推的是 2023 年第四季度之后的 138 次；看前向的结果要按季度看，不只看合计。

@@ -1,0 +1,33 @@
+{
+ "name": "check (no card): the observations of the forward test under the baseline of 0007 (trained to 2025-02; blank sky cross-predicted)",
+ "model_root": "D:/NeuBacH/y17_25r_e",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_forward": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/y17_25r/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": true,
+   "starts": [347155200.0, null]
+  },
+  "crab_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_r5/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_r5/wide_band.parquet",
+   "starts": [347155200.0, null]
+  },
+  "crab_new_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_new5/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet",
+   "starts": [347155200.0, null]
+  }
+ }
+}
