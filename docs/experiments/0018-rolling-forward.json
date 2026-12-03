@@ -1,0 +1,33 @@
+{
+ "id": "0018",
+ "title": "Forward: the structured model fitted to the end of 2022 (0012), corrected bin by bin by the blank-sky observations of the 30 days before each observation (rolling recalibration without refitting)",
+ "hypothesis": "A new observation is always taken after the end of the training, and blank-sky observations keep arriving (a few per week). The structured model extrapolates the shape far better than trees (0012) and still drifts: on the far quarters the 64-73 keV bins are over-predicted by 2.8% in the default product and the raw chi2/dof is 3.9. What it gets wrong changes slowly, so the residual spectrum of the blank sky taken in the weeks before an observation measures it; multiplying the prediction by that residual needs no refit and uses nothing from the future. The skeptic of 0017 showed that inside the training most of the line gain of the hybrid was this correction with neighbours on both sides; this card tests the causal version where it matters, after the training.",
+ "mechanism": "neighbour_factors(before=True): for every observation, observed / predicted per bin of the good time of the blank-sky observations that start between 30 days and half a day before it (weights exp(-dt / 10 d); fewer than three: 120 days; still fewer: no correction), predicted by the same fit. After the cut these neighbours are blank-sky observations the fit has not seen: their counts are used, as they would be in operation. Emulation before this card (per observation, good time, counting noise only; fit 'all' of D:/NeuBacH/m2_f22w; median chi2 over 39 bins, in brackets with the level free): near quarters 323 (199) -> 138 (97); far quarters 668 (468) -> 175 (88); from 2024 Q4 909 (614) -> 166 (90); line residual mean -0.65% -> -0.13%, -1.79% -> -0.02%, -2.19% -> -0.08%. The level per observation does not gain: scatter 1.11% -> 1.44% (near), 3.54% -> 3.22% (far), 0.91% -> 1.95% (from 2024 Q4): the factor carries the level of the neighbours, which is noisier than the model's own; the product layer sets the level by the tie and the occultations. For fairness the same correction was emulated on the trees: reference trees far quarters 4345 (3557) -> 706 (317), ratio trees of 0008 1469 (1289) -> 617 (390): the rolling correction helps any model, and the structured model with it is 3.6 times better in the level-free measure than the corrected trees; what this card judges is the correction on the structured model, against the run of 0012 (the same fits without it). The cross-predictions of the training period, on which the calibrations rest, get the same causal correction (neighbours that start before the target and are not of its fold). Windows of 30 and 60 days were emulated; 30 is the one used since 0013. Expected in the scorecard against 0012: chi2/dof of the raw stage lower on far (3.91) and near quarters (1.36); default product on the far quarters lower (3.46) and its 64-73 keV bias (-2.82%) towards zero by at least half; the Crab after 2023-11 (product chi2/dof 8.77, line mean -4.2%) better if its line residual was background, unchanged if it is the residual that is not background (backlog item 2). Possible losses, not guarded in a forward configuration and to be reported: the scatter of the level at the raw stage on the near quarters, and anything in the light curves (the factor is constant within an observation, so nothing is expected there). Low elevations at the edge as since 0011.",
+ "change": "No code change (predict.py --neighbours 30 --neighbours-before exists since 0013); scripts/m2/README.md. New data: model root D:/NeuBacH/m2_f22n (fits copied from D:/NeuBacH/m2_f22w/fits with their per_observation.parquet; forward_all.sh with PREDICT_OPTS='--edge --neighbours 30 --neighbours-before'), Crab D:/NeuBacH/crab_m2f22n, D:/NeuBacH/crab_new_m2f22n. Baseline run for the gate: D:/NeuBacH/runs/0012-csi-monitors. Candidate config docs/experiments/0018-rolling-forward.config.json, run D:/NeuBacH/runs/0018-rolling-forward. Documentation: docs/experiments/0018-rolling-forward.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, docs/plan.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "by": 1.0
+  },
+  {
+   "metric": "blank_near.trees.chi2_dof",
+   "by": 0.15
+  },
+  {
+   "metric": "blank_far.product.chi2_dof",
+   "by": 0.8
+  },
+  {
+   "metric": "blank_far.product.bias_64-73",
+   "by": 1.4
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fit; predictions and calibrations (about 30 minutes), scorecard (about 13 minutes)"
+}
