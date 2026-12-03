@@ -70,13 +70,14 @@
 
 划分只用存档列表里的开始时间，在新数据下载之前定下（`scripts/harness/make_split.py` → `harness/split_v1.csv`）：
 
-- 空天区（2020-06 之后的 577 个）：2025-03-01 以后的全部封存（`sealed_forward`，61 个，最低轨道的半年，检验向前外推）；此前每五个 20 天的块封存一个（`sealed_interleaved`，82 个）。其余 434 个进训练。
+- 空天区（2020-06 之后的 577 个）：2025-03-01 以后的全部封存（`sealed_forward`，61 个，检验向前外推；定划分时以为是最低轨道的半年，实际 2025-03 卫星抬轨到 532 km，这半年的高度在训练范围之内，特别之处是剂量率回升而长寿命活化还在低位）；此前每五个 20 天的块封存一个（`sealed_interleaved`，82 个）。其余 434 个进训练。
 - Crab（训练期之后还没碰过的 51 个）：按时间隔一个封存一个（25 个封存，26 个开发）。已经在盘上的 33 个都是开发集。
 
 规矩：
 
 - 封存的观测整备到单独的目录 `D:/NeuBacH/sealed`，不进训练、不进任何标定、不出现在任何图里。
-- 只有 `scorecard --sealed` 读它，每次运行自动记进 `harness/sealed_log.jsonl`。动用封存集要用户同意。
+- 只有 `scorecard --sealed` 读它，每次运行自动记进 `harness/sealed_log.jsonl`。动用封存集要用户同意。评分卡要的表、宽视场计数和预言由 `build.py`、`wide_band.py`、`forward.py predict` 在 `D:/NeuBacH/sealed/_root` 下生成（第 1 次运行时建好，换模型只需重出预言）；这些步骤只为评分卡服务，产物不拿出来看。
+- 现有的封存数据：空天区 92 次（`sealed_forward` 61 次，`sealed_interleaved` 31 次），来自服务器上可读的 1L；`sealed_interleaved` 其余 51 次和封存的 25 次 Crab 还没有数据。第 1 次运行：`D:/NeuBacH/runs/sealed-0001-baseline`（现基线）。
 - 封存集的结果不反馈到调参。用过的次数在账本里是公开的；用得多了它就不再“封存”，需要换一批。
 - 它的星务数据（轨道、粒子监测器）可以进剂量历史：那是输入，不是被预言的量。
 
