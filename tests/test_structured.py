@@ -1,0 +1,57 @@
+"""The structured model: its parts, and a saved fit applied to arrays."""
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+
+from neubach.models import structured as M2  # noqa: E402
+
+NAMES = M2.GEO + ["veto_s32", "pm_s32"]
+
+
+def inputs(n=50, seed=0):
+    rng = np.random.default_rng(seed)
+    x = rng.uniform(1, 40, (n, len(NAMES))).astype(np.float32)
+    return x, rng.uniform(50, 150, (n, 3)).astype(np.float32)
+
+
+def test_geometry_is_bounded_and_periodic():
+    x, _ = inputs()
+    y = x.copy()
+    y[:, NAMES.index("lon")] += 360.0
+    g, h = M2.geometry(x, NAMES), M2.geometry(y, NAMES)
+    assert g.shape == (50, 13) and np.allclose(g, h, atol=1e-4)
+
+
+def test_monitor_not_positive_counts_as_small():
+    x, _ = inputs()
+    x[0, NAMES.index("pm_s32")] = 0.0
+    m = M2.monitors(x, NAMES, ["veto_s32", "pm_s32"])
+    assert np.isfinite(m).all() and m[0, 1] == pytest.approx(np.log(1e-3))
+
+
+def test_parts_are_positive_and_activation_is_linear_in_the_states():
+    model = M2.Model(13, 2, 3, torch.full((M2.N,), 5.0))
+    g, m, s = torch.randn(8, 13), torch.randn(8, 2), torch.rand(8, 3) + 0.5
+    prompt, act, const = model.parts(g, m, s)
+    assert (prompt > 0).all() and (act > 0).all() and (const > 0).all()
+    assert torch.allclose(model.parts(g, m, 2 * s)[1], 2 * act, rtol=1e-5)
+    assert torch.allclose(model(g, m, s), prompt + act + const)
+
+
+def test_saved_fit_gives_the_rate_of_the_model_and_nan_for_a_missing_input(tmp_path):
+    torch.manual_seed(0)
+    x, st = inputs()
+    which = ["veto_s32", "pm_s32"]
+    geo, mon = M2.geometry(x, NAMES), M2.monitors(x, NAMES, which)
+    g_mu, g_sd, m_mu, s_mu = geo.mean(0), geo.std(0) + 1e-6, mon.mean(0), st.mean(0)
+    model = M2.Model(13, 2, 3, torch.full((M2.N,), 5.0))
+    torch.save({"state": model.state_dict(), "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": which}, tmp_path / "model.pt")
+    T = lambda v: torch.as_tensor(v, dtype=torch.float32)  # noqa: E731
+    with torch.no_grad():
+        want = model(T((geo - g_mu) / g_sd), T(mon - m_mu), T(st / s_mu)).numpy()
+    x[3, NAMES.index("cor")] = np.nan
+    got = M2.Saved(tmp_path / "model.pt", device="cpu").rate(x, NAMES, st, step=16)
+    assert np.isnan(got[3]).all()
+    keep = np.arange(len(x)) != 3
+    assert np.allclose(got[keep], want[keep], rtol=1e-4)

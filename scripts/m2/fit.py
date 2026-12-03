@@ -1,7 +1,7 @@
 """Structured model, first version, as a forward test: fitted on the seconds before a cut, scored after it.
 
     python -I scripts/m2/fit.py <cache dir> <out dir> [--cut 347155200] [--epochs 30] [--monitors veto_s32,large_evt_s32]
-                                [--no-states] [--seed 0] [--tag name]
+                                [--no-states] [--seed 0] [--tag name] [--exclude <predictions.parquet> <fold>] [--no-compare]
 
 Counts of bin i in a second with live time L:
 
@@ -13,7 +13,10 @@ Counts of bin i in a second with live time L:
   large events), entering as a power law, so that outside their range the prediction follows them.
 - activation: a_k are the states of the measured dose (scripts/physics_study/dose_states.py), w >= 0.
 - c >= 0: what neither follows (sky in the aperture, long-lived and intrinsic radioactivity).
-Poisson likelihood, all 39 bins together. Observations are split in blocks of five in time; every ninth block
+The model itself is neubach.models.structured. Poisson likelihood, all 39 bins together, on the usable time
+(mask_wide) of a cache (cache.py; one made with --all also holds the other seconds, which are only predicted).
+--exclude: the observations that have this number in the column "fold" of a file of cross-predictions (retrain.py)
+take no part in the fit; scripts/m2/predict.py then predicts them with this fit. Observations are split in blocks of five in time; every ninth block
 before the cut is held out to choose the epoch.
 
 Written to <out dir>/<tag>: per_observation.parquet (counts and predictions summed over the good time of every
@@ -30,48 +33,16 @@ import pandas as pd
 import torch
 
 from neubach.data import dataset as D
+from neubach.models import structured as M2
+
+GEO, Model, geometry = M2.GEO, M2.Model, M2.geometry
 
 CUT, QUARTER = 347155200.0, 7889400.0
 N = D.N_SPEC
 S = [f"s_{i:02d}" for i in range(N)]
 P = [f"p_{i:02d}" for i in range(N)]
-GEO = ["cor", "lat", "lon", "ascending", "elv", "dye_elv", "sun_ang", "sunshine", "t_saa", "tn_saa"]
 kev = D.pi_to_kev(D.SPEC_EDGES)
 centre = 0.5 * (kev[:-1] + kev[1:])
-
-
-def geometry(x, names):
-    """Inputs of the prompt network from the columns of the cache: bounded, periodic where they are angles."""
-    c = {n: x[:, names.index(n)].astype(np.float64) for n in GEO}
-    lon = np.deg2rad(c["lon"])
-    cols = [np.log(np.clip(c["cor"], 0.5, None)), c["lat"] / 43.0, np.sin(lon), np.cos(lon), np.sin(2 * lon), np.cos(2 * lon), c["ascending"],
-            np.clip(c["elv"], -90, 180) / 90.0, np.clip(c["dye_elv"], -90, 180) / 90.0, c["sun_ang"] / 180.0, c["sunshine"],
-            np.log1p(np.clip(c["t_saa"], 0, 2e4) / 300.0), np.log1p(np.clip(c["tn_saa"], 0, 2e4) / 300.0)]
-    return np.column_stack(cols).astype(np.float32)
-
-
-class Model(torch.nn.Module):
-    def __init__(self, n_geo, n_mon, n_state, mean_rate, width=128):
-        super().__init__()
-        self.net = torch.nn.Sequential(torch.nn.Linear(n_geo, width), torch.nn.SiLU(), torch.nn.Linear(width, width), torch.nn.SiLU(),
-                                       torch.nn.Linear(width, width), torch.nn.SiLU(), torch.nn.Linear(width, N))
-        with torch.no_grad():
-            self.net[-1].bias.copy_(torch.log(0.6 * mean_rate))
-            self.net[-1].weight.mul_(0.1)
-        self.gamma = torch.nn.Parameter(torch.zeros(n_mon, N))
-        inv = lambda v: torch.log(torch.expm1(v))                       # noqa: E731, inverse of softplus
-        self.w = torch.nn.Parameter(inv(0.3 * mean_rate / max(n_state, 1)).repeat(max(n_state, 1), 1))
-        self.c = torch.nn.Parameter(inv(0.1 * mean_rate))
-        self.n_state = n_state
-
-    def parts(self, geo, mon, states):
-        prompt = torch.exp(self.net(geo) + mon @ self.gamma)
-        act = states @ torch.nn.functional.softplus(self.w) if self.n_state else torch.zeros_like(prompt)
-        const = torch.nn.functional.softplus(self.c).expand_as(prompt)
-        return prompt, act, const
-
-    def forward(self, geo, mon, states):
-        return sum(self.parts(geo, mon, states))
 
 
 def score(counts, pred, rows):
@@ -97,6 +68,8 @@ def main():
     ap.add_argument("--batch", type=int, default=65536)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--lr-linear", type=float, default=3e-2, help="step of the weights of the states, the constants and the exponents of the monitors")
+    ap.add_argument("--exclude", nargs=2, metavar=("PREDICTIONS", "FOLD"), help="leave out the observations of this fold of a file of cross-predictions")
+    ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
     a = ap.parse_args()
     cache, out = Path(a.cache), Path(a.out) / a.tag
     out.mkdir(parents=True, exist_ok=True)
@@ -110,7 +83,7 @@ def main():
     x = np.load(cache / "x.npy", mmap_mode="r")
     geo = geometry(np.asarray(x[:, [feats.index(n) for n in GEO]]), GEO)
     monitors = [m for m in a.monitors.split(",") if m]
-    mon = np.log(np.clip(np.asarray(x[:, [feats.index(m) for m in monitors]], dtype=np.float64), 1e-3, None)).astype(np.float32) if monitors else np.zeros((len(meta), 0), np.float32)
+    mon = M2.monitors(x, feats, monitors)
     states = np.zeros((len(meta), 0), np.float32) if a.no_states else np.load(cache / "states.npy")
     y = np.load(cache / "y.npy")
     live = meta.live.to_numpy(np.float32)
@@ -120,9 +93,17 @@ def main():
     block = pd.Series(np.arange(len(first)) // 5, index=first.index)
     blk = meta.obsid.map(block).to_numpy()
     start = meta.obsid.map(first).to_numpy()
-    before = start < a.cut
+    # fitted on the usable time with every input there; the other seconds of a cache made with --all are only predicted
+    use = meta.mask_wide.to_numpy(bool) & (live > 0) & np.isfinite(geo).all(1) & np.isfinite(mon).all(1) & np.isfinite(states).all(1)
+    left_out = np.zeros(len(meta), bool)
+    if a.exclude:
+        import pyarrow.parquet as pq
+        f = pq.read_table(a.exclude[0], columns=["obsid", "fold"]).to_pandas().drop_duplicates()
+        left_out = meta.obsid.isin(set(f.obsid[f.fold == int(a.exclude[1])].astype(str))).to_numpy()
+    before = (start < a.cut) & use & ~left_out
     valid = before & (blk % 9 == 5)
     train = before & ~valid
+    after = (start >= a.cut) & use
     # scales from the training rows only
     g_mu, g_sd = geo[train].mean(0), geo[train].std(0) + 1e-6
     m_mu = mon[train].mean(0) if monitors else np.zeros(0, np.float32)
@@ -135,7 +116,7 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[a.lr, a.lr_linear], total_steps=a.epochs * (int(train.sum()) // a.batch + 1))
     tr, va = torch.as_tensor(np.flatnonzero(train), device=dev), torch.as_tensor(np.flatnonzero(valid), device=dev)
     print(f"{len(meta)} s; train {int(train.sum())} s of {meta.obsid[train].nunique()} observations, validation {int(valid.sum())} s of {meta.obsid[valid].nunique()}, "
-          f"after the cut {int((~before).sum())} s of {meta.obsid[~before].nunique()}; device {dev}; loaded in {clock.time() - t0:.0f} s", flush=True)
+          f"after the cut {int(after.sum())} s of {meta.obsid[after].nunique()}, left out {int((left_out & use).sum())} s of {meta.obsid[left_out & use].nunique()}; device {dev}; loaded in {clock.time() - t0:.0f} s", flush=True)
 
     def nll(rows):
         lam = model(G[rows], M[rows], A[rows]) * L[rows, None]
@@ -174,7 +155,7 @@ def main():
             share[sl] = torch.stack([p.sum(1), ac.sum(1), c.sum(1)], 1).cpu().numpy()
     torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a)}, out / "model.pt")
 
-    good = meta.mask_good.to_numpy(bool)
+    good = meta.mask_good.to_numpy(bool) & use
     frame = pd.DataFrame(np.column_stack([y[good], pred[good]]), columns=S + P)
     frame["obsid"], frame["live"] = meta.obsid.to_numpy()[good], live[good]
     per = frame.groupby("obsid", sort=False).sum()
@@ -182,7 +163,7 @@ def main():
     per.to_parquet(out / "per_observation.parquet")
     per = per[per.live > 1000]
     st = per.start.to_numpy()
-    groups = {"valid": np.isin(per.index, meta.obsid[valid].unique()), "near": (st >= a.cut) & (st < a.cut + 3 * QUARTER),
+    groups = {"valid": np.isin(per.index, meta.obsid[valid].unique()), "left out": np.isin(per.index, meta.obsid[left_out & (start < a.cut)].unique()), "near": (st >= a.cut) & (st < a.cut + 3 * QUARTER),
               "far": st >= a.cut + 3 * QUARTER, "last": st >= a.cut + 7 * QUARTER, "next two quarters": (st >= a.cut) & (st < a.cut + 2 * QUARTER)}
     result = {"args": vars(a), "best_epoch": best[2], "validation": history, "kev": centre.tolist(), "scores": {}}
     w = torch.nn.functional.softplus(model.w).detach().cpu().numpy() if A.shape[1] else np.zeros((0, N))
@@ -197,7 +178,7 @@ def main():
         if rows.sum() < 3:
             continue
         result["scores"][label] = {"model": score(per[S].to_numpy(float), per[P].to_numpy(float), rows)}
-    if a.cut == CUT:
+    if a.cut == CUT and not a.no_compare:
         for name, root in (("trees, reference", "D:/NeuBacH/y17_22r"), ("trees, 0008", "D:/NeuBacH/y17_22m")):
             import pyarrow.parquet as pq
             cols = ["obsid", "live", "mask_good", "all_on"] + S + P

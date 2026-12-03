@@ -1,0 +1,18 @@
+# Structured model (plan 4.1, 8.33; backlog item 6)
+
+The model is `neubach.models.structured`: prompt part (a small network of position and pointing, times measured
+monitors as a power law) + activation (linear in the states of the measured dose, non-negative) + constant, Poisson
+likelihood over the 39 bins, fitted per second on the GPU.
+
+| Script | What it does |
+| --- | --- |
+| `cache.py` | The seconds of a table as arrays (inputs of the trees, counts, dose states); `--all` keeps every second, for `predict.py` |
+| `fit.py` | One fit before a cut; `--exclude` leaves a fold of the cross-predictions of the trees out; scores per observation |
+| `figure.py` | The forward profile of fits next to the trees (development figure) |
+| `predict.py` | Predictions in the layout of the pipeline: the `p_##` of a file of tree predictions replaced |
+| `root.py` | A model root next to the tree root it shares the training table with |
+| `forward_all.sh` | Start to finish: three fold fits, the fit on everything before the cut, predictions, `calibrate.sh`, forward predictions (experiment 0010) |
+
+Dose states: `scripts/physics_study/dose_states.py` (`D:/NeuBacH/m2_forward/states.npz`, to day 4803 of the mission;
+`states_to_4850.npz` for the last Crab observation). Caches: `D:/NeuBacH/m2_forward/cache` (usable time, the fits of
+2026-12-03), `cache_all`, `cache_crab`, `cache_crab_new2` (every second).
