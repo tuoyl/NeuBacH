@@ -127,3 +127,22 @@ def test_line_window_changes_only_the_window_and_only_its_excess():
     assert np.allclose(out[:, 13:16], 11.0) and np.array_equal(np.delete(out, [13, 14, 15], axis=1), np.delete(trees, [13, 14, 15], axis=1))
     out = M2.line_window(trees, shape, 13, 15, use=np.array([False, True]))
     assert np.array_equal(out[0], trees[0]) and np.allclose(out[1, 13:16], 11.0)
+
+
+def test_neighbour_factors_shape_only_minimum_age_and_median():
+    day = 86400.0
+    start = np.array([0.0, 1, 2, 3, 28]) * day
+    pred = np.full((5, 3), 100.0)
+    counts = pred * 1.10
+    counts[:4, 1] *= 1.05                                    # a line 5% stronger in the four early observations
+    counts[4] = pred[4] * np.array([3.0, 1.0, 1.0])          # one observation the model gets badly wrong
+    usable = np.ones(5, bool)
+    target = np.array([30 * day])
+    f = M2.neighbour_factors(start, counts, pred, usable, target, before=True, shape_only=True)
+    assert abs(f[0].mean() - 1) < 0.2 and f[0, 0] > 1.2      # the level of the neighbours is gone, the bad one still pulls
+    f = M2.neighbour_factors(start, counts, pred, usable, target, before=True, shape_only=True, robust=True)
+    assert np.allclose(f[0], np.array([1.0, 1.05, 1.0]) / (3.05 / 3), atol=0.002)    # the median ignores it
+    f = M2.neighbour_factors(start, counts, pred, usable, target, before=True, nearest=5.0, shape_only=True, robust=True)
+    assert np.allclose(f[0], np.array([1.0, 1.05, 1.0]) / (3.05 / 3), atol=0.002)    # only the four that are 5 days old
+    f = M2.neighbour_factors(start[3:], counts[3:], pred[3:], usable[3:], target, before=True, nearest=5.0)
+    assert np.allclose(f[0], 1.0)                             # one neighbour left: no correction

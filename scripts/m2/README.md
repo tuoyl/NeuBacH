@@ -12,6 +12,7 @@ likelihood over the 39 bins, fitted per second on the GPU.
 | `predict.py` | Predictions in the layout of the pipeline: the `p_##` of a file of tree predictions replaced; `--edge` holds low elevations at the edge of the fitted range (0011) |
 | `emulate_trees_on_model.py` | Emulation before a card: trees with the rate of the structured model in the offset, scored forward per observation |
 | `hybrid.py`, `hybrid_all.sh` | Trees with the shape (0014) or only the narrow structure (0015, `--narrow 2 --where good`) of the structured model, as a model root with its calibrations |
+| `recalibrate.py` | The rolling correction by earlier blank sky (`neighbour_factors`) applied to predictions that exist already, e.g. the trees (comparison run of 0019) |
 | `root.py` | A model root next to the tree root it shares the training table with |
 | `forward_all.sh` | Start to finish: three fold fits, the fit on everything before the cut, predictions, `calibrate.sh`, forward predictions (experiment 0010) |
 

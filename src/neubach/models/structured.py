@@ -125,7 +125,8 @@ def line_window(trees: np.ndarray, shape: np.ndarray, first: int, last: int, sid
 
 
 def neighbour_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, usable: np.ndarray, targets: np.ndarray,
-                      days: float = 30.0, wide: float = 120.0, least: int = 3, before: bool = False) -> np.ndarray:
+                      days: float = 30.0, wide: float = 120.0, least: int = 3, before: bool = False,
+                      nearest: float = 0.5, shape_only: bool = False, robust: bool = False) -> np.ndarray:
     """What blank-sky observations near in time say the model gets wrong, bin by bin (experiment 0013).
 
     ``start`` [observation], ``counts`` and ``pred`` [observation, bin]: the good time of blank-sky observations summed,
@@ -134,16 +135,27 @@ def neighbour_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, u
     observed / predicted of the usable observations between half a day and ``days`` away, weighted with
     exp(-distance / (days / 3)); with fewer than ``least`` of them the window is ``wide``; with still fewer the
     factor is 1. ``before``: only observations that start before the target (what is known when it is taken).
+    ``nearest``: the smallest distance in days (0.5 keeps the target itself out; 5 stands for the days it takes until an
+    observation is reduced and at hand). ``shape_only``: the factor is normalised so that the predicted total of the
+    neighbours is unchanged: it corrects the distribution over the bins and leaves the level to the model and to the
+    product layer. ``robust``: per bin the median over the neighbours of their own factors instead of the factor of
+    their sum, so that one campaign the model gets wrong does not set the correction (experiment 0019).
     The structured model has one set of coefficients for eight years; what it misses changes slowly (gain, solar
     cycle, a line whose history is not exactly a sum of the states), and the neighbours measure it."""
     out = np.ones((len(targets), counts.shape[1]))
     for i, t in enumerate(targets):
         dt = (start - t) / 86400.0
         for window in (days, wide):
-            near = usable & (np.abs(dt) > 0.5) & ((dt < 0) if before else True) & (np.abs(dt) < window)
+            near = usable & (np.abs(dt) > nearest) & ((dt < 0) if before else True) & (np.abs(dt) < window)
             if near.sum() >= least:
-                w = np.exp(-np.abs(dt[near]) / (window / 3.0))
-                out[i] = (w[:, None] * counts[near]).sum(0) / np.clip((w[:, None] * pred[near]).sum(0), 1e-9, None)
+                c, p = counts[near], pred[near]
+                if shape_only:
+                    p = p * (c.sum(1) / np.clip(p.sum(1), 1e-9, None))[:, None]          # every neighbour at its own level
+                if robust:
+                    out[i] = np.median(c / np.clip(p, 1e-9, None), axis=0)
+                else:
+                    w = np.exp(-np.abs(dt[near]) / (window / 3.0))
+                    out[i] = (w[:, None] * c).sum(0) / np.clip((w[:, None] * p).sum(0), 1e-9, None)
                 break
     return out
 

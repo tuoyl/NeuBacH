@@ -6,6 +6,8 @@
          observations near in time (neighbour_factors of neubach.models.structured; the sums per observation are the
          per_observation.parquet next to the model.pt used, and for cross-predictions the observations of the fold
          of the target are not used). --neighbours-before: only earlier observations.
+         --neighbours-nearest <days>: none nearer than this (default 0.5); --neighbours-shape: the factor leaves the
+         level unchanged; --neighbours-robust: median over the neighbours (neighbour_factors, experiment 0019).
   option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
@@ -81,7 +83,9 @@ def main():
             mine = np.unique(obs_code[t])
             fac = np.ones((len(obs_names), D.N_SPEC))
             fac[mine] = M2.neighbour_factors(per.start.to_numpy(float), per[S_].to_numpy(float), per[P].to_numpy(float), np.asarray(usable), obs_start[mine],
-                                             days=days, before="--neighbours-before" in sys.argv)
+                                             days=days, before="--neighbours-before" in sys.argv, shape_only="--neighbours-shape" in sys.argv,
+                                             robust="--neighbours-robust" in sys.argv,
+                                             nearest=float(sys.argv[sys.argv.index("--neighbours-nearest") + 1]) if "--neighbours-nearest" in sys.argv else 0.5)
             pred[place[t]] *= fac[obs_code[t]].astype(np.float32)
             print(f"   neighbours within {days:.0f} d: {int((fac[mine] != 1).any(1).sum())} of {len(mine)} observations corrected; factor at 26-100 keV "
                   f"{fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
