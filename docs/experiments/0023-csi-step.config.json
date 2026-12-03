@@ -1,0 +1,68 @@
+{
+ "name": "0023: the structured model of 0012 with the CsI scale applied only as a step beyond 10% (m2_f22t), on the blank sky and the Crab from 2023 on",
+ "model_root": "D:/NeuBacH/m2_f22t",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_forward": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/m2_f22t/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    347155200.0,
+    null
+   ]
+  },
+  "blank_near": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/m2_f22t/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    347155200.0,
+    370823400.0
+   ]
+  },
+  "blank_far": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/m2_f22t/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    370823400.0,
+    null
+   ]
+  },
+  "crab_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_m2f22t/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_m2f22t/wide_band.parquet",
+   "starts": [
+    347155200.0,
+    null
+   ]
+  },
+  "crab_new_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_new_m2f22t/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet",
+   "starts": [
+    347155200.0,
+    null
+   ]
+  }
+ }
+}

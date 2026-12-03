@@ -68,19 +68,23 @@ def csi_fit(x: np.ndarray, names: list[str], rows: np.ndarray) -> np.ndarray:
     return np.linalg.lstsq(A[ok], y[ok], rcond=None)[0]
 
 
-def csi_log_scale(x: np.ndarray, names: list[str], obsid: np.ndarray, coef: np.ndarray, rows: np.ndarray) -> np.ndarray:
+def csi_log_scale(x: np.ndarray, names: list[str], obsid: np.ndarray, coef: np.ndarray, rows: np.ndarray, threshold: float = 0.0) -> np.ndarray:
     """Logarithm of the CsI scale of the observation every second belongs to (experiment 0022): the median, over the
     seconds ``rows`` of the observation, of observed minus expected log CsI rate. The CsI crystals track the fast
     variation of the particle background better than anything else on board, and their rate can change for an
     instrumental reason by one factor for days (31% lower in every band in the campaign of 2024-08-29, with every
     other detector unchanged). Dividing the CsI monitors of an observation by its scale takes that out and keeps the
-    variation in time. Observations without usable seconds get 0."""
+    variation in time. Observations without usable seconds get 0.
+    ``threshold``: scales within exp(+-threshold) count as 1 (experiment 0023). The expectation itself drifts by a few
+    per cent after the training (the relation of CsI and shield changes with the orbit), which is not instrumental and
+    must stay in the monitors; an instrumental change is a step far outside the spread (2.6% inside the training)."""
     import pandas as pd
 
     A = csi_design(x, names)
     y = np.log(np.clip(np.asarray(x[:, names.index(CSI_TOTAL)], dtype=np.float64), 1e-3, None))
     res = np.where(np.asarray(rows, bool) & np.isfinite(A).all(1) & np.isfinite(y), y - A @ np.asarray(coef, float), np.nan)
-    return pd.Series(res).groupby(np.asarray(obsid)).transform("median").fillna(0.0).to_numpy()
+    s = pd.Series(res).groupby(np.asarray(obsid)).transform("median").fillna(0.0).to_numpy()
+    return np.where(np.abs(s) > threshold, s, 0.0)
 
 
 def csi_scaled(x: np.ndarray, names: list[str], log_scale: np.ndarray) -> np.ndarray:
@@ -217,6 +221,7 @@ class Saved:
         s = torch.load(path, map_location=self.dev, weights_only=False)
         self.monitors, self.use_states = list(s["monitors"]), len(s["state_mu"]) > 0
         self.csi_coef = None if s.get("csi_coef") is None else np.asarray(s["csi_coef"], float)
+        self.csi_threshold = float(s.get("csi_threshold") or 0.0)
         self.geo_mu, self.geo_sd, self.mon_mu, self.state_mu = (np.asarray(s[k], np.float32) for k in ("geo_mu", "geo_sd", "mon_mu", "state_mu"))
         self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N), width=int(s.get("args", {}).get("width", 128))).to(self.dev)
         self.model.load_state_dict(s["state"])

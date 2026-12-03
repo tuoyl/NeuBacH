@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--lr-linear", type=float, default=3e-2, help="step of the weights of the states, the constants and the exponents of the monitors")
     ap.add_argument("--csi-scale", action="store_true", help="CsI rates divided, per observation, by the median of CsI / shield relative to the training (0022)")
+    ap.add_argument("--csi-threshold", type=float, default=0.0, help="with --csi-scale: scales within exp(+-this) are left alone (0023)")
     ap.add_argument("--width", type=int, default=128, help="width of the three layers of the prompt network")
     ap.add_argument("--exclude", nargs=2, metavar=("PREDICTIONS", "FOLD"), help="leave out the observations of this fold of a file of cross-predictions")
     ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
@@ -94,7 +95,7 @@ def main():
         sub = np.zeros(len(meta), bool)
         sub[::7] = True
         csi_coef = M2.csi_fit(x, feats, wide_ & (first_ < a.cut) & sub)
-        log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), csi_coef, wide_)
+        log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), csi_coef, wide_, a.csi_threshold)
         per_obs = pd.Series(log_s).groupby(meta.obsid.to_numpy()).first()
         before_ = pd.Series(first_).groupby(meta.obsid.to_numpy()).first() < a.cut
         print(f"CsI scale per observation: before the cut sd {100 * per_obs[before_].std():.1f}%, range {np.exp(per_obs[before_].min()):.2f}-{np.exp(per_obs[before_].max()):.2f}; "
@@ -172,7 +173,7 @@ def main():
             p, ac, c = model.parts(G[sl], M[sl], A[sl])
             pred[sl] = ((p + ac + c) * L[sl, None]).cpu().numpy()
             share[sl] = torch.stack([p.sum(1), ac.sum(1), c.sum(1)], 1).cpu().numpy()
-    torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a), "csi_coef": csi_coef}, out / "model.pt")
+    torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a), "csi_coef": csi_coef, "csi_threshold": a.csi_threshold}, out / "model.pt")
 
     good = meta.mask_good.to_numpy(bool) & use
     # inside an observation: 26-100 keV in bins of 128 s of the good time, scatter beyond counting noise about the observation's own level

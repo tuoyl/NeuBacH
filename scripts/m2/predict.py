@@ -76,7 +76,7 @@ def main():
         saved = M2.Saved(path)
         log_s = None
         if saved.csi_coef is not None:           # the CsI scale of every observation, from its own usable seconds (0022)
-            log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool))[r[order]]
+            log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool), saved.csi_threshold)[r[order]]
         rate = saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s)
         pred[place[t[order]]] = rate * live[r[order], None]
         if days:

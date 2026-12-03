@@ -1,0 +1,41 @@
+{
+ "id": "0023",
+ "title": "Unified model, step 1, third form: the CsI scale of an observation is applied only when it is a step (beyond 10%), as a detector of the instrumental state",
+ "hypothesis": "0022 divided the CsI monitors of every observation by its scale (observed over expected CsI rate). It was accepted on the raw level of the far quarters (3.32% -> 1.67%) and made the Crab and the near quarters worse at the raw stage, because the expectation, fitted before the cut, itself drifts after it (blank sky median 1.016 in 2024-2025, Crab 1.02 -> 1.045): that drift is not instrumental and a continuous division writes it into the prompt part. An instrumental change is a step far outside the spread of the scale (2.6% inside the training; the campaign of 2024-08-29/30 is at 0.69-0.72 and nothing lies between). Applying the scale only beyond 10% leaves every ordinary observation exactly as in 0012 and corrects the step.",
+ "mechanism": "csi_log_scale(threshold=0.1): the scale of an observation is 1 unless the median of observed / expected CsI rate over its usable seconds is outside exp(+-0.1); 0.1 is about four times the spread inside the training and far from both the drift after it (up to 4.5%) and the step (31%). Fit and prediction as 0022 otherwise (fit to the end of 2022, --edge, no rolling correction). Emulation before this card (prototype, fit 'n3' in D:/NeuBacH/m2_forward/fits2; per observation in the good time and inside an observation; this is the third form looked at on these observations after 0021 and 0022): before the cut one observation is beyond the threshold (1.29); after it five, the campaign. Against the fit of 0012: the campaign, observed / predicted 1.14-1.16 -> 0.97-0.99; largest deviation of the level of any observation after the cut 15.7% -> 4.5%; scatter of the level on the far quarters 3.54% -> 1.31%, near 1.11% -> 1.14%, held-out 0.97% -> 1.01%; inside an observation 0.48 / 0.65 / 0.64% -> 0.47 / 0.64 / 0.65% (held-out / near / far); median chi2 with the level free 96 / 199 / 468 -> 92 / 200 / 434. The mean level of the far quarters reads -1.80% instead of -0.98%: the five observations at +15% had been hiding part of the over-prediction. Expected in the scorecard against 0012: blank_far.trees.sigma_26-100 (3.32%) lower by at least 1.2; everything on the near quarters and on the Crab within the controls (the fits differ from 0012 only through one observation before the cut and the random order of the batches). At the product stage the campaign was rescued in 0012 by the occultation monitor judging it outside the training; with the raw level right that rescue is not triggered, and the far product may not gain: blank_far.product.shape_tilt is a control (0022 lost 0.27 there) and blank_far.product.sigma_26-100 is reported.",
+ "change": "src/neubach/models/structured.py (csi_log_scale: threshold; Saved keeps it), scripts/m2/fit.py (--csi-threshold), scripts/m2/predict.py, tests/test_structured.py, docs/harness.md (the rule on emulations before a card, written after 0022), scripts/m2/README.md. New data: model root D:/NeuBacH/m2_f22t (four new fits), Crab D:/NeuBacH/crab_m2f22t, D:/NeuBacH/crab_new_m2f22t. Baseline run for the gate: D:/NeuBacH/runs/0012-csi-monitors. Candidate config docs/experiments/0023-csi-step.config.json, run D:/NeuBacH/runs/0023-csi-step. Documentation: docs/experiments/0023-csi-step.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.2
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.trees.chi2_dof",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_near.product.lc_beyond_3",
+   "within": 0.4
+  },
+  {
+   "metric": "crab_new_forward.trees.chi2_dof",
+   "within": 0.3
+  },
+  {
+   "metric": "blank_far.product.shape_tilt",
+   "within": 0.12
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "four fits on the GPU (minutes), predictions and calibrations (about 25 minutes), scorecard (about 13 minutes)"
+}

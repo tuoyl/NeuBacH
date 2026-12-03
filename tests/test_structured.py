@@ -172,6 +172,10 @@ def test_csi_scale_finds_a_common_loss_and_leaves_the_rest():
     y[obs == 7, names.index("csi_b0_s256")] *= 0.69
     s = M2.csi_log_scale(y, names, obs, coef, np.ones(n, bool))
     assert abs(np.exp(s[obs == 7][0]) - 0.69) < 0.01 and np.abs(s[obs < 7]).max() < 0.01
+    y2 = y.copy()
+    y2[obs == 5, names.index(M2.CSI_TOTAL)] *= 1.04                  # a drift of a few per cent is not instrumental
+    s2 = M2.csi_log_scale(y2, names, obs, coef, np.ones(n, bool), threshold=0.1)
+    assert np.all(s2[obs == 5] == 0) and abs(np.exp(s2[obs == 7][0]) - 0.69) < 0.01
     z = M2.csi_scaled(y, names, s)
     assert np.allclose(z[obs == 7, names.index("csi_b0_s256")], x[obs == 7, names.index("csi_b0_s256")], rtol=0.02)
     assert np.array_equal(z[:, names.index("veto_s32")], y[:, names.index("veto_s32")])
