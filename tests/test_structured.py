@@ -88,3 +88,31 @@ def test_neighbour_factors_take_near_observations_and_fall_back():
     usable[1] = False
     f = M2.neighbour_factors(start, counts, pred, usable, np.array([15 * day]))
     assert np.allclose(f[0], 1.0)                       # two left within 30 d and within 120 d: no correction
+
+
+def test_hybrid_has_the_total_of_the_trees_and_the_shape_of_the_model():
+    rng = np.random.default_rng(1)
+    trees, shape = rng.uniform(1, 5, (6, M2.N)), rng.uniform(1, 5, (6, M2.N))
+    shape[2] = np.nan
+    h = M2.hybrid(trees, shape)
+    keep = np.arange(6) != 2
+    assert np.allclose(h.sum(1), trees.sum(1))
+    assert np.allclose(h[keep] / h[keep].sum(1, keepdims=True), shape[keep] / shape[keep].sum(1, keepdims=True))
+    assert np.array_equal(h[2], trees[2])
+
+
+def test_narrow_keeps_a_smooth_ratio_out_and_a_line_in():
+    from neubach.data import dataset as D
+    kev = D.pi_to_kev(D.SPEC_EDGES)
+    x = np.log(np.sqrt(kev[:-1] * kev[1:]) / 60.0)
+    trees = np.full((3, M2.N), 10.0)
+    smooth = trees * np.exp(0.05 + 0.1 * x - 0.03 * x ** 2)
+    assert np.allclose(M2.narrow(trees, smooth), trees)              # a smooth difference changes nothing
+    line = smooth.copy()
+    line[:, 14] *= 1.2
+    out = M2.narrow(trees, line)
+    assert out[0, 14] / trees[0, 14] > 1.15                           # the line comes through
+    assert abs(np.delete(out[0] / trees[0], 14).mean() - 1) < 0.01
+    use = np.array([True, False, True])
+    out = M2.narrow(trees, line, use=use)
+    assert np.array_equal(out[1], trees[1]) and not np.allclose(out[0], trees[0])

@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--batch", type=int, default=65536)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--lr-linear", type=float, default=3e-2, help="step of the weights of the states, the constants and the exponents of the monitors")
+    ap.add_argument("--width", type=int, default=128, help="width of the three layers of the prompt network")
     ap.add_argument("--exclude", nargs=2, metavar=("PREDICTIONS", "FOLD"), help="leave out the observations of this fold of a file of cross-predictions")
     ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
     a = ap.parse_args()
@@ -113,7 +114,7 @@ def main():
     mean_rate = torch.tensor(y[train].sum(0) / live[train].sum(), dtype=torch.float32)
     T = lambda v: torch.as_tensor(v, dtype=torch.float32, device=dev)   # noqa: E731
     G, M, A, Y, L = T((geo - g_mu) / g_sd), T(mon - m_mu), T(states / s_mu if states.shape[1] else states), torch.as_tensor(y, device=dev), T(live)
-    model = Model(G.shape[1], M.shape[1], A.shape[1], mean_rate).to(dev)
+    model = Model(G.shape[1], M.shape[1], A.shape[1], mean_rate, width=a.width).to(dev)
     opt = torch.optim.Adam([{"params": model.net.parameters(), "lr": a.lr}, {"params": [model.gamma, model.w, model.c], "lr": a.lr_linear}])
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[a.lr, a.lr_linear], total_steps=a.epochs * (int(train.sum()) // a.batch + 1))
     tr, va = torch.as_tensor(np.flatnonzero(train), device=dev), torch.as_tensor(np.flatnonzero(valid), device=dev)

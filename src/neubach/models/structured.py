@@ -67,6 +67,39 @@ class Model(torch.nn.Module):
         return sum(self.parts(geo, mon, states))
 
 
+def hybrid(trees: np.ndarray, shape: np.ndarray) -> np.ndarray:
+    """Predicted counts [second, bin] with the total of ``trees`` and the distribution over the bins of ``shape``
+    (experiment 0014): shape * sum(trees) / sum(shape), second by second. Level and time variation are then those
+    of the trees, which have every measured input; the spectral shape is that of the structured model, whose
+    activation components each follow their own history. A second without a finite ``shape`` keeps the trees."""
+    trees, shape = np.asarray(trees, float), np.asarray(shape, float)
+    total = shape.sum(1)
+    ok = np.isfinite(total) & (total > 0) & np.isfinite(trees).all(1)
+    out = trees.copy()
+    out[ok] = shape[ok] * (trees[ok].sum(1) / total[ok])[:, None]
+    return out
+
+
+def narrow(trees: np.ndarray, shape: np.ndarray, degree: int = 2, use: np.ndarray | None = None) -> np.ndarray:
+    """The trees with only the narrow spectral structure of ``shape`` (experiment 0015): trees * exp(r - q), with
+    r = ln(shape / trees) and q the polynomial of ``degree`` in ln E fitted to r over the bins of every second.
+    The broad shape and the level stay those of the trees; what changes is what a smooth curve cannot follow: the
+    lines. ``use``: the seconds to change (default all); the others, and seconds where either prediction is not
+    finite and positive, keep the trees."""
+    trees, shape = np.asarray(trees, float), np.asarray(shape, float)
+    ok = np.isfinite(trees).all(1) & np.isfinite(shape).all(1) & (trees > 0).all(1) & (shape > 0).all(1)
+    if use is not None:
+        ok &= np.asarray(use, bool)
+    out = trees.copy()
+    if ok.any():
+        kev = D.pi_to_kev(D.SPEC_EDGES)
+        A = np.vander(np.log(np.sqrt(kev[:-1] * kev[1:]) / 60.0), degree + 1)
+        r = np.log(shape[ok] / trees[ok])
+        smooth = (A @ np.linalg.lstsq(A, r.T, rcond=None)[0]).T
+        out[ok] = trees[ok] * np.exp(r - smooth)
+    return out
+
+
 def neighbour_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, usable: np.ndarray, targets: np.ndarray,
                       days: float = 30.0, wide: float = 120.0, least: int = 3, before: bool = False) -> np.ndarray:
     """What blank-sky observations near in time say the model gets wrong, bin by bin (experiment 0013).
@@ -99,7 +132,7 @@ class Saved:
         s = torch.load(path, map_location=self.dev, weights_only=False)
         self.monitors, self.use_states = list(s["monitors"]), len(s["state_mu"]) > 0
         self.geo_mu, self.geo_sd, self.mon_mu, self.state_mu = (np.asarray(s[k], np.float32) for k in ("geo_mu", "geo_sd", "mon_mu", "state_mu"))
-        self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N)).to(self.dev)
+        self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N), width=int(s.get("args", {}).get("width", 128))).to(self.dev)
         self.model.load_state_dict(s["state"])
         self.model.eval()
 
