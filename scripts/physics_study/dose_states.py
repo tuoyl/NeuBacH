@@ -1,7 +1,7 @@
 """Activation states from the measured dose: the particle monitor of the continuous housekeeping (10 s steps, all
 day, 2019 on; scripts/server/housekeeping_day.py) folded with exponential decays.
 
-    python -I scripts/physics_study/dose_states.py <dir of daily parquet files> <last mission second> <out.npz>
+    python -I scripts/physics_study/dose_states.py <dir of daily parquet files> <last mission second> <out.npz> [--before <dose_grid.npz>]
 
 The dose rate is the summed rate of the three counters (counts per second). It is put on a grid of 60 s; a grid
 step without data (a missing day, a gap) gets the mean rate of the days around, so that the long states stay right,
@@ -9,6 +9,12 @@ and the share of each state that rests on measured steps is kept (``known``): a 
 not to be used. A state is the dose rate averaged with the weight exp(-age / tau), in counts per second, so every
 state of a constant dose rate equals that rate. They start at the mean of the first 30 days.
 Nothing but the particle monitor and the clock is read: no detector counts, no observation.
+
+--before: the time from the launch to the first day of the housekeeping is filled with the dose history of
+scripts/cross_year/dose_history.py (dose_grid.npz: every 10 s since launch, the recorded monitor where an observation
+was on disk and the dose map on the modelled orbit elsewhere; plan 8.11), scaled to the housekeeping on the days both
+have. Those steps count as not measured (``known``), and the states then start at zero at the launch: the detector
+was not activated before, so the build-up of 2017-2018 is in the long states.
 """
 import sys
 from pathlib import Path
@@ -51,14 +57,32 @@ def main():
     if far.any():                                            # a gap longer than six days: the mean of all
         around[far] = np.nanmean(rate)
     dose = np.where(known, rate, around)
+    launched = "--before" in sys.argv
+    if launched:
+        g = np.load(sys.argv[sys.argv.index("--before") + 1])
+        per = int(round(STEP / float(g["step"])))
+        m = len(g["dose"]) // per
+        early = g["dose"][:m * per].astype(float).reshape(m, per).mean(1)        # steps of 60 s from the launch
+        e0 = float(g["t0"])
+        shift = int(round((t0 - e0) / STEP))                                      # steps from the launch to the first step of the housekeeping
+        both = min(m - shift, size) // day
+        a_ = early[shift:shift + both * day].reshape(both, day).mean(1)
+        kn = known[:both * day].reshape(both, day).mean(1) > 0.9
+        b_ = np.where(known[:both * day], rate[:both * day], 0.0).reshape(both, day).sum(1) / np.clip(known[:both * day].reshape(both, day).sum(1), 1, None)
+        scale = b_[kn].sum() / a_[kn].sum()
+        print(f"dose history before the housekeeping: {shift} steps from the launch; on {int(kn.sum())} days that both have, scale {scale:.3f}, "
+              f"daily means agree to {100 * np.std(scale * a_[kn] / b_[kn] - 1):.1f}% (rms), correlation {np.corrcoef(a_[kn], b_[kn])[0, 1]:.2f}")
+        dose = np.concatenate([scale * early[:shift], dose])
+        known = np.concatenate([np.zeros(shift, bool), known])
+        t0, size = e0, size + shift
     grid = t0 + STEP * (np.arange(size) + 1)                 # the end of every step
     states, share = {}, {}
-    start = dose[:30 * day].mean()
+    start = 0.0 if launched else dose[:30 * day].mean()
     for name, hours in TAU_H.items():
         a = np.exp(-STEP / (hours * 3600.0))
         zi = np.array([a * start])
         states[name] = lfilter([1 - a], [1, -a], dose, zi=zi)[0]
-        share[name] = lfilter([1 - a], [1, -a], known.astype(float), zi=np.array([a]))[0]
+        share[name] = lfilter([1 - a], [1, -a], known.astype(float), zi=np.array([0.0 if launched else a]))[0]
     daily = np.array([dose[j:j + day].mean() for j in range(0, size - day + 1, day)])
     print(f"{known.sum()} of {size} steps of {STEP:.0f} s measured ({100 * known.mean():.1f}%), days {t0 / 86400:.0f} to {grid[-1] / 86400:.0f} of the mission")
     print("mean dose rate (counts/s, three counters) by year from the first step:", " ".join("%.1f" % daily[j:j + 365].mean() for j in range(0, len(daily), 365)))

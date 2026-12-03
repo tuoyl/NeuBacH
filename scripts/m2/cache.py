@@ -32,28 +32,41 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     names = [str(n) for n in st["names"]]
     f = pq.ParquetFile(table)
-    xs, ys, ss, ms = [], [], [], []
+    # first pass: which rows; second: the arrays, written in place (the inputs of all rows do not fit the memory twice)
+    keep = []
     for g in range(f.metadata.num_row_groups):
-        t = f.read_row_group(g, columns=list(dict.fromkeys(META + FEATS + S))).to_pandas()
-        t = t[((t.mask_wide.to_numpy(bool) & (t.live.to_numpy(float) > 0)) | every) & (t.time.to_numpy(float) >= first)]
-        if not len(t):
+        t = f.read_row_group(g, columns=["time", "live", "mask_wide"]).to_pandas()
+        keep.append((((t.mask_wide.to_numpy(bool) & (t.live.to_numpy(float) > 0)) | every) & (t.time.to_numpy(float) >= first)))
+    n = int(sum(k.sum() for k in keep))
+    x = np.lib.format.open_memmap(out / "x.npy", "w+", np.float32, (n, len(FEATS)))
+    y = np.lib.format.open_memmap(out / "y.npy", "w+", np.int16, (n, len(S)))
+    s = np.lib.format.open_memmap(out / "states.npy", "w+", np.float32, (n, len(names)))
+    ms, a, largest, bad_x, bad_s = [], 0, 0, 0, 0
+    for g in range(f.metadata.num_row_groups):
+        if not keep[g].any():
             continue
-        time = t.time.to_numpy(float)
-        xs.append(t[FEATS].to_numpy(np.float32))
-        ys.append(t[S].to_numpy(np.int16))
-        ss.append(np.column_stack([np.interp(time, st["time"], st["s_" + n], left=np.nan, right=np.nan) for n in names]).astype(np.float32))
+        t = f.read_row_group(g, columns=list(dict.fromkeys(META + FEATS + S))).to_pandas()[keep[g]]
+        time, b = t.time.to_numpy(float), a + int(keep[g].sum())
+        x[a:b] = t[FEATS].to_numpy(np.float32)
+        counts = t[S].to_numpy()
+        largest = max(largest, int(counts.max()))
+        if largest > np.iinfo(np.int16).max:
+            raise OverflowError("counts above the range of int16")
+        y[a:b] = counts
+        s[a:b] = np.column_stack([np.interp(time, st["time"], st["s_" + n_], left=np.nan, right=np.nan) for n_ in names])
+        bad_x += int((~np.isfinite(x[a:b]).all(1)).sum())
+        bad_s += int((~np.isfinite(s[a:b]).all(1)).sum())
         m = t[META].copy()
         m["obsid"], m["exp_id"] = m.obsid.astype(str), m.exp_id.astype(str)
-        m["known"] = np.min([np.interp(time, st["time"], st["k_" + n]) for n in names if n in ("0.6h", "3h", "19h", "6d")], axis=0).astype(np.float32)
+        m["known"] = np.min([np.interp(time, st["time"], st["k_" + n_]) for n_ in names if n_ in ("0.6h", "3h", "19h", "6d")], axis=0).astype(np.float32)
         ms.append(m)
-    x, y, s, m = np.concatenate(xs), np.concatenate(ys), np.concatenate(ss), pd.concat(ms, ignore_index=True)
-    np.save(out / "x.npy", x)
-    np.save(out / "y.npy", y)
-    np.save(out / "states.npy", s)
+        a = b
+    x.flush(); y.flush(); s.flush()
+    m = pd.concat(ms, ignore_index=True)
     m.to_parquet(out / "meta.parquet", index=False)
     json.dump({"features": FEATS, "states": names, "tau_h": [float(v) for v in st["tau_h"]], "table": str(table), "first": first, "rows": "all" if every else "usable time"}, open(out / "names.json", "w"), indent=1)
     print(f"{len(m)} seconds of {m.obsid.nunique()} observations, days {m.time.min() / 86400:.0f} to {m.time.max() / 86400:.0f}; good time {int(m.mask_good.sum())} s; "
-          f"largest count {int(y.max())}; seconds without finite inputs {int((~np.isfinite(x).all(1)).sum())}, without states {int((~np.isfinite(s).all(1)).sum())}")
+          f"largest count {largest}; seconds without finite inputs {bad_x}, without states {bad_s}")
 
 
 if __name__ == "__main__":

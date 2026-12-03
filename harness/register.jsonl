@@ -9,3 +9,4 @@
 {"id": "0010", "sha256": "212ecfa6e98a48bcac90d113", "when": "2026-12-03T05:26:17", "file": "docs\\experiments\\0010-structured-forward.json", "code": "8b2294508815b9c7952d6bd7"}
 {"id": "0011", "sha256": "71b7ca8fc918e866563d2845", "when": "2026-12-03T07:55:09", "file": "docs\\experiments\\0011-elevation-edge.json", "code": "8b2294508815b9c7952d6bd7"}
 {"id": "0012", "sha256": "107d2052afb01b00e9d8f5c2", "when": "2026-12-03T08:31:27", "file": "docs\\experiments\\0012-csi-monitors.json", "code": "b6eefa314862803e4dda1517"}
+{"id": "0013", "sha256": "638ab33ac4890b9e07f4e292", "when": "2026-12-03T09:18:28", "file": "docs\\experiments\\0013-structured-neighbours.json", "code": "763d646125732759ee87f4f2"}

@@ -73,3 +73,18 @@ def test_edge_predicts_low_elevations_as_the_edge(tmp_path):
     high = x.copy()
     high[:, NAMES.index("elv")], high[:, NAMES.index("dye_elv")] = 40.0, 60.0
     assert np.array_equal(saved.rate(high, NAMES, st, edge=True), saved.rate(high, NAMES, st))
+
+
+def test_neighbour_factors_take_near_observations_and_fall_back():
+    day = 86400.0
+    start = np.array([0.0, 10, 20, 200, 400]) * day
+    pred = np.full((5, 3), 100.0)
+    counts = pred * np.array([1.1, 1.1, 1.1, 0.9, 0.9])[:, None]
+    usable = np.ones(5, bool)
+    f = M2.neighbour_factors(start, counts, pred, usable, np.array([15 * day, 300 * day, 15 * day + 1000 * day]))
+    assert np.allclose(f[0], 1.1)                       # three neighbours within 30 d
+    assert np.allclose(f[1], 1.0)                       # fewer than three within 120 d: no correction
+    assert np.allclose(f[2], 1.0)
+    usable[1] = False
+    f = M2.neighbour_factors(start, counts, pred, usable, np.array([15 * day]))
+    assert np.allclose(f[0], 1.0)                       # two left within 30 d and within 120 d: no correction

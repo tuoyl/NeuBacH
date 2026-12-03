@@ -2,6 +2,10 @@
 
     python -I scripts/m2/predict.py <template predictions.parquet> <cache dir, made with --all> <out.parquet> --model <model.pt>
     python -I scripts/m2/predict.py <template predictions.parquet> <cache dir, made with --all> <out.parquet> --folds <fits dir> <tag prefix>
+  option --neighbours <days>: every observation is multiplied, bin by bin, by observed / predicted of the blank-sky
+         observations near in time (neighbour_factors of neubach.models.structured; the sums per observation are the
+         per_observation.parquet next to the model.pt used, and for cross-predictions the observations of the fold
+         of the target are not used). --neighbours-before: only earlier observations.
   option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
@@ -56,12 +60,31 @@ def main():
     pred = np.full((int(found.sum()), D.N_SPEC), np.nan, np.float32)                   # in the order of the kept rows of the template
     place = np.cumsum(found) - 1
     live = meta.live.to_numpy(np.float32)
+    days = float(sys.argv[sys.argv.index("--neighbours") + 1]) if "--neighbours" in sys.argv else None
+    if days:
+        info = file.read(columns=["obsid"]).to_pandas()
+        info["obsid"], info["time"], info["fold"] = info.obsid.astype(str), keys.time.to_numpy(), which
+        obs_fold = info.groupby("obsid").fold.first()
+        obs_code, obs_names = pd.factorize(info.obsid)
+        obs_start = info.groupby("obsid").time.min().reindex(obs_names).to_numpy(float)
     for k, path in models.items():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
         order = np.argsort(r)                                                         # the cache is read in its own order
         rate = M2.Saved(path).rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv)
         pred[place[t[order]]] = rate * live[r[order], None]
+        if days:
+            per = pd.read_parquet(Path(path).parent / "per_observation.parquet")
+            per = per[per.live > 1000]
+            S_ = [c.replace("p_", "s_") for c in P]
+            usable = ~per.index.isin(obs_fold.index[obs_fold == k]) if "--folds" in sys.argv else np.ones(len(per), bool)
+            mine = np.unique(obs_code[t])
+            fac = np.ones((len(obs_names), D.N_SPEC))
+            fac[mine] = M2.neighbour_factors(per.start.to_numpy(float), per[S_].to_numpy(float), per[P].to_numpy(float), np.asarray(usable), obs_start[mine],
+                                             days=days, before="--neighbours-before" in sys.argv)
+            pred[place[t]] *= fac[obs_code[t]].astype(np.float32)
+            print(f"   neighbours within {days:.0f} d: {int((fac[mine] != 1).any(1).sum())} of {len(mine)} observations corrected; factor at 26-100 keV "
+                  f"{fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
         print(f"{path}: {len(t)} s", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     writer, a = None, 0

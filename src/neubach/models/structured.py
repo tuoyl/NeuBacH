@@ -67,6 +67,30 @@ class Model(torch.nn.Module):
         return sum(self.parts(geo, mon, states))
 
 
+def neighbour_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, usable: np.ndarray, targets: np.ndarray,
+                      days: float = 30.0, wide: float = 120.0, least: int = 3, before: bool = False) -> np.ndarray:
+    """What blank-sky observations near in time say the model gets wrong, bin by bin (experiment 0013).
+
+    ``start`` [observation], ``counts`` and ``pred`` [observation, bin]: the good time of blank-sky observations summed,
+    predicted by the same fit as the targets; ``usable``: which of them may be used (not the ones the fit of a
+    cross-prediction left out together with the target). ``targets``: start times. For every target the factor
+    observed / predicted of the usable observations between half a day and ``days`` away, weighted with
+    exp(-distance / (days / 3)); with fewer than ``least`` of them the window is ``wide``; with still fewer the
+    factor is 1. ``before``: only observations that start before the target (what is known when it is taken).
+    The structured model has one set of coefficients for eight years; what it misses changes slowly (gain, solar
+    cycle, a line whose history is not exactly a sum of the states), and the neighbours measure it."""
+    out = np.ones((len(targets), counts.shape[1]))
+    for i, t in enumerate(targets):
+        dt = (start - t) / 86400.0
+        for window in (days, wide):
+            near = usable & (np.abs(dt) > 0.5) & ((dt < 0) if before else True) & (np.abs(dt) < window)
+            if near.sum() >= least:
+                w = np.exp(-np.abs(dt[near]) / (window / 3.0))
+                out[i] = (w[:, None] * counts[near]).sum(0) / np.clip((w[:, None] * pred[near]).sum(0), 1e-9, None)
+                break
+    return out
+
+
 class Saved:
     """A fitted model with the scales of its inputs (``model.pt`` of scripts/m2/fit.py)."""
 

@@ -102,6 +102,8 @@ def main():
         left_out = meta.obsid.isin(set(f.obsid[f.fold == int(a.exclude[1])].astype(str))).to_numpy()
     before = (start < a.cut) & use & ~left_out
     valid = before & (blk % 9 == 5)
+    if not valid.any():                    # the left-out fold holds exactly these blocks (the same blocks of five, fold = block % 3)
+        valid = before & (blk % 9 == 4)
     train = before & ~valid
     after = (start >= a.cut) & use
     # scales from the training rows only
