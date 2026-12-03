@@ -1,11 +1,12 @@
 """Hybrid predictions in the layout of the pipeline: the total of the trees, the spectral shape of the structured model.
 
-    python -I scripts/m2/hybrid.py <tree predictions.parquet> <structured predictions.parquet> <out.parquet> [--narrow <degree>] [--where good]
+    python -I scripts/m2/hybrid.py <tree predictions.parquet> <structured predictions.parquet> <out.parquet> [--narrow <degree>] [--window <first bin> <last bin>] [--where good|cor5]
 
 --narrow: only the narrow structure of the structured model (neubach.models.structured.narrow) instead of its whole
-shape. --where good: only in the seconds of the good time and in the occulted seconds under the conditions of the
+shape. --window: only these bins, relative to their neighbours (neubach.models.structured.line_window; 13 15 is the 67 keV
+line, experiment 0016). --where good: only in the seconds of the good time and in the occulted seconds under the conditions of the
 occultation monitor (rigidity above 8 GV, more than 300 s from the SAA on both sides, elevation below -3 degrees);
-elsewhere the trees (experiment 0015).
+elsewhere the trees (experiment 0015). --where cor5: every second with a rigidity of at least 5 GV (0017).
 
 Both files hold the same seconds (the second is made from the first by predict.py); rows of the first that the second
 does not have keep the trees. The p_## of the first are replaced by neubach.models.structured.hybrid; every other
@@ -45,7 +46,12 @@ def main():
         if "--where" in sys.argv:
             g = lambda c: b.column(c).to_numpy(zero_copy_only=False)          # noqa: E731
             use = g("mask_good").astype(bool) | ((g("cor") > 8) & (g("t_saa") > 300) & (g("tn_saa") > 300) & (g("elv") < -3.0))
-        if "--narrow" in sys.argv:
+            if sys.argv[sys.argv.index("--where") + 1] == "cor5":               # wherever the rigidity is at least 5 GV (experiment 0017)
+                use = g("cor") >= 5.0
+        if "--window" in sys.argv:
+            k = sys.argv.index("--window")
+            h = M2.line_window(t, m, int(sys.argv[k + 1]), int(sys.argv[k + 2]), use=use)
+        elif "--narrow" in sys.argv:
             h = M2.narrow(t, m, int(sys.argv[sys.argv.index("--narrow") + 1]), use)
         else:
             h = M2.hybrid(t, m) if use is None else np.where(use[:, None], M2.hybrid(t, m), t)

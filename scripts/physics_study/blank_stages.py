@@ -29,9 +29,11 @@ def main():
         r = SC.read_blank(d, list(summary.obsid))
         lo = slice(0, 21)
         res = r["o"][:, lo].sum(1) / r["b"][:, lo].sum(1) - 1
-        result[case] = {"obsid": list(summary.obsid), "chi2": r["chi2"].tolist(), "residual": res.tolist(), "applied": r["applied"].tolist()}
+        line = r["o"][:, 13:16].sum(1) / r["b"][:, 13:16].sum(1) - 1
+        result[case] = {"line": line.tolist(), "obsid": list(summary.obsid), "chi2": r["chi2"].tolist(), "residual": res.tolist(), "applied": r["applied"].tolist()}
         print(f"{case:24s} n {len(res):3d}  chi2 mean {r['chi2'].mean():6.1f} median {np.median(r['chi2']):5.1f}, above 80: {int((r['chi2'] > 80).sum()):2d};  "
-              f"26-100 keV: mean {100 * res.mean():+.2f}%, rms {100 * res.std():.2f}%", flush=True)
+              f"26-100 keV: mean {100 * res.mean():+.2f}%, rms {100 * res.std():.2f}%;  64-73 keV: mean {100 * line.mean():+.2f}%, rms {100 * line.std():.2f}%, "
+              f"beyond counting noise {SC.sigma_sys(line, np.sqrt(r['o'][:, 13:16].sum(1)) / r['b'][:, 13:16].sum(1)) * 100:.2f}%", flush=True)
     json.dump(result, open(out / "stages.json", "w"), indent=1)
 
 

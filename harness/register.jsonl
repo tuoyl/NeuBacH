@@ -12,3 +12,5 @@
 {"id": "0013", "sha256": "638ab33ac4890b9e07f4e292", "when": "2026-12-03T09:18:28", "file": "docs\\experiments\\0013-structured-neighbours.json", "code": "763d646125732759ee87f4f2"}
 {"id": "0014", "sha256": "ed25c9fc84ab30374c7c6bcd", "when": "2026-12-03T10:42:24", "file": "docs\\experiments\\0014-hybrid.json", "code": "763d646125732759ee87f4f2"}
 {"id": "0015", "sha256": "8c2a2f67e581c9b9aca68d5e", "when": "2026-12-03T12:11:15", "file": "docs\\experiments\\0015-hybrid-narrow.json", "code": "0d779c6797923da04a8d18d9"}
+{"id": "0016", "sha256": "ae19f16b68c08059ae104a36", "when": "2026-12-03T13:25:55", "file": "docs\\experiments\\0016-line-67.json", "code": "dcd0d0cdede4bd81b182e956"}
+{"id": "0017", "sha256": "9a8d06c5ebe903a9374f0059", "when": "2026-12-03T14:48:28", "file": "docs\\experiments\\0017-line-67-rigidity.json", "code": "dbeef4e30e83a7df56853a43"}

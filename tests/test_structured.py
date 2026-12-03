@@ -116,3 +116,14 @@ def test_narrow_keeps_a_smooth_ratio_out_and_a_line_in():
     use = np.array([True, False, True])
     out = M2.narrow(trees, line, use=use)
     assert np.array_equal(out[1], trees[1]) and not np.allclose(out[0], trees[0])
+
+
+def test_line_window_changes_only_the_window_and_only_its_excess():
+    trees = np.full((2, M2.N), 10.0)
+    shape = trees * 1.07                                      # a level difference: nothing to take
+    assert np.allclose(M2.line_window(trees, shape, 13, 15), trees)
+    shape[:, 13:16] *= 1.1                                   # the line 10% stronger than its neighbours
+    out = M2.line_window(trees, shape, 13, 15)
+    assert np.allclose(out[:, 13:16], 11.0) and np.array_equal(np.delete(out, [13, 14, 15], axis=1), np.delete(trees, [13, 14, 15], axis=1))
+    out = M2.line_window(trees, shape, 13, 15, use=np.array([False, True]))
+    assert np.array_equal(out[0], trees[0]) and np.allclose(out[1, 13:16], 11.0)

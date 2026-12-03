@@ -100,6 +100,30 @@ def narrow(trees: np.ndarray, shape: np.ndarray, degree: int = 2, use: np.ndarra
     return out
 
 
+def line_window(trees: np.ndarray, shape: np.ndarray, first: int, last: int, side: int = 2, use: np.ndarray | None = None) -> np.ndarray:
+    """The trees with the bins ``first`` to ``last`` taken from ``shape`` relative to their neighbours (experiment
+    0016): in those bins trees * exp(r - b), r = ln(shape / trees), b the straight line in ln E through the mean of r
+    over the ``side`` bins below and over the ``side`` bins above the window. Every other bin is the trees. With the
+    window on 64 - 73 keV this is the strength of the 67 keV activation line as the structured model has it.
+    ``use``: the seconds to change; the others, and seconds where a prediction is missing, keep the trees."""
+    trees, shape = np.asarray(trees, float), np.asarray(shape, float)
+    lo, hi = first, last + 1
+    cols = slice(lo - side, hi + side)
+    ok = np.isfinite(trees[:, cols]).all(1) & np.isfinite(shape[:, cols]).all(1) & (trees[:, cols] > 0).all(1) & (shape[:, cols] > 0).all(1)
+    if use is not None:
+        ok &= np.asarray(use, bool)
+    out = trees.copy()
+    if ok.any():
+        kev = D.pi_to_kev(D.SPEC_EDGES)
+        x = np.log(np.sqrt(kev[:-1] * kev[1:]) / 60.0)
+        r = np.log(shape[ok] / trees[ok])
+        a, b = r[:, lo - side:lo].mean(1), r[:, hi:hi + side].mean(1)
+        xa, xb = x[lo - side:lo].mean(), x[hi:hi + side].mean()
+        base = a[:, None] + (b - a)[:, None] * ((x[lo:hi] - xa) / (xb - xa))[None, :]
+        out[np.ix_(np.flatnonzero(ok), np.arange(lo, hi))] = trees[ok, lo:hi] * np.exp(r[:, lo:hi] - base)
+    return out
+
+
 def neighbour_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, usable: np.ndarray, targets: np.ndarray,
                       days: float = 30.0, wide: float = 120.0, least: int = 3, before: bool = False) -> np.ndarray:
     """What blank-sky observations near in time say the model gets wrong, bin by bin (experiment 0013).

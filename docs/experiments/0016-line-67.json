@@ -1,0 +1,37 @@
+{
+ "id": "0016",
+ "title": "Baseline trees with the strength of the 67 keV line (64-73 keV, three bins) taken from the structured model, in the conditions of the good time and in the occulted seconds",
+ "hypothesis": "0015 kept the gain of the structured model at the lines and still lost nine guarded metrics, all of them scatters of bands outside 50-73 keV (27-35, 73-102, 102-154 keV) by 0.05-0.11 points: the quadratic did not take the broad part of the ratio out cleanly. What the structured model does better than the trees is one thing: how strong the activation line at 67 keV is on a given day. If only the three bins of 64-73 keV take the narrow part of the ratio structured / trees, measured against the two bins on either side, every other bin is the trees exactly and nothing outside the line can move at the raw stage.",
+ "mechanism": "Prediction of the bins 13-15 (64-73 keV) of a second under the rule of 0015 (good time, or occulted under the conditions of the occultation monitor): trees_i * exp(r_i - b_i), r = ln(structured / trees), b the straight line in ln E through the mean of r over the bins 11-12 (58-64 keV) and over the bins 16-17 (73-84 keV). Everything else is the trees. The line at 67 keV (Te K X-rays after the electron capture of the iodine isotopes, plan 8.9, 8.28) is the strongest activation feature; its strength follows the dose history with several lifetimes, which the structured model carries as states and the trees can only approximate from their inputs. Emulation before this card (per observation, good time, cross-predictions of both; before / after 2020-06; this is the fourth variant looked at on these observations after 0014, 0015 and windows of 50-73, 58-73, 61-73 and 61-79 keV, and it was taken as the narrowest, not as the best): scatter of 64-73 keV against its neighbours 0.97% / 0.83% (trees 1.21% / 1.12%; 0015: 0.88% / 0.82%), scatter of the 64-73 keV band 1.14% / 1.18% (trees 1.35% / 1.37%), every other band identical to the trees, 26-100 keV 0.98% / 1.16% (0.99% / 1.16%). Expected: blank.trees.shape_line better by at least 0.12 (1.144%), blank_new.trees.shape_line by at least 0.15 (1.052%); at the raw stage no band other than 64-73 and 26-100 keV can change (controls: the 73-102 and 27-35 keV scatter of the raw stage, exactly unchanged). The product stage is calibrated on these cross-predictions; its error model has a line amplitude at 67.3 keV whose variance should shrink. One thing is not understood and may hurt: in 0015 blank.product.sigma_64-73 rose on the blank sky before 2020-06 (0.881% -> 0.961%) although the raw stage fell (1.318% -> 0.991%); a possible cause is the occultation correction, whose slope for the line was calibrated where the prediction had not been corrected yet and now sees a smaller, noisier residual; if it shows again here it is the next thing to diagnose, and the gate will say whether it counts. Selection: the variant was chosen on the development suites it is judged on; an accept therefore still needs the skeptic and a forward test before anything replaces the baseline.",
+ "change": "src/neubach/models/structured.py (line_window), scripts/m2/hybrid.py (--window <first bin> <last bin>), tests/test_structured.py (one test), scripts/m2/README.md. New data: model root D:/NeuBacH/m2_hyb3 (hybrid_all.sh with HYBRID_OPTS='--window 13 15 --where good'), Crab D:/NeuBacH/crab_m2hyb3, D:/NeuBacH/crab_new_m2hyb3. No fit. Baseline run: D:/NeuBacH/runs/0007-calibration-by-era. Candidate config docs/experiments/0016-line-67.config.json, run D:/NeuBacH/runs/0016-line-67. Documentation: docs/experiments/0016-line-67.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, docs/plan.md, docs/state.md and harness/baseline.json only if accepted and adopted, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank.trees.shape_line",
+   "by": 0.12
+  },
+  {
+   "metric": "blank_new.trees.shape_line",
+   "by": 0.15
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.trees.sigma_73-102",
+   "within": 0.005
+  },
+  {
+   "metric": "blank_new.trees.sigma_73-102",
+   "within": 0.005
+  },
+  {
+   "metric": "blank.trees.sigma_27-35",
+   "within": 0.005
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fit; hybrid predictions and calibrations (about 45 minutes), scorecard (about 22 minutes)"
+}
