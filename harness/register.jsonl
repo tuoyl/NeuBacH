@@ -7,3 +7,4 @@
 {"id": "0007", "sha256": "d60fd18c2a7b44c7290a3c85", "when": "2026-12-02T12:44:23", "file": "docs\\experiments\\0007-calibration-by-era.json", "code": "de08d1597091f64ee5a218c5"}
 {"id": "0008", "sha256": "7642cf338503e40def4eda6a", "when": "2026-12-02T17:34:42", "file": "docs\\experiments\\0008-ratio-to-blind.json", "code": "c6acb6bebf435587abf1b82f"}
 {"id": "0010", "sha256": "212ecfa6e98a48bcac90d113", "when": "2026-12-03T05:26:17", "file": "docs\\experiments\\0010-structured-forward.json", "code": "8b2294508815b9c7952d6bd7"}
+{"id": "0011", "sha256": "71b7ca8fc918e866563d2845", "when": "2026-12-03T07:55:09", "file": "docs\\experiments\\0011-elevation-edge.json", "code": "8b2294508815b9c7952d6bd7"}

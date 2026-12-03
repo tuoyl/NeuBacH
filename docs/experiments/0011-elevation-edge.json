@@ -1,0 +1,29 @@
+{
+ "id": "0011",
+ "title": "Structured model: seconds below the elevations of the fit (Earth in or near the field) predicted with the elevation at the edge of the fitted range, so that the occultation monitor works as it does for trees",
+ "hypothesis": "In 0010 the product layer made the structured model worse where it helps the trees: on the near quarters the scatter of the level per observation is 1.05% at the raw stage and 1.33% in the default product (reference trees: 0.92% and 0.71%). The structured model is fitted on elevations above 10 degrees only, and its network extrapolates freely to the occulted seconds (elevation below -3 degrees), which the occultation monitor compares with the prediction to correct the observation. Trees give the value at the edge of their range there. If the structured model predicts those seconds with the two elevation inputs held at 10 degrees, the occulted residual becomes a cleaner measurement of the error of the observation, the calibrated slopes rise, and the product stops adding noise.",
+ "mechanism": "Checks before this card (ledger 2026-12-03, 'diagnosis'; development data, calibrations of 0010): the occultation slopes calibrated for the structured model are 0.16-0.29 (trees 0.5-0.65), its occulted seconds are over-predicted by about 5% on the new Crab and by 2.6% (median, 26-100 keV) on held-out observations before the cut, and offset_full is 4.4% at the lowest bins (trees 3.1%). With the elevations held at the edge, on 180 held-out observations before the cut (cross-predicted by the fold fits of 0010): occulted residual at 26-100 keV median -2.60% -> -1.53%, robust scatter 1.63% -> 1.28%, correlation with the residual in view 0.24 -> 0.33; at 64-73 keV median -1.11% -> -0.07%, scatter 1.51% -> 1.18%, correlation 0.49 -> 0.55. The gain is modest, so the target is modest: the product on the near quarters should come back towards its raw stage. Nothing changes at the raw stage: the good time lies above 10 degrees, and the fits are those of 0010 (copied, not refitted), so every 'trees' metric must stay exactly. Only predictions below 10 degrees change, and with them the calibrations of the occultation monitor and of the reference of the check 'science detectors off their prediction while the Earth hides the target'. Expected elsewhere: far quarters and Crab at the product stage the same or slightly better; the line residual of the Crab (-6.4%) is not expected to go away, because the monitor still judges these observations as inside the training (see the diagnosis). Judged against the run of 0010, the same model without the change.",
+ "change": "src/neubach/models/structured.py (ELV_EDGE; Saved.rate(edge=True) holds elv and dye_elv at 10 degrees from below), scripts/m2/predict.py (--edge), scripts/m2/forward_all.sh (PREDICT_OPTS), tests/test_structured.py (one test), scripts/m2/README.md. Also committed with this experiment, written before the card as diagnosis and emulation and not part of the change: scripts/physics_study/crab_stages.py, scripts/m2/emulate_trees_on_model.py, the ledger row of the diagnosis, docs/backlog.md. New data: model root D:/NeuBacH/m2_f22e (fits copied from D:/NeuBacH/m2_f22/fits; predictions with --edge; crab_probe.py, product_reference.py, calibrate.sh as in 0010), Crab predictions D:/NeuBacH/crab_m2f22e, D:/NeuBacH/crab_new_m2f22e. Baseline run for the gate: D:/NeuBacH/runs/0010-structured-forward. Candidate config docs/experiments/0011-elevation-edge.config.json, run D:/NeuBacH/runs/0011-elevation-edge. Documentation: docs/experiments/0011-elevation-edge.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "by": 0.2
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.02
+  },
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "predictions and calibrations (about 25 minutes), scorecard (about 15 minutes); no fit"
+}

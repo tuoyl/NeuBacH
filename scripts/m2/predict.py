@@ -2,6 +2,7 @@
 
     python -I scripts/m2/predict.py <template predictions.parquet> <cache dir, made with --all> <out.parquet> --model <model.pt>
     python -I scripts/m2/predict.py <template predictions.parquet> <cache dir, made with --all> <out.parquet> --folds <fits dir> <tag prefix>
+  option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
 forward predictions of forward.py, predictions of source observations of apply_source.py). Its rows and all its
@@ -59,7 +60,7 @@ def main():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
         order = np.argsort(r)                                                         # the cache is read in its own order
-        rate = M2.Saved(path).rate(x[r[order]], feats, states[r[order]])
+        rate = M2.Saved(path).rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv)
         pred[place[t[order]]] = rate * live[r[order], None]
         print(f"{path}: {len(t)} s", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)

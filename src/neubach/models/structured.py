@@ -23,6 +23,7 @@ from neubach.data import dataset as D
 
 N = D.N_SPEC
 GEO = ["cor", "lat", "lon", "ascending", "elv", "dye_elv", "sun_ang", "sunshine", "t_saa", "tn_saa"]
+ELV_EDGE = 10.0          # degrees: the fit sees the field at least this far above the limb (mask_wide)
 
 
 def geometry(x: np.ndarray, names: list[str]) -> np.ndarray:
@@ -78,13 +79,21 @@ class Saved:
         self.model.load_state_dict(s["state"])
         self.model.eval()
 
-    def rate(self, x: np.ndarray, names: list[str], states: np.ndarray, step: int = 262144) -> np.ndarray:
-        """Predicted counts per second of live time [row, bin]; NaN where an input or a state is missing."""
+    def rate(self, x: np.ndarray, names: list[str], states: np.ndarray, step: int = 262144, edge: bool = False) -> np.ndarray:
+        """Predicted counts per second of live time [row, bin]; NaN where an input or a state is missing.
+        ``edge``: seconds below the elevations of the fit (the Earth in or near the field: ``ELV_EDGE``) are predicted
+        with the two elevations at that edge, as trees do outside their range, instead of letting the network
+        extrapolate; the occultation monitor then calibrates what the Earth in the field changes (experiment 0011)."""
         out = np.empty((len(x), N), np.float32)
         T = lambda v: torch.as_tensor(v, dtype=torch.float32, device=self.dev)   # noqa: E731
         with torch.no_grad():
             for a in range(0, len(x), step):
                 part = np.asarray(x[a:a + step])
+                if edge:
+                    part = part.copy()
+                    for n in ("elv", "dye_elv"):
+                        j = names.index(n)
+                        part[:, j] = np.fmax(part[:, j], ELV_EDGE) + 0 * part[:, j]      # a missing elevation stays missing
                 g = (geometry(part[:, [names.index(n) for n in GEO]], GEO) - self.geo_mu) / self.geo_sd
                 m = monitors(part, names, self.monitors) - self.mon_mu
                 st = np.asarray(states[a:a + step], np.float32) / self.state_mu if self.use_states else np.zeros((len(part), 0), np.float32)

@@ -9,7 +9,8 @@ likelihood over the 39 bins, fitted per second on the GPU.
 | `cache.py` | The seconds of a table as arrays (inputs of the trees, counts, dose states); `--all` keeps every second, for `predict.py` |
 | `fit.py` | One fit before a cut; `--exclude` leaves a fold of the cross-predictions of the trees out; scores per observation |
 | `figure.py` | The forward profile of fits next to the trees (development figure) |
-| `predict.py` | Predictions in the layout of the pipeline: the `p_##` of a file of tree predictions replaced |
+| `predict.py` | Predictions in the layout of the pipeline: the `p_##` of a file of tree predictions replaced; `--edge` holds low elevations at the edge of the fitted range (0011) |
+| `emulate_trees_on_model.py` | Emulation before a card: trees with the rate of the structured model in the offset, scored forward per observation |
 | `root.py` | A model root next to the tree root it shares the training table with |
 | `forward_all.sh` | Start to finish: three fold fits, the fit on everything before the cut, predictions, `calibrate.sh`, forward predictions (experiment 0010) |
 

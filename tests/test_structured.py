@@ -55,3 +55,21 @@ def test_saved_fit_gives_the_rate_of_the_model_and_nan_for_a_missing_input(tmp_p
     assert np.isnan(got[3]).all()
     keep = np.arange(len(x)) != 3
     assert np.allclose(got[keep], want[keep], rtol=1e-4)
+
+
+def test_edge_predicts_low_elevations_as_the_edge(tmp_path):
+    torch.manual_seed(0)
+    x, st = inputs()
+    geo = M2.geometry(x, NAMES)
+    model = M2.Model(13, 0, 3, torch.full((M2.N,), 5.0))
+    torch.save({"state": model.state_dict(), "geo_mu": geo.mean(0), "geo_sd": geo.std(0) + 1e-6, "mon_mu": np.zeros(0, np.float32), "state_mu": st.mean(0), "monitors": []},
+               tmp_path / "model.pt")
+    saved = M2.Saved(tmp_path / "model.pt", device="cpu")
+    low, at = x.copy(), x.copy()
+    low[:, NAMES.index("elv")], low[:, NAMES.index("dye_elv")] = -20.0, 3.0
+    at[:, NAMES.index("elv")], at[:, NAMES.index("dye_elv")] = M2.ELV_EDGE, M2.ELV_EDGE
+    assert np.allclose(saved.rate(low, NAMES, st, edge=True), saved.rate(at, NAMES, st), rtol=1e-5)
+    assert not np.allclose(saved.rate(low, NAMES, st), saved.rate(at, NAMES, st), rtol=1e-3)
+    high = x.copy()
+    high[:, NAMES.index("elv")], high[:, NAMES.index("dye_elv")] = 40.0, 60.0
+    assert np.array_equal(saved.rate(high, NAMES, st, edge=True), saved.rate(high, NAMES, st))

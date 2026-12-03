@@ -9,6 +9,7 @@
 # as a template and the trees of the blind detector. Caches (cache.py --all): D:/NeuBacH/m2_forward/cache_all,
 # cache_crab, cache_crab_new2 (dose states to day 4850). A cut after the last observation (e.g. 1e12) fits on everything; then there are no
 # forward predictions. Nothing existing is overwritten.
+# PREDICT_OPTS in the environment is passed to every call of predict.py (e.g. --edge).
 # What uses data after the cut although the fit does not: as for the trees (forward_all.sh of scripts/cross_year), the
 # exposure loss and the CsI gain table.
 set -e
@@ -24,10 +25,10 @@ for k in 0 1 2; do
 done
 [ -f $NEW/fits/all/model.pt ] || $PY scripts/m2/fit.py $C/cache_all $NEW/fits --cut $CUT --tag all --no-compare "$@" > $L/fit_all.log 2>&1
 echo "fits done"; date
-[ -f $NEW/predictions_any_elevation.parquet ] || $PY scripts/m2/predict.py $SRC/predictions_any_elevation.parquet $C/cache_all $NEW/predictions_any_elevation.parquet --folds $NEW/fits fold_ > $L/predict_cross.log 2>&1
+[ -f $NEW/predictions_any_elevation.parquet ] || $PY scripts/m2/predict.py $SRC/predictions_any_elevation.parquet $C/cache_all $NEW/predictions_any_elevation.parquet --folds $NEW/fits fold_ $PREDICT_OPTS > $L/predict_cross.log 2>&1
 [ -f $NEW/cross_live/test_predictions.parquet ] || cp $NEW/predictions_any_elevation.parquet $NEW/cross_live/test_predictions.parquet
-[ -f $CRABF/predictions.parquet ] || $PY scripts/m2/predict.py $CRABT/predictions.parquet $C/cache_crab $CRABF/predictions.parquet --model $NEW/fits/all/model.pt > $L/predict_crab.log 2>&1
-[ -f $CRABNF/predictions.parquet ] || $PY scripts/m2/predict.py $CRABNT/predictions.parquet $C/cache_crab_new2 $CRABNF/predictions.parquet --model $NEW/fits/all/model.pt > $L/predict_crab_new.log 2>&1
+[ -f $CRABF/predictions.parquet ] || $PY scripts/m2/predict.py $CRABT/predictions.parquet $C/cache_crab $CRABF/predictions.parquet --model $NEW/fits/all/model.pt $PREDICT_OPTS > $L/predict_crab.log 2>&1
+[ -f $CRABNF/predictions.parquet ] || $PY scripts/m2/predict.py $CRABNT/predictions.parquet $C/cache_crab_new2 $CRABNF/predictions.parquet --model $NEW/fits/all/model.pt $PREDICT_OPTS > $L/predict_crab_new.log 2>&1
 for f in seconds.parquet wide_band.parquet; do [ -f $CRABF/$f ] || cp -p D:/NeuBacH/crab/$f $CRABF/$f; done
 echo "predictions done"; date
 mkdir -p $CRABF/probe
@@ -38,6 +39,6 @@ echo "reference done"; date
 sh scripts/cross_year/calibrate.sh $NEW $NEW $CRABF
 echo "calibrations done"; date
 if [ -f $SRC/forward/test_predictions.parquet ]; then
-  $PY scripts/m2/predict.py $SRC/forward/test_predictions.parquet $C/cache_all $NEW/forward/test_predictions.parquet --model $NEW/fits/all/model.pt > $L/forward_predict.log 2>&1
+  $PY scripts/m2/predict.py $SRC/forward/test_predictions.parquet $C/cache_all $NEW/forward/test_predictions.parquet --model $NEW/fits/all/model.pt $PREDICT_OPTS > $L/forward_predict.log 2>&1
   echo "forward predictions done"; date
 fi
