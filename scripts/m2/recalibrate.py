@@ -1,12 +1,14 @@
 """Rolling recalibration of any per-second predictions by blank-sky observations near in time (experiments 0018, 0019).
 
     python -I scripts/m2/recalibrate.py <predictions.parquet> <out.parquet> --blank <blank predictions.parquet> [...]
-                                        [--days 30] [--nearest 5] [--before] [--shape] [--robust]
+                                        [--sums <per_observation.parquet>] [--days 30] [--nearest 5] [--before] [--shape] [--robust]
 
 Every observation of the first file is multiplied, bin by bin, by neubach.models.structured.neighbour_factors of the
 blank-sky observations in the --blank files (the same model's predictions; their good time summed per observation,
 at least 1000 s). The structured model does this inside predict.py; this script does the same for predictions that
 exist already, e.g. those of the trees, so that the two can be compared with the same correction.
+--sums: further blank-sky observations as sums that exist already (per_observation.parquet of scripts/m2/fit.py), e.g.
+the observations a structured model was fitted on, when the file to correct holds later ones (the sealed run).
 """
 import sys
 from pathlib import Path
@@ -43,7 +45,15 @@ def main():
         raise SystemExit(f"{out} exists")
     opt = lambda name, default: float(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default  # noqa: E731
     k = sys.argv.index("--blank")
-    blank = pd.concat([sums(Path(a)) for a in sys.argv[k + 1:] if not a.startswith("--") and a.endswith(".parquet")])
+    files = []
+    for a in sys.argv[k + 1:]:
+        if a.startswith("--"):
+            break
+        files.append(Path(a))
+    blank = pd.concat([sums(a) for a in files])
+    if "--sums" in sys.argv:
+        more = pd.read_parquet(sys.argv[sys.argv.index("--sums") + 1])
+        blank = pd.concat([blank, more[S + P + ["live", "start"]]])
     blank = blank[~blank.index.duplicated()]
     blank = blank[blank.live > 1000].sort_values("start")
     file = pq.ParquetFile(src)
