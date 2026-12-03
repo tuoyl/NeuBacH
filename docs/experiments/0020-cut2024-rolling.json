@@ -1,0 +1,41 @@
+{
+ "id": "0020",
+ "title": "Replication of 0019 at another cut: the structured model fitted to the end of 2023, with the shape-only rolling correction, judged on 2024-01 to 2025-02",
+ "hypothesis": "0019 was found, refined and judged on the same 199 observations after the cut of 2022 (seven experiments have been judged on them), and sealed run 2 confirmed it on the half year after 2025-02. A second cut on the development data tests the recipe with nothing chosen on the judged observations in this configuration: the fit ends a year later (it has seen the decline of 2023), the forward period is the 99 blank-sky observations from 2024-01 on (lowest orbit, and the campaign of August 2024 on which the structured model fails), and no constant of the recipe is changed.",
+ "mechanism": "As 0019: per bin the median over the blank-sky observations 5 to 30 days before the target (120 days if fewer than three) of observed / predicted, every neighbour scaled to its own level; applied to the predictions of the fit, calibrations refitted on the corrected cross-predictions. Model: the setting of 0012 with the dose states from the launch (cache_all_l), fitted with the cut at mission second 378691200 (2024-01-01); folds, rows and the blind detector from a template root made of the cross-predictions of the baseline trees (scripts/m2/template_root.py; their p_## are replaced and never scored; the blind-detector prediction in them is cross-predicted by trees that saw later data and is used only for a flag). Reference, made and scored before this card: the same fits without the correction (D:/NeuBacH/m2_f23p, run D:/NeuBacH/runs/0020-cut2024-reference): raw chi2/dof 1.61 on the first two quarters (35 observations) and 4.14 after (64); default product 1.20 and 2.93; 64-73 keV bias of the product -0.59% and +0.39%; scatter of the level of the product 0.71% and 3.29%; new Crab (7 observations) product chi2/dof 6.36, raw pair chi2 89. With a fit that ends a year later the uncorrected model is already closer (far product 2.93 against 3.46 at the cut of 2022), so the correction has less to gain; from 0019 (far raw chi2/dof times 0.40, product times 0.43) at least a quarter is asked on the later quarters: raw 4.14 by 1.0, product 2.93 by 0.6. Controls as the skeptic of 0019 asked: level and light curve of the product on the first two quarters, the level of the product on the later quarters (dominated by the campaign of August 2024: 0.4 allowed), the pairs of the new Crab at the raw stage. Not expected to change: the level (the factor leaves it alone). The known weakness stays: a neighbour set from one campaign.",
+ "change": "No change of the recipe or of src/. scripts/m2/template_root.py (new; a first version restarted its output file at every batch and was corrected before any fit used it), scripts/m2/README.md. New data: template root D:/NeuBacH/t24; reference D:/NeuBacH/m2_f23p, D:/NeuBacH/crab_m2f23p, D:/NeuBacH/crab_new_m2f23p; candidate D:/NeuBacH/m2_f23s (fits copied from m2_f23p; forward_all.sh with PREDICT_OPTS='--edge --neighbours 30 --neighbours-before --neighbours-nearest 5 --neighbours-shape --neighbours-robust'), D:/NeuBacH/crab_m2f23s, D:/NeuBacH/crab_new_m2f23s. Baseline run for the gate: D:/NeuBacH/runs/0020-cut2024-reference (config docs/experiments/0020-cut2024-reference.config.json). Candidate config docs/experiments/0020-cut2024-rolling.config.json, run D:/NeuBacH/runs/0020-cut2024-rolling. Documentation: docs/experiments/0020-cut2024-rolling.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "by": 1.0
+  },
+  {
+   "metric": "blank_far.product.chi2_dof",
+   "by": 0.6
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_near.product.lc_beyond_3",
+   "within": 0.6
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "within": 0.4
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 40.0
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no new fit; predictions and calibrations (about 45 minutes), scorecard (about 6 minutes)"
+}
