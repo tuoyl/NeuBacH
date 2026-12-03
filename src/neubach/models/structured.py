@@ -48,6 +48,50 @@ def monitors(x: np.ndarray, names: list[str], which: list[str]) -> np.ndarray:
     return np.column_stack([col(m.split("/")[0]) - col(m.split("/")[1]) if "/" in m else col(m) for m in which]).astype(np.float32)
 
 
+CSI_TOTAL = "self_csi_s256"
+CSI_OTHER = ("veto_s32", "pm_s32", "blind_30-50_s256", "blind_50-80_s256", "blind_100-150_s256")
+
+
+def csi_design(x: np.ndarray, names: list[str]) -> np.ndarray:
+    """Regressors of the expected logarithm of the total CsI rate: a constant, position and pointing (``geometry``) and
+    the logarithms of rates of other hardware (shield, particle monitor, three bands of the blind detector)."""
+    g = geometry(np.asarray(x[:, [names.index(n) for n in GEO]]), GEO).astype(np.float64)
+    o = np.log(np.clip(np.asarray(x[:, [names.index(n) for n in CSI_OTHER]], dtype=np.float64), 1e-3, None))
+    return np.column_stack([np.ones(len(g)), g, o])
+
+
+def csi_fit(x: np.ndarray, names: list[str], rows: np.ndarray) -> np.ndarray:
+    """Coefficients of ``csi_design`` by least squares on the seconds ``rows`` (the usable time of the training)."""
+    A = csi_design(x, names)
+    y = np.log(np.clip(np.asarray(x[:, names.index(CSI_TOTAL)], dtype=np.float64), 1e-3, None))
+    ok = np.asarray(rows, bool) & np.isfinite(A).all(1) & np.isfinite(y)
+    return np.linalg.lstsq(A[ok], y[ok], rcond=None)[0]
+
+
+def csi_log_scale(x: np.ndarray, names: list[str], obsid: np.ndarray, coef: np.ndarray, rows: np.ndarray) -> np.ndarray:
+    """Logarithm of the CsI scale of the observation every second belongs to (experiment 0022): the median, over the
+    seconds ``rows`` of the observation, of observed minus expected log CsI rate. The CsI crystals track the fast
+    variation of the particle background better than anything else on board, and their rate can change for an
+    instrumental reason by one factor for days (31% lower in every band in the campaign of 2024-08-29, with every
+    other detector unchanged). Dividing the CsI monitors of an observation by its scale takes that out and keeps the
+    variation in time. Observations without usable seconds get 0."""
+    import pandas as pd
+
+    A = csi_design(x, names)
+    y = np.log(np.clip(np.asarray(x[:, names.index(CSI_TOTAL)], dtype=np.float64), 1e-3, None))
+    res = np.where(np.asarray(rows, bool) & np.isfinite(A).all(1) & np.isfinite(y), y - A @ np.asarray(coef, float), np.nan)
+    return pd.Series(res).groupby(np.asarray(obsid)).transform("median").fillna(0.0).to_numpy()
+
+
+def csi_scaled(x: np.ndarray, names: list[str], log_scale: np.ndarray) -> np.ndarray:
+    """A copy of ``x`` with every CsI column (names that begin with csi or self_csi) divided by the scale."""
+    out = np.array(x, dtype=np.float64)
+    for j, n in enumerate(names):
+        if n.startswith(("csi", "self_csi")):
+            out[:, j] /= np.exp(log_scale)
+    return out
+
+
 class Model(torch.nn.Module):
     def __init__(self, n_geo: int, n_mon: int, n_state: int, mean_rate: torch.Tensor, width: int = 128):
         super().__init__()
@@ -172,16 +216,21 @@ class Saved:
         self.dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         s = torch.load(path, map_location=self.dev, weights_only=False)
         self.monitors, self.use_states = list(s["monitors"]), len(s["state_mu"]) > 0
+        self.csi_coef = None if s.get("csi_coef") is None else np.asarray(s["csi_coef"], float)
         self.geo_mu, self.geo_sd, self.mon_mu, self.state_mu = (np.asarray(s[k], np.float32) for k in ("geo_mu", "geo_sd", "mon_mu", "state_mu"))
         self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N), width=int(s.get("args", {}).get("width", 128))).to(self.dev)
         self.model.load_state_dict(s["state"])
         self.model.eval()
 
-    def rate(self, x: np.ndarray, names: list[str], states: np.ndarray, step: int = 262144, edge: bool = False) -> np.ndarray:
+    def rate(self, x: np.ndarray, names: list[str], states: np.ndarray, step: int = 262144, edge: bool = False,
+             log_scale: np.ndarray | None = None) -> np.ndarray:
         """Predicted counts per second of live time [row, bin]; NaN where an input or a state is missing.
         ``edge``: seconds below the elevations of the fit (the Earth in or near the field: ``ELV_EDGE``) are predicted
         with the two elevations at that edge, as trees do outside their range, instead of letting the network
-        extrapolate; the occultation monitor then calibrates what the Earth in the field changes (experiment 0011)."""
+        extrapolate; the occultation monitor then calibrates what the Earth in the field changes (experiment 0011).
+        ``log_scale``: the CsI scale of every second (``csi_log_scale``), needed when the fit used it."""
+        if self.csi_coef is not None and log_scale is None:
+            raise ValueError("this fit divides the CsI rates by the scale of the observation: give log_scale")
         out = np.empty((len(x), N), np.float32)
         T = lambda v: torch.as_tensor(v, dtype=torch.float32, device=self.dev)   # noqa: E731
         with torch.no_grad():
@@ -193,6 +242,8 @@ class Saved:
                         j = names.index(n)
                         part[:, j] = np.fmax(part[:, j], ELV_EDGE) + 0 * part[:, j]      # a missing elevation stays missing
                 g = (geometry(part[:, [names.index(n) for n in GEO]], GEO) - self.geo_mu) / self.geo_sd
+                if self.csi_coef is not None:
+                    part = csi_scaled(part, names, np.asarray(log_scale[a:a + step], float))
                 m = monitors(part, names, self.monitors) - self.mon_mu
                 st = np.asarray(states[a:a + step], np.float32) / self.state_mu if self.use_states else np.zeros((len(part), 0), np.float32)
                 out[a:a + step] = self.model(T(g), T(m), T(st)).cpu().numpy()

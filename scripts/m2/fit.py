@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--batch", type=int, default=65536)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--lr-linear", type=float, default=3e-2, help="step of the weights of the states, the constants and the exponents of the monitors")
+    ap.add_argument("--csi-scale", action="store_true", help="CsI rates divided, per observation, by the median of CsI / shield relative to the training (0022)")
     ap.add_argument("--width", type=int, default=128, help="width of the three layers of the prompt network")
     ap.add_argument("--exclude", nargs=2, metavar=("PREDICTIONS", "FOLD"), help="leave out the observations of this fold of a file of cross-predictions")
     ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
@@ -84,7 +85,22 @@ def main():
     x = np.load(cache / "x.npy", mmap_mode="r")
     geo = geometry(np.asarray(x[:, [feats.index(n) for n in GEO]]), GEO)
     monitors = [m for m in a.monitors.split(",") if m]
-    mon = M2.monitors(x, feats, monitors)
+    used = sorted({n for m_ in monitors for n in m_.split("/")})
+    xm = np.asarray(x[:, [feats.index(n) for n in used]], dtype=np.float64)
+    csi_coef = None
+    if a.csi_scale:                    # an instrumental change of the CsI is one factor for a whole observation: take it out, keep the variation in time
+        first_ = meta.groupby("obsid").time.transform("min").to_numpy()
+        wide_ = meta.mask_wide.to_numpy(bool)
+        sub = np.zeros(len(meta), bool)
+        sub[::7] = True
+        csi_coef = M2.csi_fit(x, feats, wide_ & (first_ < a.cut) & sub)
+        log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), csi_coef, wide_)
+        per_obs = pd.Series(log_s).groupby(meta.obsid.to_numpy()).first()
+        before_ = pd.Series(first_).groupby(meta.obsid.to_numpy()).first() < a.cut
+        print(f"CsI scale per observation: before the cut sd {100 * per_obs[before_].std():.1f}%, range {np.exp(per_obs[before_].min()):.2f}-{np.exp(per_obs[before_].max()):.2f}; "
+              f"after the cut {int((~before_).sum())} observations, beyond 10%: {int((per_obs[~before_].abs() > 0.1).sum())}", flush=True)
+        xm = M2.csi_scaled(xm, used, log_s)
+    mon = M2.monitors(xm, used, monitors)
     states = np.zeros((len(meta), 0), np.float32) if a.no_states else np.load(cache / "states.npy")
     y = np.load(cache / "y.npy")
     live = meta.live.to_numpy(np.float32)
@@ -156,9 +172,20 @@ def main():
             p, ac, c = model.parts(G[sl], M[sl], A[sl])
             pred[sl] = ((p + ac + c) * L[sl, None]).cpu().numpy()
             share[sl] = torch.stack([p.sum(1), ac.sum(1), c.sum(1)], 1).cpu().numpy()
-    torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a)}, out / "model.pt")
+    torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a), "csi_coef": csi_coef}, out / "model.pt")
 
     good = meta.mask_good.to_numpy(bool) & use
+    # inside an observation: 26-100 keV in bins of 128 s of the good time, scatter beyond counting noise about the observation's own level
+    lo21 = slice(0, 21)
+    lc = pd.DataFrame({"obsid": meta.obsid.to_numpy()[good], "bin": (time[good] // 128).astype(np.int64), "c": y[good][:, lo21].sum(1), "p": pred[good][:, lo21].sum(1)})
+    lc = lc.groupby(["obsid", "bin"], sort=False).sum()
+    lc = lc[lc.p > 0]
+    def inside(g):
+        if len(g) < 8:
+            return pd.Series({"lc_excess": np.nan, "lc_bins": 0.0, "lc_beyond": 0.0})
+        r = (g.c / g.p) / (g.c.sum() / g.p.sum()) - 1
+        return pd.Series({"lc_excess": float(np.sqrt(max(r.var() - (1 / np.clip(g.c, 1, None)).mean(), 0.0))), "lc_bins": float(len(g)), "lc_beyond": float((r.abs() > 0.03).sum())})
+    lcs = lc.groupby(level=0, sort=False).apply(inside)
     frame = pd.DataFrame(np.column_stack([y[good], pred[good]]), columns=S + P)
     frame["obsid"], frame["live"] = meta.obsid.to_numpy()[good], live[good]
     per = frame.groupby("obsid", sort=False).sum()
@@ -181,6 +208,8 @@ def main():
         if rows.sum() < 3:
             continue
         result["scores"][label] = {"model": score(per[S].to_numpy(float), per[P].to_numpy(float), rows)}
+        l_ = lcs.reindex(per.index[rows])
+        result["scores"][label]["model"] |= {"lc_excess": float(np.nanmedian(l_.lc_excess)), "lc_beyond_3": float(l_.lc_beyond.sum() / max(l_.lc_bins.sum(), 1))}
     if a.cut == CUT and not a.no_compare:
         for name, root in (("trees, reference", "D:/NeuBacH/y17_22r"), ("trees, 0008", "D:/NeuBacH/y17_22m")):
             import pyarrow.parquet as pq
@@ -200,7 +229,8 @@ def main():
         print(label)
         for name, v in d.items():
             print(f"  {name:18s} n {v['n']:3d}  level below 100 keV {100 * v['level']:+6.2f}%, profile: rms {100 * v['rms']:5.2f}%, largest {100 * v['largest']:5.2f}%; "
-                  f"chi2 per observation, median {v['chi2']:7.0f}, level free {v['chi2_level_free']:7.0f}; scatter of the level {100 * v['level_scatter']:.2f}%")
+                  f"chi2 per observation, median {v['chi2']:7.0f}, level free {v['chi2_level_free']:7.0f}; scatter of the level {100 * v['level_scatter']:.2f}%"
+                  + (f"; inside an observation: excess {100 * v['lc_excess']:.2f}%, bins beyond 3% {100 * v['lc_beyond_3']:.1f}%" if "lc_excess" in v else ""))
     json.dump(result, open(out / "log.json", "w"), indent=1)
     print(f"written {out}, {clock.time() - t0:.0f} s")
 

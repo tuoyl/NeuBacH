@@ -46,7 +46,7 @@ def main():
     if names.get("rows") != "all":
         raise SystemExit(f"{cache} holds the usable time only: make it with cache.py --all")
     feats = names["features"]
-    meta = pd.read_parquet(cache / "meta.parquet", columns=["time", "live"])
+    meta = pd.read_parquet(cache / "meta.parquet", columns=["time", "live", "obsid", "mask_wide"])
     x, states = np.load(cache / "x.npy", mmap_mode="r"), np.load(cache / "states.npy", mmap_mode="r")
     file = pq.ParquetFile(template)
     keys = file.read(columns=["time"] + (["fold"] if "--folds" in sys.argv else [])).to_pandas()
@@ -73,7 +73,11 @@ def main():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
         order = np.argsort(r)                                                         # the cache is read in its own order
-        rate = M2.Saved(path).rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv)
+        saved = M2.Saved(path)
+        log_s = None
+        if saved.csi_coef is not None:           # the CsI scale of every observation, from its own usable seconds (0022)
+            log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool))[r[order]]
+        rate = saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s)
         pred[place[t[order]]] = rate * live[r[order], None]
         if days:
             per = pd.read_parquet(Path(path).parent / "per_observation.parquet")

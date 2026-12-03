@@ -155,3 +155,23 @@ def test_a_ratio_monitor_ignores_a_common_loss_of_rate():
         y[:, NAMES.index(n)] *= 0.69
     assert np.allclose(M2.monitors(x, NAMES, ["veto_s32/pm_s32"]), M2.monitors(y, NAMES, ["veto_s32/pm_s32"]), atol=1e-5)
     assert not np.allclose(M2.monitors(x, NAMES, ["veto_s32"]), M2.monitors(y, NAMES, ["veto_s32"]), atol=1e-3)
+
+
+def test_csi_scale_finds_a_common_loss_and_leaves_the_rest():
+    rng = np.random.default_rng(3)
+    names = M2.GEO + list(M2.CSI_OTHER) + [M2.CSI_TOTAL, "csi_b0_s256"]
+    n = 4000
+    x = rng.uniform(1, 40, (n, len(names)))
+    veto = x[:, names.index("veto_s32")]
+    x[:, names.index(M2.CSI_TOTAL)] = 20 * veto ** 0.8 * np.exp(rng.normal(0, 0.02, n))
+    x[:, names.index("csi_b0_s256")] = 0.1 * x[:, names.index(M2.CSI_TOTAL)]
+    obs = np.repeat(np.arange(8), n // 8)
+    coef = M2.csi_fit(x, names, obs < 6)
+    y = x.copy()
+    y[obs == 7, names.index(M2.CSI_TOTAL)] *= 0.69
+    y[obs == 7, names.index("csi_b0_s256")] *= 0.69
+    s = M2.csi_log_scale(y, names, obs, coef, np.ones(n, bool))
+    assert abs(np.exp(s[obs == 7][0]) - 0.69) < 0.01 and np.abs(s[obs < 7]).max() < 0.01
+    z = M2.csi_scaled(y, names, s)
+    assert np.allclose(z[obs == 7, names.index("csi_b0_s256")], x[obs == 7, names.index("csi_b0_s256")], rtol=0.02)
+    assert np.array_equal(z[:, names.index("veto_s32")], y[:, names.index("veto_s32")])
