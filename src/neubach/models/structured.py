@@ -37,10 +37,15 @@ def geometry(x: np.ndarray, names: list[str]) -> np.ndarray:
 
 
 def monitors(x: np.ndarray, names: list[str], which: list[str]) -> np.ndarray:
-    """Logarithms of the monitors ``which`` (columns ``names`` of ``x``); a rate that is not positive counts as 0.001."""
+    """Logarithms of the monitors ``which`` (columns ``names`` of ``x``); a rate that is not positive counts as 0.001.
+    A monitor written "a/b" is the ratio of two columns (a colour): it does not change when all detectors of a group
+    lose the same share of their rate, as the CsI crystals did in the campaign of 2024-08-29 (their rates 31% lower in
+    every band while shield, blind detector and science rate stayed; a power law of the absolute CsI rates then
+    under-predicted the background by 15%)."""
     if not which:
         return np.zeros((len(x), 0), np.float32)
-    return np.log(np.clip(np.asarray(x[:, [names.index(m) for m in which]], dtype=np.float64), 1e-3, None)).astype(np.float32)
+    col = lambda n: np.log(np.clip(np.asarray(x[:, names.index(n)], dtype=np.float64), 1e-3, None))  # noqa: E731
+    return np.column_stack([col(m.split("/")[0]) - col(m.split("/")[1]) if "/" in m else col(m) for m in which]).astype(np.float32)
 
 
 class Model(torch.nn.Module):

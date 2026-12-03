@@ -146,3 +146,12 @@ def test_neighbour_factors_shape_only_minimum_age_and_median():
     assert np.allclose(f[0], np.array([1.0, 1.05, 1.0]) / (3.05 / 3), atol=0.002)    # only the four that are 5 days old
     f = M2.neighbour_factors(start[3:], counts[3:], pred[3:], usable[3:], target, before=True, nearest=5.0)
     assert np.allclose(f[0], 1.0)                             # one neighbour left: no correction
+
+
+def test_a_ratio_monitor_ignores_a_common_loss_of_rate():
+    x, _ = inputs()
+    y = x.copy()
+    for n in ("veto_s32", "pm_s32"):
+        y[:, NAMES.index(n)] *= 0.69
+    assert np.allclose(M2.monitors(x, NAMES, ["veto_s32/pm_s32"]), M2.monitors(y, NAMES, ["veto_s32/pm_s32"]), atol=1e-5)
+    assert not np.allclose(M2.monitors(x, NAMES, ["veto_s32"]), M2.monitors(y, NAMES, ["veto_s32"]), atol=1e-3)
