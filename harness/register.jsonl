@@ -17,3 +17,4 @@
 {"id": "0018", "sha256": "70348db4993647133758e91d", "when": "2026-12-03T16:13:38", "file": "docs\\experiments\\0018-rolling-forward.json", "code": "dbeef4e30e83a7df56853a43"}
 {"id": "0019", "sha256": "a0241bb181be34b761d3f1b2", "when": "2026-12-03T16:57:12", "file": "docs\\experiments\\0019-rolling-shape.json", "code": "64459d546fe0caf6a747e102"}
 {"id": "0020", "sha256": "4b3dcc739b42daf532b7ae3f", "when": "2026-12-03T19:53:35", "file": "docs\\experiments\\0020-cut2024-rolling.json", "code": "64459d546fe0caf6a747e102"}
+{"id": "0021", "sha256": "088b0958ceeffaa17428a162", "when": "2026-12-03T20:35:31", "file": "docs\\experiments\\0021-csi-colours.json", "code": "34f10636a933846ee0bbdbcb"}

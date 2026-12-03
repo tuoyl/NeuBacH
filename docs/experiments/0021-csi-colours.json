@@ -1,0 +1,37 @@
+{
+ "id": "0021",
+ "title": "Unified model, step 1: the CsI bands enter the structured model as colours (ratios to the total CsI rate), not as absolute rates",
+ "hypothesis": "The structured model of 0012 takes the rates of the CsI crystals in nine bands (two groups) as power-law monitors of its prompt part. That made it as exact as the trees inside the training and introduced a fragility no forward metric had isolated: when the CsI rates change for an instrumental reason the prediction follows them. In the blank-sky campaign of 2024-08-29/30 the CsI rates are 31% lower in every band (0.67-0.71 of the observations within 120 days) while shield, particle monitor, blind detector and the science rate itself are unchanged; the sum of the CsI exponents is about 0.86, the prompt part falls by 27% and the background is under-predicted by 15%. This one campaign dominates the scatter of the level of every forward run (0019 skeptic, B) and spoiled the rolling correction of the Crab that followed. The information the CsI bands add is the hardness of the particle environment, which is in their ratios; the intensity is carried by shield, particle monitor and blind detector, which are other hardware.",
+ "mechanism": "Monitors 'csi_bK_s256/self_csi_s256' and 'csia_bK_s256/self_csi_s256' (K = 0..8) instead of the 18 absolute rates, and self_csi_s256 itself dropped; everything else as 0012 (fit to the end of 2022 on D:/NeuBacH/m2_forward/cache_all, 120 epochs, seed 0; --edge; no rolling correction, so that this step is judged alone). A ratio is unchanged when all CsI detectors lose the same share. Emulation before this card (fit 'c1' in D:/NeuBacH/m2_forward/fits2, per observation, good time, counting noise only; 0012 setting -> colours): the five observations of the campaign, observed / predicted at 26-100 keV 1.14-1.16 -> 0.98-1.00; scatter of the level per observation on the far quarters 3.54% -> 2.03%, near 1.11% -> 1.13%, held-out block inside the training 0.97% -> 1.06%; median chi2 over 39 bins with the level free: held-out 96 -> 91, near 199 -> 167, far 468 -> 407, from 2024 Q4 614 -> 511; with the level 172 -> 207 (held-out), 323 -> 281, 668 -> 651. So the shape gains a little everywhere, the level after the cut gains much, and inside the training the level loses a little (the absolute CsI rate did carry some intensity information there). The emulation is per observation in the good time: it does not see the variation within an observation nor the added time, where the absolute CsI rate may have helped more; the light-curve and near-quarter level metrics of the product are therefore controls with a tolerance. Expected in the scorecard against 0012: blank_far.trees.sigma_26-100 (3.32%) lower by at least 0.8; blank_far.trees.chi2_dof (3.91) lower by at least 0.2; blank_near.trees.chi2_dof (1.36) lower by at least 0.05. The default product on the far quarters should gain where the campaign was not rescued by the occultation monitor, less than the raw stage. Crab after 2023-11: nothing specific expected at this step. This is step 1 of the unified model the user asked for (docs/decisions.md 2026-12-03); the gate baseline is 0012 because the step changes one thing in that model.",
+ "change": "src/neubach/models/structured.py (monitors: 'a/b' is the ratio of two columns; written with its test before this card, during the diagnosis, and not used by any scored run so far), tests/test_structured.py, scripts/m2/README.md. New data: model root D:/NeuBacH/m2_f22c (four new fits; forward_all.sh with PREDICT_OPTS=--edge), Crab D:/NeuBacH/crab_m2f22c, D:/NeuBacH/crab_new_m2f22c. Baseline run for the gate: D:/NeuBacH/runs/0012-csi-monitors. Candidate config docs/experiments/0021-csi-colours.config.json, run D:/NeuBacH/runs/0021-csi-colours. Documentation: docs/experiments/0021-csi-colours.md and .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 0.8
+  },
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "by": 0.2
+  },
+  {
+   "metric": "blank_near.trees.chi2_dof",
+   "by": 0.05
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_near.product.lc_beyond_3",
+   "within": 0.6
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "four fits on the GPU (minutes), predictions and calibrations (about 25 minutes), scorecard (about 13 minutes)"
+}
