@@ -258,6 +258,61 @@ def run_products(pred: pd.DataFrame, root: Path, directory: Path, rsp, case: tup
     return pd.concat(parts, ignore_index=True)
 
 
+# ---------------------------------------------------------------- the step at the limb of the Earth
+
+STEP_SIDE, STEP_GAP, STEP_ELV = 100, 50, 1.5
+
+
+def earth_steps(pred: pd.DataFrame) -> pd.DataFrame:
+    """What the per-second prediction and the observed counts (26-100 keV) do when the pointed direction rises above or
+    sets behind the Earth: log of (in view / occulted), means of ``STEP_SIDE`` s on either side with ``STEP_GAP`` s
+    around the crossing left out, all detectors on, seconds contiguous, the elevation at least ``STEP_ELV`` degrees
+    from the limb on average. One row per observation with a crossing: its mean over the crossings (``pred``, ``obs``)
+    and their number. The background does not know where the telescope points: on blank sky the observed step is what
+    the sky in the aperture adds; a prediction that steps with a source in view reads the source through an input
+    (experiment 0031: the monitors made of the events of the science detectors)."""
+    w = BANDS["26-100"]
+    rows = []
+    for obsid, g in pred.groupby("obsid", sort=False):
+        g = g.sort_values("time")
+        t, e, on = g.time.to_numpy(float), g.elv.to_numpy(float), g.all_on.to_numpy(bool)
+        v = np.column_stack([g[PB.P[w]].to_numpy(float).sum(1), g[PB.S[w]].to_numpy(float).sum(1)])
+        n, steps = STEP_SIDE + STEP_GAP, []
+        for c in np.flatnonzero((np.sign(e[1:]) != np.sign(e[:-1])) & (np.diff(t) == 1)):
+            if c < n or c + n >= len(t) or t[c + n] - t[c - n] != 2 * n:
+                continue
+            a, b = slice(c - n, c - STEP_GAP), slice(c + STEP_GAP, c + n)
+            ea, eb = e[a].mean(), e[b].mean()
+            if not (on[a].all() and on[b].all() and np.isfinite(v[a]).all() and np.isfinite(v[b]).all()) or min(abs(ea), abs(eb)) < STEP_ELV:
+                continue
+            if (np.sign(e[a]) != np.sign(ea)).any() or (np.sign(e[b]) != np.sign(eb)).any() or np.sign(ea) == np.sign(eb):
+                continue
+            va, vb = v[a].mean(0), v[b].mean(0)
+            if (va <= 0).any() or (vb <= 0).any():
+                continue
+            steps.append(np.log(vb / va) if eb > 0 else np.log(va / vb))
+        if steps:
+            m = np.mean(steps, axis=0)
+            rows.append({"obsid": obsid, "pred": float(m[0]), "obs": float(m[1]), "crossings": len(steps)})
+    return pd.DataFrame(rows, columns=["obsid", "pred", "obs", "crossings"])
+
+
+def step_metrics(card: Card, name: str, pred: pd.DataFrame, source: bool) -> dict:
+    """Metrics ``<suite>.raw.*`` of ``earth_steps`` (the prediction as the model gives it, before any product stage)."""
+    s = earth_steps(pred)
+    if len(s) < 3:
+        return {"observations": []}
+    obsids, p, o = list(s.obsid), s.pred.to_numpy(), s.obs.to_numpy()
+    card.add(f"{name}.raw.earth_step_pred", lambda i: 100 * p[i].mean(), obsids, unit="%", better="target" if source else "info", target=0.0 if source else None,
+             criterion="sources" if source else "level", label="predicted background 26-100 keV, in view / behind the Earth - 1")
+    if not source:
+        card.add(f"{name}.raw.earth_step_obs", lambda i: 100 * o[i].mean(), obsids, unit="%", better="info", criterion="level",
+                 label="observed counts 26-100 keV, in view / behind the Earth - 1")
+        card.add(f"{name}.raw.earth_step_residual", lambda i: 100 * (o[i] - p[i]).mean(), obsids, unit="%", better="target", target=0.0, criterion="level",
+                 label="observed minus predicted step at the limb of the Earth, 26-100 keV")
+    return {"observations": s.to_dict("records")}
+
+
 # ---------------------------------------------------------------- blank sky
 
 def chi2_counts(observed: np.ndarray, background: np.ndarray, covariance: np.ndarray) -> float:
@@ -357,7 +412,7 @@ def injection(card: Card, prefix: str, directory: Path, obsids: list, rsp) -> No
 
 def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, quick: int | None) -> dict:
     pred = blank_table(suite, quick)
-    result = {"cases": {}}
+    result = {"cases": {}, "earth_step": step_metrics(card, name, pred, source=False)}
     for case, spec in BLANK_CASES.items():
         t0 = clock.time()
         directory = out / name / case
@@ -380,7 +435,7 @@ def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, 
 
 def source_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, quick: int | None) -> dict:
     pred = source_table(suite, json.load(open(root / "models_live" / "reference.json")), quick)
-    result = {"cases": {}}
+    result = {"cases": {}, "earth_step": step_metrics(card, name, pred, source=True)}
     for case, spec in SOURCE_CASES.items():
         t0 = clock.time()
         t, spectra, res = SRC.run_case(pred, root, rsp, out / name / case, spec, STEP)
