@@ -156,8 +156,12 @@ def csi_step_scale(x: np.ndarray, names: list[str], obsid: np.ndarray, coef: np.
 
 
 class Model(torch.nn.Module):
-    def __init__(self, n_geo: int, n_mon: int, n_state: int, mean_rate: torch.Tensor, width: int = 128):
+    def __init__(self, n_geo: int, n_mon: int, n_state: int, mean_rate: torch.Tensor, width: int = 128, const: bool = True):
+        """``const=False``: no constant term (experiment 0033). What follows neither the orbit nor the short dose
+        states is then carried by the states of long time constants, and falls with the dose when the orbit decays;
+        with the constant, a fit on years of nearly steady dose cannot tell the two apart."""
         super().__init__()
+        self.const = bool(const)
         self.net = torch.nn.Sequential(torch.nn.Linear(n_geo, width), torch.nn.SiLU(), torch.nn.Linear(width, width), torch.nn.SiLU(),
                                        torch.nn.Linear(width, width), torch.nn.SiLU(), torch.nn.Linear(width, N))
         with torch.no_grad():
@@ -172,7 +176,7 @@ class Model(torch.nn.Module):
     def parts(self, geo, mon, states):
         prompt = torch.exp(self.net(geo) + mon @ self.gamma)
         act = states @ torch.nn.functional.softplus(self.w) if self.n_state else torch.zeros_like(prompt)
-        const = torch.nn.functional.softplus(self.c).expand_as(prompt)
+        const = torch.nn.functional.softplus(self.c).expand_as(prompt) if self.const else torch.zeros_like(prompt)
         return prompt, act, const
 
     def forward(self, geo, mon, states):
@@ -376,7 +380,8 @@ class Saved:
         self.csi_coef = None if s.get("csi_coef") is None else np.asarray(s["csi_coef"], float)
         self.csi_threshold = float(s.get("csi_threshold") or 0.0)
         self.geo_mu, self.geo_sd, self.mon_mu, self.state_mu = (np.asarray(s[k], np.float32) for k in ("geo_mu", "geo_sd", "mon_mu", "state_mu"))
-        self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N), width=int(s.get("args", {}).get("width", 128))).to(self.dev)
+        self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N), width=int(s.get("args", {}).get("width", 128)),
+                           const=not s.get("args", {}).get("no_const", False)).to(self.dev)
         self.model.load_state_dict(s["state"])
         self.model.eval()
 
