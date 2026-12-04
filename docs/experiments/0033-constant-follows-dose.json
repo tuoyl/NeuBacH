@@ -1,0 +1,65 @@
+{
+ "id": "0033",
+ "title": "Unified model, structure: a fixed share of the constant term follows the one-year dose state (phi = 0.11, set on the two quarters after the cut); the fits of 0031 made again with it",
+ "hypothesis": "The 'constant' of the structured model (18% of the rate in the training) holds long-lived activation. After 2022 the orbit decays and the SAA dose falls (the one-year dose state is at 70% of its training value in mid-2024 and 59% in early 2025), the long-lived activation falls with it, and a constant that does not move makes the prediction too high: the level of the far quarters is -1.2% (trees stage) and grows with time. With constant_i * [(1 - phi) + phi * a_1y / mean a_1y] the prediction follows; phi cannot be fitted in the training (the state moves by +-4% there and is degenerate with the constant) and is set once on the first two quarters after the cut.",
+ "mechanism": "Diagnosis in docs/backlog.md item 6 (c) (two-component regression of the residuals: the delayed part must fall by 7 / 13 / 20% in 2023 / 2024 H2 / 2025) and plan 8.28 (line intensities fall with the altitude dose). Cheap checks before registration, single fits of seed 0 on the cache of 0031 with its 29 monitors, scores printed by fit.py on the blank sky after the cut (level below 100 keV; near = two quarters after the cut ... last = from seven quarters on; scratch e34/): phi 0 (the fit of 0031): next two quarters -0.26, near -0.24, far -1.61, last -2.42 %, median chi2 far 639, last 952. No constant at all: +1.00, +0.99, +1.10, +2.12, profile worse (the network takes the constant into the prompt part: not a clean form). phi 0.6: near +1.01, far +2.00, last +3.20. phi 0.25: near +0.35, far +0.11, last +0.22, median chi2 far 538, last 726. phi 0.11: near +0.02, far -0.84, last -1.26, median chi2 far 531, last 723, near 241 (292 at phi 0). The level is linear in phi. The rule of this card: phi is the value that brings the near level to zero by linear interpolation between the fits at 0 and 0.6 (-0.24 and +1.01: phi = 0.115, rounded 0.11); the near quarters are thereby a calibration and no longer a test for the level. I have seen the far scores of these single fits (also that 0.25 would centre the far quarters); phi is NOT set from them. That the near and the far quarters ask for different phi (0.11 against 0.26) says the one-year state is not the exact clock (a longer time constant would act later); not part of this card. Tolerances of the controls are about twice the noise between refits (0031), not predictions of a chain run.",
+ "change": "Code committed (neubach.models.structured.Model follow=, fit.py --const-follow). New root E:/NeuBacH/m2_f22in3 by forward_all.sh exactly as for 0031 (cache E:/NeuBacH/inputs_v1/cache_all, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows E:/NeuBacH/inputs_v1/rows.parquet', --epochs 120 --last, the 29 monitors of E:/NeuBacH/m2_f22in1/fits/all/log.json) plus --const-follow 0.11; Crab sets crab_m2f22in3, crab_new_m2f22in3. Config docs/experiments/0033-constant-follows-dose.config.json: that of 0031 with the new root. Gate baseline D:/NeuBacH/runs/0031-input-table-steps. Run directory D:/NeuBacH/runs/0033-constant-follows-dose.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "by": 0.3,
+   "note": "baseline -1.236; single fit: far level -1.61 -> -0.84"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_far.trees.shape_tilt",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_far.product.bias_26-100",
+   "within": 0.5,
+   "note": "the product has its own corrections of the level (occultation, tie); it may move with the raw level"
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.35,
+   "note": "calibrated by phi: in sample"
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.06
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.01
+  },
+  {
+   "metric": "blank_forward.raw.earth_step_pred",
+   "within": 0.3
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 5.0
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 5.0
+  },
+  {
+   "metric": "crab_new_forward.product.index_scatter",
+   "within": 0.0004
+  }
+ ],
+ "controls_note": "A control is the absolute movement of the metric; none was predicted by a run of the chain.",
+ "observations_change": false,
+ "cost": "16 fits about 20 min, predictions and calibrations about 25 min, scorecard about 15 min"
+}
