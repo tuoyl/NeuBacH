@@ -74,6 +74,8 @@
 
 **前向检验的对照量（2026-12-04 补充，自 0027 起）。** 前向检验的几个检验集不在 `harness/rules.json` 的保护名单里，闸门在那里只看卡里自选的目标和对照量。所以前向的卡必须把 `blank_far.trees.bias_26-100`、`blank_near.trees.bias_26-100`、`blank_far.product.sigma_26-100` 和 Crab 的 `pair_chi2` 各自列为目标或对照量，或者写明机制预期它们怎么动、动多少。按观测动手的判别（台阶、剔除、标记），卡里要列出它命中的每一次观测，并说明每一次是不是同一种现象（`docs/experiments/0025-fixed-length-csi-step.md`：五个对照量都过了，平均偏差在全部重抽样里变差，原因是判别误改了一次训练期内的观测）。
 
+**残差状态一类实验的补充（2026-12-04，自 0028 起）。** (1) 登记前的仿真要覆盖改动实际作用的范围：产品用的是可用时间（好时间的约两倍），只在拟合的好时间上仿真不够（`docs/experiments/0026-residual-state.md`：默认产品 50–64 keV 被多修约 0.4%，出在仿真没看的那一半）。(2) 对照量再加：`blank_far.product.bias_50-64`、`blank_far.product.bias_35-50`、Crab 产品阶段的 `pair_chi2`、`crab_new_forward.trees.index_scatter`、`blank_near.trees.shape_tilt`。(3) 平均残差修好时要同时看更短时间尺度上的弥散：评分卡的“批次之间的弥散”指标（待加）用来区分去掉趋势和减小弥散。
+
 ## 5. 封存检验集
 
 划分只用存档列表里的开始时间，在新数据下载之前定下（`scripts/harness/make_split.py` → `harness/split_v1.csv`）：
