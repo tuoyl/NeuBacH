@@ -28,3 +28,4 @@
 {"id": "0029", "sha256": "ee844e8d88094dd97cc3dd48", "when": "2026-12-04T06:33:05", "file": "docs\\experiments\\0029-csi-box-fill.json", "code": "bc6bd36b7ed68e968f2d1cd7"}
 {"id": "0030", "sha256": "09463a80573cf1d88769f3cc", "when": "2026-12-04T07:54:52", "file": "docs\\experiments\\0030-duplicate-events.json", "code": "991f8df177f1539fa7777a10"}
 {"id": "0031", "sha256": "56f0b4243abf9155075698df", "when": "2026-12-04T11:39:21", "file": "docs\\experiments\\0031-input-table.json", "code": "6ae27f02b0ad97ac6c8b957f"}
+{"id": "0032", "sha256": "52a8a6fb61778fbecf619cfb", "when": "2026-12-04T13:45:06", "file": "docs\\experiments\\0032-source-blind-monitors.json", "code": "382f33b8fd4cc4f1062c699e"}
