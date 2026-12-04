@@ -204,7 +204,17 @@ def _inflate(model: ErrorModel, obs, prd, exposure, edges_kev, lines, about_zero
     def excess(scale):
         return np.mean([d @ np.linalg.solve(scale * cov * np.outer(mu, mu) + np.diag(mu), d) for d, mu, cov in held]) - obs.shape[1]
 
-    scale = brentq(excess, 0.2, 20.0) if excess(0.2) > 0 > excess(20.0) else 1.0
+    low, high = excess(0.2), excess(20.0)
+    if low > 0 > high:
+        scale = brentq(excess, 0.2, 20.0)
+    else:
+        # outside the bracket the factor is left at 1: say so, because beyond 20 this is nearly always a single spectrum
+        # that is far off (backlog 14: one observation with a monitor 17 times high) and the errors are then too small
+        import warnings
+
+        scale = 1.0
+        warnings.warn(f"error model: the inflation lies {'above 20' if high >= 0 else 'below 0.2'} (held-out chi2 - bins at the ends: {low:.1f}, {high:.1f}); "
+                      f"left at 1.0. Look for single spectra far off before trusting these errors.", RuntimeWarning, stacklevel=2)
     return ErrorModel(model.names, model.A, model.mean, model.C * scale, model.rest * np.sqrt(scale), model.rest_mean, inflation=scale)
 
 
