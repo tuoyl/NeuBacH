@@ -1,0 +1,69 @@
+{
+ "id": "0030",
+ "title": "Unified model, inputs: the events a box of detectors delivers twice are counted once (four observations of 2024-07-25 to 2024-08-13), in the observed counts and in the monitors, on the reference fits of 0025",
+ "hypothesis": "Four blank-sky observations after the cut (P0601293107, P0601293108, P0601293109, P0601293117) stand 2-7% above the prediction at 26-100 keV with a tilted spectrum, not because the background was different but because the data hold every event of one, two or all three boxes of six detectors twice for 1500-6300 s each. The observed counts are too high there by 25-90% and the monitors the model reads (CsI, veto-tagged, short pulses, the blind detector) with them, which raises the prediction by about half as much. With the second copies removed the four observations return to the level and shape of the other 134 of the far quarters.",
+ "mechanism": "Diagnosis in docs/backlog.md, item 3 (scratch scripts box_parity.py, box_double_census.py, box_double_look.py, read-only on the reduced files). (1) In the affected seconds every counter of every detector of the box is even, second by second (100.0% against 50% in ordinary seconds), and the CsI spectra hold not one odd entry in more than 30 million counts; the NaI totals per detector are even while half of the channels are odd: the two copies of a NaI event lie in neighbouring PI channels, the random number of the PI conversion, so the duplication is in the raw data. The live time (from the housekeeping) of a doubled box against the others is as in ordinary seconds (1.0013 against 1.0010). (2) Recognition (neubach.data.dataset.doubled_boxes): the six detectors of a box on, more than 60 events, every count of all events, CsI events and events of type 1 even, inside 9 consecutive seconds of which at least 8 are so (chance per second 2^-18); nothing is compared between boxes. On the 983 development exposures (729 blank sky, 254 Crab) it finds four and no other: P060129310701 (6287 s; 2740 s of them two boxes; 455 s in the good time), P060129310801 (1534 s; 160), P060129310901 (3768 s; 600), P060129311701 (5829 s; 3579 s of them all three boxes, 2232 s two; 2073 s in the good time); 17418 s of 13.08 million. All four are the same phenomenon; no Crab observation and no observation before the cut is acted on (to be confirmed by the evaluator from single_rows.log). The comparison between boxes used before (box_odd) cannot see three doubled boxes, which is why P0601293117 (the observation of 2024-08-13 noted as unexplained) was not understood. (3) Removal (halve_doubled): counts without channels are halved (they are even); spectra keep every second event in channel order (cumulative count C over the channels becomes ceil(C/2)), so sums stay whole numbers and a detector with 2n events keeps n; CsI band counts of a doubled box are halved (exact). (4) Check that does not use the science counts: the blind detector against its prediction, in the doubled seconds and in the rest of the same observation, low band / high band: before 0.741/0.724 against 1.062/1.121 (107), 0.816/0.787 against 0.995/1.049 (108), 0.815/0.781 against 0.981/1.020 (109), 0.938/0.833 against 0.944/1.004 (117); after 1.060/1.142 against 1.063/1.122, 1.015/1.032 against 0.995/1.049, 0.981/1.029 against 0.981/1.020, 0.932/0.985 against 0.945/1.004. In 107-109 the blind detector (box 12-17) is not doubled itself, so this tests the repaired inputs alone. Emulation before this card (scratch, written in the scratchpad only; a confirmatory card): rows of the four observations rebuilt (single_rows.py), predicted with the reference fits (predict.py --rows), products made by the scorecard for these four observations with the calibrations of the reference root (which do not change: all four lie after the cut, the cross-predictions and the Crab predictions are untouched), and the metrics of blank_far and blank_forward recomputed with the product files of the four put in place of those of the reference run (emul30.py; it reproduces the stored values of the reference to 1e-6). Per second (usable time, 26-100 keV, observed/predicted - 1): doubled seconds +13.9 -> -0.96% (107), +12.7 -> +1.49 (108), +11.0 -> +0.09 (109), +9.8 -> -1.82 (117), against -3.77, +1.12, +0.85, -1.52 in the rest of each. Per observation, raw stage, 26-100 keV: +7.21 -> -0.12, +1.81 -> +1.10, +2.38 -> +0.12, +4.36 -> -2.04; tilt (27-50 minus 73-154 keV) +2.46 -> -0.30, +2.05 -> +1.58, +3.56 -> +2.26, +4.96 -> +0.87; product stage 26-100 keV: -2.81 -> -0.17, +0.92 -> +0.87, -1.04 -> +0.02, +3.57 -> -2.18; product chi2 95.3 -> 85.6, 117.0 -> 118.3, 132.7 -> 127.7, 356.9 -> 222.4; product exposure 2258 -> 3295 s, 7197 -> 7501, 5064 -> 6078, 6924 -> 6924 (the aperture monitor no longer takes the doubled seconds for a wide-field excess). PREDICTED VALUES OF EVERY TARGET AND CONTROL, all computed at the stage they are scored at (reference -> emulated; share of the resamples that change in which it is better, 400 resamples of the emulation): blank_far.trees.shape_tilt 1.1308 -> 0.9952 (1.000); blank_far.trees.sigma_26-100 3.3128 -> 3.2083 (1.000; small because the five observations of 2024-08-29/30 at +15% dominate this reference); blank_far.product.shape_tilt 0.9651 -> 0.9093 (0.864: not a target, a control with allowance 0.09 around the reference, which holds the predicted move of -0.056); blank_far.product.sigma_26-100 1.7361 -> 1.6959 (0.985; control, allowance 0.08); blank_far.trees.bias_26-100 -0.5519 -> -0.6807 (the mean moves away from zero by 0.129 because four observations above the mean no longer hide the over-prediction of the others; control, allowance 0.20); blank_far.product.bias_26-100 -0.4681 -> -0.5089 (control, allowance 0.08); blank_forward.product.time_ratio 1.97497 -> 1.97888 (control, allowance 0.008). Unchanged by construction, because no observation of blank_near and no Crab observation is touched and the calibrations are made from the same inputs (the evaluator is to confirm that the cross-predictions, the Crab predictions and every calibration file are byte-identical to the reference's): blank_near.trees.bias_26-100, blank_near.trees.sigma_26-100, blank_near.trees.shape_tilt, crab_new_forward.trees.pair_chi2, crab_new_forward.product.pair_chi2, crab_forward.product.pair_chi2, crab_new_forward.trees.index_scatter; their allowances are those of an identity, not of a measurement. Also expected and to be reported, not judged: blank_far.trees.shape_line 1.0146 -> 0.9456, blank_far.product.shape_line 0.9215 -> 0.8543; mean residuals of the far bands move by -0.05 to -0.17 (raw) and 0 to -0.08 (product), the same reading as for the level; flags: 107 loses 'blind detector off its prediction' and 'science detectors off their prediction while the Earth hides the target', 109 loses the blind flag in the product, 117 gains 'blind detector off its prediction' (its blind detector stands at 0.93-0.94 in the low band in the whole observation, doubled seconds or not; not understood, not treated). What this card does not do: the observed counts of four observations of the test set are changed, which is a correction of the data and not of the model; the other 195 forward observations must be bit-identical in the raw stage and in the product. The product does not yet flag the doubled seconds (the column box_doubled is in the rows file and will be in the table of the unified model). The five observations of 2024-08-29/30 are left as in the reference (CsI fill of 0029 not used: rejected by the gate, the decision is with the user).",
+ "change": "src/neubach/data/dataset.py (doubled_boxes, halve_doubled, load_exposure(single=True), column box_doubled; committed 8560f8e, load_exposure without single is as before), scripts/m2/single_rows.py, scripts/m2/predict.py --rows. No fits: the 16 fits of E:/NeuBacH/m2_f22w4L/fits are copied. New root E:/NeuBacH/m2_f22z4L: single_rows.py over reduced3, reduced_crab, reduced_crab_server -> single/rows.parquet and single/wide_band.parquet; forward_all.sh with PREDICT_OPTS='--edge --rows .../single/rows.parquet' (predictions of the cross set, the forward blank sky and the two Crab sets; calibrations). Scorecard config docs/experiments/0030-duplicate-events.config.json: as that of the reference, predictions of the new root, and for the blank suites the wide_band.parquet of single/ (the root keeps the unchanged copy for the calibrations). Gate baseline: D:/NeuBacH/runs/0025-fixed-length-reference. Run directory D:/NeuBacH/runs/0030-duplicate-events.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.shape_tilt",
+   "by": 0.08
+  },
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 0.05
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.product.shape_tilt",
+   "within": 0.09
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "within": 0.2
+  },
+  {
+   "metric": "blank_far.product.bias_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.008
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.001
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.001
+  },
+  {
+   "metric": "blank_near.trees.shape_tilt",
+   "within": 0.001
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 0.05
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 0.05
+  },
+  {
+   "metric": "crab_forward.product.pair_chi2",
+   "within": 0.05
+  },
+  {
+   "metric": "crab_new_forward.trees.index_scatter",
+   "within": 1e-05
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fits; the rows of four exposures (scan of 983 exposures, about 3 minutes), predictions and calibrations of one root (about 25 minutes), one scorecard (about 13 minutes)"
+}

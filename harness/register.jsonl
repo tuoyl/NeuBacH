@@ -26,3 +26,4 @@
 {"id": "0027", "sha256": "47f795965a2252283d8dccbe", "when": "2026-12-04T04:23:02", "file": "docs\\experiments\\0027-csi-step-coherent.json", "code": "cc39fb252737962bf262647d"}
 {"id": "0028", "sha256": "6d70d2aba8bed59af3a3eb1e", "when": "2026-12-04T05:09:14", "file": "docs\\experiments\\0028-state-per-time-set.json", "code": "cc39fb252737962bf262647d"}
 {"id": "0029", "sha256": "ee844e8d88094dd97cc3dd48", "when": "2026-12-04T06:33:05", "file": "docs\\experiments\\0029-csi-box-fill.json", "code": "bc6bd36b7ed68e968f2d1cd7"}
+{"id": "0030", "sha256": "09463a80573cf1d88769f3cc", "when": "2026-12-04T07:54:52", "file": "docs\\experiments\\0030-duplicate-events.json", "code": "991f8df177f1539fa7777a10"}
