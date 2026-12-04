@@ -21,6 +21,9 @@
          predicted with every CsI rate divided by one scale, that of the total rate (csi_step_scale of
          neubach.models.structured, experiment 0027). For fits made without --csi-scale; the observations it acts on
          are printed.
+  option --csi-fill <parquet of csi_fill.py>: the seconds in which a box of detectors delivered no CsI events take the CsI
+         inputs of that file (the silent box completed from the others, experiment 0029) in place of those of the
+         cache; every other second is predicted as without it. Not together with --csi-step.
   option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
@@ -95,11 +98,29 @@ def main():
         acts = {o: s for o, s in fired.items() if o in here}
         print(f"   CsI step (threshold {float(z['threshold'])}): acts on {len(acts)} of {len(here)} observations"
               + "".join(f"; {o} scale {np.exp(s):.3f}" for o, s in acts.items()), flush=True)
+    fill = None
+    if "--csi-fill" in sys.argv:
+        if step is not None:
+            raise SystemExit("--csi-fill and --csi-step treat the same seconds: give one of them")
+        table = pd.read_parquet(sys.argv[sys.argv.index("--csi-fill") + 1])
+        columns = [c for c in table.columns if c in feats]
+        at = pd.Index(meta.time.to_numpy()).get_indexer(table.time.to_numpy())
+        where = np.full(len(meta), -1)
+        where[at[at >= 0]] = np.flatnonzero(at >= 0)
+        fill = (where, [feats.index(c) for c in columns], table[columns].to_numpy(np.float32))
+        mine = where[np.unique(row[found])] >= 0
+        print(f"   CsI fill: {len(columns)} inputs of {int(mine.sum())} s replaced ({table.obsid[where[np.unique(row[found])][mine]].nunique()} observations)", flush=True)
     for k, path in models.items():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
         order = np.argsort(r)                                                         # the cache is read in its own order
         paths = [Path(path)] + sorted(Path(path).parent.parent.glob(Path(path).parent.name + "_s*/model.pt"))      # the same fit with other seeds
+        xr = x[r[order]]
+        if fill is not None:
+            hit = fill[0][r[order]]
+            if (hit >= 0).any():
+                xr = np.array(xr)
+                xr[np.ix_(np.flatnonzero(hit >= 0), fill[1])] = fill[2][hit[hit >= 0]]
         rate = 0.0
         for one in paths:
             saved = M2.Saved(one)
@@ -108,7 +129,7 @@ def main():
                 raise SystemExit(f"{one} was fitted with --csi-scale: --csi-step is for fits that saw the CsI rates as they are")
             if saved.csi_coef is not None:           # the CsI scale of every observation, from its own usable seconds (0022)
                 log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool), saved.csi_threshold)[r[order]]
-            rate = rate + saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s) / len(paths)
+            rate = rate + saved.rate(xr, feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s) / len(paths)
         pred[place[t[order]]] = rate * live[r[order], None]
         if days or state_cut:
             per = pd.read_parquet(Path(path).parent / "per_observation.parquet")

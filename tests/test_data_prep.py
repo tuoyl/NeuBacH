@@ -257,3 +257,46 @@ def test_quality_combines_conditions():
     np.testing.assert_allclose(q["live"], 0.97)
     assert q["good"][:19, 0].all() and not q["good"][19:, 0].any()  # second 19 touches the bad sample
     assert not q["good"][:, 7].any()
+
+
+def test_a_box_without_csi_events_is_recognised_and_completed_from_the_others():
+    from neubach.data import dataset as D
+
+    rng = np.random.default_rng(3)
+    n = 400
+    weight = rng.uniform(0.8, 1.2, 18)                                   # the detectors do not count alike
+    level = 300 * (1 + 0.5 * np.sin(np.arange(n) / 40))                  # the particle environment changes
+    csi = rng.poisson(level[:, None] * weight[None, :]).astype(float)
+    on = np.ones((n, 18), bool)
+    on[350:, :] = False                                                  # high voltage off: nothing is silent there
+    quiet = csi.copy()
+    quiet[100:300, 12:18] = rng.poisson(5, (200, 6))                     # box 12-17 delivers hardly any CsI events
+    quiet[350:] = 0
+    nai = rng.poisson(40 * weight[None, :] * np.ones((n, 1))).astype(float)     # the other events go on as usual
+    silent = D.csi_silent_boxes(quiet, nai, on)
+    assert silent.shape == (n, 3) and not silent[:, :2].any()
+    assert silent[110:290, 2].all() and not silent[:90, 2].any() and not silent[310:, 2].any()
+    assert abs(int(silent[:, 2].sum()) - 200) <= 2                       # the edges are found to a second
+    assert not D.csi_silent_boxes(csi, nai, on).any()                    # nothing is found in ordinary data
+    double = np.where((np.arange(n)[:, None] > 150) & (D.BOX[None, :] < 2), 2.0, 1.0)      # two boxes deliver every event twice
+    assert not D.csi_silent_boxes(csi * double, nai * double, on).any()  # that is another matter
+    odd = D.box_odd(csi * double + nai * double, on)
+    assert odd[160:340].all() and not odd[:140].any() and not odd[350:].any() and not D.box_odd(csi + nai, on).any()
+
+    shares = D.box_shares(D.by_box(quiet), ~silent.any(axis=1) & on.all(axis=1))
+    np.testing.assert_allclose(shares.sum(), 1.0)
+    truth = csi[:, D.SCIENCE_DET].sum(axis=1)
+    filled = D.fill_silent(D.by_box(quiet), silent, shares)
+    rows = silent[:, 2]
+    assert np.abs(filled[rows] / truth[rows] - 1).max() < 0.05           # counting noise of the silent box only
+    assert abs(np.mean(filled[rows] / truth[rows]) - 1) < 0.005
+    plain = quiet[:, D.SCIENCE_DET].sum(axis=1)
+    assert np.mean(plain[rows] / truth[rows]) < 0.75                     # what the sum read before
+    np.testing.assert_allclose(filled[~rows & on.all(axis=1)], plain[~rows & on.all(axis=1)])
+    # bands: the share of a box may differ from band to band
+    cube = np.stack([quiet, 2 * quiet * np.where(D.BOX == 2, 0.5, 1.0)[None, :]], axis=2)
+    s2 = D.box_shares(D.by_box(cube), ~silent.any(axis=1) & on.all(axis=1))
+    assert s2.shape == (3, 2) and s2[2, 1] < s2[2, 0]
+    f2 = D.fill_silent(D.by_box(cube), silent, s2)
+    assert f2.shape == (n, 2) and abs(np.mean(f2[rows, 1] / (2 * truth[rows] * (1 - 0.5 * shares[2]))) - 1) < 0.01
+    assert np.isnan(D.fill_silent(D.by_box(quiet), np.ones((n, 3), bool), shares)).all()
