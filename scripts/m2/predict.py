@@ -8,6 +8,10 @@
          of the target are not used). --neighbours-before: only earlier observations.
          --neighbours-nearest <days>: none nearer than this (default 0.5); --neighbours-shape: the factor leaves the
          level unchanged; --neighbours-robust: median over the neighbours (neighbour_factors, experiment 0019).
+  option --state <cut, mission seconds>: with --model, every observation that starts after the cut of the fit is multiplied
+         bin by bin by the residual state (state_factors of neubach.models.structured, experiment 0026): what the blank
+         sky taken after the cut and at least 5 days before the observation says the fit gets wrong. Observations before
+         the cut are left as they are. --state-shape: the level component is not applied; --state-delay <days>.
   option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
@@ -67,7 +71,8 @@ def main():
     place = np.cumsum(found) - 1
     live = meta.live.to_numpy(np.float32)
     days = float(sys.argv[sys.argv.index("--neighbours") + 1]) if "--neighbours" in sys.argv else None
-    if days:
+    state_cut = float(sys.argv[sys.argv.index("--state") + 1]) if "--state" in sys.argv and "--folds" not in sys.argv else None
+    if days or state_cut:
         info = file.read(columns=["obsid"]).to_pandas()
         info["obsid"], info["time"], info["fold"] = info.obsid.astype(str), keys.time.to_numpy(), which
         obs_fold = info.groupby("obsid").fold.first()
@@ -86,13 +91,24 @@ def main():
                 log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool), saved.csi_threshold)[r[order]]
             rate = rate + saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s) / len(paths)
         pred[place[t[order]]] = rate * live[r[order], None]
-        if days:
+        if days or state_cut:
             per = pd.read_parquet(Path(path).parent / "per_observation.parquet")
             S_ = [c.replace("p_", "s_") for c in P]
             for one in paths[1:]:                          # the neighbours as the mean of the seeds predicts them
                 per[P] = per[P] + pd.read_parquet(one.parent / "per_observation.parquet")[P].reindex(per.index)
             per[P] = per[P] / len(paths)
             per = per[per.live > 1000]
+        if state_cut:
+            mine = np.unique(obs_code[t])
+            fac = np.ones((len(obs_names), D.N_SPEC))
+            fac[mine] = M2.state_factors(per.start.to_numpy(float), per[S_].to_numpy(float), per[P].to_numpy(float), state_cut, obs_start[mine],
+                                         delay=float(sys.argv[sys.argv.index("--state-delay") + 1]) if "--state-delay" in sys.argv else 5.0,
+                                         level="--state-shape" not in sys.argv)
+            pred[place[t]] *= fac[obs_code[t]].astype(np.float32)
+            after = obs_start[mine] >= state_cut
+            print(f"   residual state from {state_cut:.0f}: {int((fac[mine] != 1).any(1).sum())} of {int(after.sum())} observations after the cut corrected; factor at 26-100 keV "
+                  f"{fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
+        if days:
             usable = ~per.index.isin(obs_fold.index[obs_fold == k]) if "--folds" in sys.argv else np.ones(len(per), bool)
             mine = np.unique(obs_code[t])
             fac = np.ones((len(obs_names), D.N_SPEC))

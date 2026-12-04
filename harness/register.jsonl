@@ -21,3 +21,5 @@
 {"id": "0022", "sha256": "146546be81323f82aa748140", "when": "2026-12-03T21:11:23", "file": "docs\\experiments\\0022-csi-scale.json", "code": "34f10636a933846ee0bbdbcb"}
 {"id": "0023", "sha256": "f1bfadb4096fb49017384c39", "when": "2026-12-03T21:57:58", "file": "docs\\experiments\\0023-csi-step.json", "code": "a65f31d662d837d81da4fc11"}
 {"id": "0024", "sha256": "d679476f69a8d789ba35031c", "when": "2026-12-03T23:26:31", "file": "docs\\experiments\\0024-ensemble-csi-step.json", "code": "a65f31d662d837d81da4fc11"}
+{"id": "0025", "sha256": "23747dfb98b7547ff69541a9", "when": "2026-12-04T01:21:39", "file": "docs\\experiments\\0025-fixed-length-csi-step.json", "code": "a65f31d662d837d81da4fc11"}
+{"id": "0026", "sha256": "1dad1f53848a0bb56813e3ed", "when": "2026-12-04T03:22:35", "file": "docs\\experiments\\0026-residual-state.json", "code": "6e46703685a834b36d29e714"}

@@ -147,7 +147,7 @@ def main():
     f = t[t.flag]
     log("  flagged bins: " + "; ".join(f"{o} {len(x)} bins, net {100 * x.r.mean():+.1f}%, z up to {x.z.max():.0f}" for o, x in f.groupby("obsid")))
     A.save(models / "aperture.json", c0, cb, share, z_max, blank_sky=blank, crab=crab, crab_share={k: float(v) for k, v in shares.items()})
-    t.to_parquet(models.parent.parent / "official" / "direct" / "aperture_crab.parquet", index=False)
+    t.to_parquet(models.parent / "aperture_crab.parquet", index=False)        # the diagnostic table stays with its root
 
 
 if __name__ == "__main__":

@@ -15,9 +15,12 @@ L=$NEW/logs
 mkdir -p $L
 # one set over all observations: the list of flagged observations, the aperture monitor, and the set a model root
 # without eras.json would use
+# FROM_APERTURE=1: the three steps before the aperture monitor are already done (a run that stopped there)
+if [ -z "$FROM_APERTURE" ]; then
 $PY scripts/cross_year/calibration_sample.py $DATA $M > $L/calibration_sample.log 2>&1
 $PY scripts/cross_year/tie_fit.py $DATA $M > $L/tie_fit.log 2>&1
 $PY scripts/cross_year/occult_fit.py $DATA $M $NEW/occult_fit.npz --product-seconds > $L/occult_fit.log 2>&1
+fi
 $PY scripts/cross_year/aperture_fit.py $DATA $DATA/wide_band.parquet $CRAB/predictions.parquet $CRAB/seconds.parquet $CRAB/wide_band.parquet $M > $L/aperture_fit.log 2>&1
 $PY scripts/cross_year/tie_fit.py $DATA $M --product-lightcurve > $L/tie_fit_product.log 2>&1
 # one set per era; the reference of the blind detector, the loss of exposure, the aperture monitor and the list stay common

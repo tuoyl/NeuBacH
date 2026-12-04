@@ -9,7 +9,7 @@ likelihood over the 39 bins, fitted per second on the GPU.
 | `cache.py` | The seconds of a table as arrays (inputs of the trees, counts, dose states); `--all` keeps every second, for `predict.py` |
 | `fit.py` | One fit before a cut; `--exclude` leaves a fold of the cross-predictions of the trees out; scores per observation |
 | `figure.py` | The forward profile of fits next to the trees (development figure) |
-| `predict.py` | Predictions in the layout of the pipeline: the `p_##` of a file of tree predictions replaced; `--edge` holds low elevations at the edge of the fitted range (0011) |
+| `predict.py` | Predictions in the layout of the pipeline: the `p_##` of a file of tree predictions replaced; `--edge` holds low elevations at the edge of the fitted range (0011); the mean over the seeds `<tag>_s*` (0024); `--state <cut>` multiplies observations after the cut by the residual state measured by earlier blank sky (`state_factors`, 0026) |
 | `emulate_trees_on_model.py` | Emulation before a card: trees with the rate of the structured model in the offset, scored forward per observation |
 | `hybrid.py`, `hybrid_all.sh` | Trees with the shape (0014) or only the narrow structure (0015, `--narrow 2 --where good`) of the structured model, as a model root with its calibrations |
 | `recalibrate.py` | The rolling correction by earlier blank sky (`neighbour_factors`) applied to predictions that exist already, e.g. the trees (comparison run of 0019) |

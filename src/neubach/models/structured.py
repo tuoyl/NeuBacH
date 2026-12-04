@@ -213,6 +213,100 @@ def neighbour_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, u
     return out
 
 
+STATE_STEP = (0.0, 2.5e-5, 1e-4, 4e-4)                          # variance of the step at the cut (0, 0.5%, 1%, 2%)
+STATE_Q = (1e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4)      # variance of the log ratio gained per day
+STATE_S = (1.0, 2.0, 4.0, 8.0)                                  # factor on the scatter per campaign of the training period
+
+
+def _campaigns(days: np.ndarray, z: np.ndarray, v: np.ndarray, apart: float):
+    """Observations less than ``apart`` days after the one before are one measurement: the mean weighted with 1 / v, at
+    the time of the last of them."""
+    k = np.concatenate([[0], np.cumsum(np.diff(days) > apart)])
+    n = int(k.max()) + 1
+    w = 1.0 / v
+    zc, wc, tc = np.zeros((n, z.shape[1])), np.zeros((n, z.shape[1])), np.zeros(n)
+    np.add.at(zc, k, z * w)
+    np.add.at(wc, k, w)
+    np.maximum.at(tc, k, days)
+    return tc, zc / wc, 1.0 / wc
+
+
+def state_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, cut: float, targets: np.ndarray, delay: float = 5.0,
+                  apart: float = 2.0, level: bool = True, clip: float = 3.0, least: int = 3, variance: bool = False):
+    """The residual of a fit as a slowly varying state, measured by the blank sky taken after the fit (experiment 0026).
+
+    ``start`` [observation, mission seconds], ``counts`` and ``pred`` [observation, bin]: the good time of blank-sky
+    observations summed, predicted by one fit that used the observations before ``cut`` and none after. ``targets``:
+    start times. Returns the factor [target, bin] on the prediction of every target; 1 for targets before ``cut``.
+
+    The state is the logarithm of observed / predicted: one component per bin for the distribution over the bins (every
+    observation at its own level) and one for the level. Inside the training period it is zero: the fit has absorbed
+    it, and a correction from neighbours only adds their noise there. At ``cut`` a bin may take a step (what the fit
+    does not carry over is there with the first campaign, about 1%, and does not grow from zero); after it the state is
+    a random walk with a variance per day. A measurement is a campaign (observations less than ``apart`` days apart,
+    whose residuals move together) with its counting variance plus a scatter per campaign: the one seen inside the
+    training period times a factor. Step, variance per day and factor are not chosen: every combination of STATE_STEP,
+    STATE_Q and STATE_S runs as its own filter, and the state is their mean weighted with the likelihood of their
+    one-step predictions of the campaigns so far, per component, from the first campaign on. Where the drift is small
+    against the scatter of a campaign the factor therefore stays near 1: the gain the rolling correction of 0019
+    lacked (0020).
+    The level takes no step and stays 0 until ``least`` campaigns are in (one campaign off in level is common, and
+    the level of the first weeks after a fit is right). ``clip``: a campaign further than this many sigma from its
+    prediction counts as one at that distance, so that an instrumental state of one campaign is not carried on.
+    A target uses the campaigns that ended at least ``delay`` days before it starts (the days until an observation is
+    reduced and at hand): the factor is what is known when the target is taken.
+    ``level`` False: the level component is not applied, and the factor leaves the predicted total unchanged (for the
+    mean predicted spectrum after the cut). ``variance``: also the variance [target, bin + 1] of the state (last
+    column: the level), from the spread of the filters and their own variances."""
+    start, counts, pred, targets = (np.asarray(a, float) for a in (start, counts, pred, targets))
+    n_bin = counts.shape[1]
+    order = np.argsort(start)
+    start, counts, pred = start[order], counts[order], pred[order]
+    out, var = np.ones((len(targets), n_bin)), np.zeros((len(targets), n_bin + 1))
+    inside = start < cut
+    if inside.sum() < 2 or (~inside).sum() < 1:
+        return (out, var) if variance else out
+    days = start / 86400.0
+    lev = counts.sum(1) / pred.sum(1)
+    z = np.concatenate([np.log(np.clip(counts, 1, None) / (pred * lev[:, None])), np.log(lev)[:, None]], 1)
+    v = np.concatenate([1.0 / np.clip(counts, 1, None), 1.0 / counts.sum(1, keepdims=True)], 1)
+    _, zi, vi = _campaigns(days[inside], z[inside], v[inside], apart)
+    s = np.clip((zi ** 2).mean(0) - vi.mean(0), 1e-7, None)                     # scatter per campaign beyond counting
+    t, zf, vf = _campaigns(days[~inside], z[~inside], v[~inside], apart)
+    share = pred[~inside].sum(0) / pred[~inside].sum()
+    grid = np.array([(a, b, c) for a in STATE_STEP for b in STATE_Q for c in STATE_S])
+    step, q, fs = grid[:, 0:1], grid[:, 1:2], grid[:, 2:3]
+    r = s[None, :] * fs
+    m, p, ll = np.zeros((len(grid), n_bin + 1)), np.repeat(step, n_bin + 1, 1), np.zeros((len(grid), n_bin + 1))
+    no_step = step == 0
+    start_level = no_step & (q == q.min()) & (fs == 1.0)                         # the level before ``least`` campaigns
+    after, last = [], cut / 86400.0
+    for k in range(len(t)):                                                     # all filters at once
+        p = p + q * (t[k] - last)
+        last = t[k]
+        f = p + vf[k] + r
+        e = zf[k] - m
+        if clip:
+            f = np.where(e * e > clip * clip * f, e * e / (clip * clip), f)
+        ll = ll - 0.5 * (np.log(f) + e * e / f)
+        gain = p / f
+        m, p = m + gain * e, (1 - gain) * p
+        after.append((m, p, ll))
+    for i, target in enumerate(targets / 86400.0):
+        k = int(np.searchsorted(t, target - delay, side="right")) if target >= cut / 86400.0 else 0
+        if k == 0:
+            continue
+        mk, pk, lk = after[k - 1]
+        w = np.exp(lk - lk.max(0))
+        w[:, n_bin:] = w[:, n_bin:] * no_step if k >= least else start_level
+        w = w / w.sum(0)
+        est = (w * mk).sum(0)
+        var[i] = (w * (pk + q * (target - t[k - 1]) + mk * mk)).sum(0) - est * est
+        fac = np.exp(est[:n_bin])
+        out[i] = fac / (share * fac).sum() * (np.exp(est[n_bin]) if level else 1.0)
+    return (out, var) if variance else out
+
+
 class Saved:
     """A fitted model with the scales of its inputs (``model.pt`` of scripts/m2/fit.py)."""
 

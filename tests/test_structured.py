@@ -179,3 +179,58 @@ def test_csi_scale_finds_a_common_loss_and_leaves_the_rest():
     z = M2.csi_scaled(y, names, s)
     assert np.allclose(z[obs == 7, names.index("csi_b0_s256")], x[obs == 7, names.index("csi_b0_s256")], rtol=0.02)
     assert np.array_equal(z[:, names.index("veto_s32")], y[:, names.index("veto_s32")])
+
+
+def _blank(n_in=60, n_out=30, offset=None, seed=0, level=0.0, one_off=None):
+    """Blank-sky sums: campaigns every 10 days, 200 before the cut at 0 and after it; the prediction is exact inside."""
+    rng = np.random.default_rng(seed)
+    start = np.concatenate([-10.0 * np.arange(n_in, 0, -1), 10.0 * np.arange(1, n_out + 1)]) * 86400.0
+    pred = np.tile(np.linspace(3e5, 1e5, 39), (len(start), 1))
+    truth = pred.copy()
+    out = start > 0
+    if offset is not None:
+        truth[out] = truth[out] * np.exp(offset)[None, :]
+    truth[out] *= np.exp(level)
+    if one_off is not None:
+        truth[np.flatnonzero(out)[one_off]] *= 1.3
+    return start, rng.poisson(truth).astype(float), pred
+
+
+def test_state_factors_is_one_inside_and_without_data():
+    start, counts, pred = _blank()
+    f = M2.state_factors(start, counts, pred, 0.0, start[:60])
+    assert np.all(f == 1.0)                                   # targets inside the training period
+    f = M2.state_factors(start[:60], counts[:60], pred[:60], 0.0, np.array([5.0, 50.0]) * 86400)
+    assert np.all(f == 1.0)                                   # no blank sky after the cut
+    f = M2.state_factors(start, counts, pred, 0.0, np.array([12.0]) * 86400)
+    assert np.all(f == 1.0)                                   # the only campaign so far is younger than the delay
+
+
+def test_state_factors_follows_a_step_and_stays_near_one_without():
+    off = np.zeros(39); off[13:16] = -0.03; off[3] = 0.02
+    start, counts, pred = _blank(offset=off)
+    f = M2.state_factors(start, counts, pred, 0.0, np.array([36.0, 250.0]) * 86400, level=False)
+    want = np.exp(off) / (np.exp(off) * pred[0] / pred[0].sum()).sum()
+    assert abs(f[1] / want - 1).max() < 0.004                 # after 24 campaigns
+    assert abs(np.log(f[0, 13:16]).mean() / np.log(want[13:16]).mean() - 1) < 0.5       # three campaigns: more than half of it
+    start, counts, pred = _blank(seed=1)
+    f = M2.state_factors(start, counts, pred, 0.0, np.array([36.0, 250.0]) * 86400)
+    assert abs(f - 1).max() < 0.004                           # nothing to follow: counting noise only is not followed
+
+
+def test_state_factors_is_causal_and_clips_one_campaign():
+    off = np.zeros(39); off[13:16] = -0.03
+    start, counts, pred = _blank(offset=off, level=-0.02)
+    target = np.array([155.0]) * 86400
+    f = M2.state_factors(start, counts, pred, 0.0, target)
+    late = start > 151 * 86400                                # younger than the delay of 5 days, or after the target
+    changed = counts.copy(); changed[late] *= 2
+    assert np.array_equal(f, M2.state_factors(start, changed, pred, 0.0, target))
+    assert abs(f[0].mean() / np.exp(-0.02) - 1) < 0.006       # the level is followed after three campaigns
+    f0, v0 = M2.state_factors(start, counts, pred, 0.0, target, variance=True)
+    assert v0.shape == (1, 40) and np.all(v0 > 0) and np.sqrt(v0[0, :39]).max() < 0.01
+    start, counts, pred = _blank(seed=2, one_off=9)           # the campaign at day 100 is 30% high in every bin
+    f = M2.state_factors(start, counts, pred, 0.0, np.array([106.0]) * 86400)
+    assert abs(f.mean() - 1) < 0.03                           # carried on with a tenth of it at most
+    g = M2.state_factors(start, counts, pred, 0.0, np.array([106.0]) * 86400, clip=0.0)
+    assert abs(g.mean() - 1) > abs(f.mean() - 1)

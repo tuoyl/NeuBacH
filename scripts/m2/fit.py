@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--lr-linear", type=float, default=3e-2, help="step of the weights of the states, the constants and the exponents of the monitors")
     ap.add_argument("--csi-scale", action="store_true", help="CsI rates divided, per observation, by the median of CsI / shield relative to the training (0022)")
     ap.add_argument("--csi-threshold", type=float, default=0.0, help="with --csi-scale: scales within exp(+-this) are left alone (0023)")
+    ap.add_argument("--last", action="store_true", help="keep the state of the last epoch instead of the one with the best validation (0024: the best epoch is set by noise)")
     ap.add_argument("--width", type=int, default=128, help="width of the three layers of the prompt network")
     ap.add_argument("--exclude", nargs=2, metavar=("PREDICTIONS", "FOLD"), help="leave out the observations of this fold of a file of cross-predictions")
     ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
@@ -163,6 +164,8 @@ def main():
             best = (v, {k: t.detach().clone() for k, t in model.state_dict().items()}, epoch)
         if epoch % max(1, a.epochs // 8) == 0 or epoch == a.epochs - 1:
             print(f"   epoch {epoch:3d}: validation {v:.5f} (best {best[0]:.5f} at {best[2]}), {clock.time() - t0:.0f} s", flush=True)
+    if a.last:
+        best = (history[-1], {k: t.detach().clone() for k, t in model.state_dict().items()}, a.epochs - 1)
     model.load_state_dict(best[1])
     model.eval()
     pred = np.zeros((len(meta), N), np.float32)

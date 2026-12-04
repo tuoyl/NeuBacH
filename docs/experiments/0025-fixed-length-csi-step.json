@@ -1,0 +1,37 @@
+{
+ "id": "0025",
+ "title": "Structured model with fits of fixed length (120 epochs, last state, no early stopping), four seeds: with and without the CsI step detector, judged on metrics that do not pass through the error model",
+ "hypothesis": "0024 showed two things that spoil every comparison between structured-model roots: the validation curve of a fold fit is flat, so the epoch with the best validation is set by noise (fold 1: epoch 23-25 for three seeds, 97 for the fourth), the cross-predictions and with them the calibrations differ from root to root, and chi2/dof, which divides by a root's own error model, moves by 5-7% for that reason alone. With fits of fixed length and metrics that use no error model, the CsI step detector should show what 0023 and 0024 showed where it acts (the level on the far quarters) and nothing elsewhere.",
+ "mechanism": "fit.py --last keeps the state of the last of 120 epochs (the learning rate of the one-cycle schedule ends near zero). Check before this card, fold 1 left out, four seeds (D:/NeuBacH/m2_forward/fits4): level of the left-out observations -0.69 to -0.73% (best-epoch fits: -0.17 to -0.65%), median chi2 155-185 (179-253), with the level free 88-92; near quarters 295-315, far 701-750. With 60 epochs the fits are as tight and worse after the cut (near 377-435), so 120. Reference: the setting of 0012, four seeds, --last, root E:/NeuBacH/m2_f22w4L. Candidate: the same with --csi-scale --csi-threshold 0.1, root E:/NeuBacH/m2_f22t4L. Both through forward_all.sh with --edge and no rolling correction; new roots keep only the table columns the calibrations read (root.py) and live on E: (the user's decision of 2026-12-04). Expected, from 0023 and 0024: blank_far.trees.sigma_26-100 lower by at least 1.2 (3.31% -> 1.34% there). Controls are quantities the step detector should not touch and that use no error model: the level and the light curve inside observations on the near quarters at the raw stage, the pair chi2 of the new Crab at the raw stage (117.5 against 117.7 in 0024), the tilt of the far product, the usable time. chi2/dof is reported and not judged. The reference run also shows what fixed-length fits do against 0024's reference (best-epoch fits); that comparison is reported.",
+ "change": "scripts/m2/fit.py (--last), scripts/m2/root.py (only the columns the calibrations read; --table-only), scripts/m2/hybrid_all.sh, docs/harness.md (which metrics compare two models), scripts/m2/README.md. New data on E: E:/NeuBacH/m2_f22w4L, crab_m2f22w4L, crab_new_m2f22w4L (reference; run D:/NeuBacH/runs/0025-fixed-length-reference, config docs/experiments/0025-fixed-length-reference.config.json); E:/NeuBacH/m2_f22t4L, crab_m2f22t4L, crab_new_m2f22t4L (candidate; config docs/experiments/0025-fixed-length-csi-step.config.json, run D:/NeuBacH/runs/0025-fixed-length-csi-step). Documentation: docs/experiments/0025-fixed-length-csi-step.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.2
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.06
+  },
+  {
+   "metric": "blank_near.trees.lc_sigma_good",
+   "within": 0.06
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 12.0
+  },
+  {
+   "metric": "blank_far.product.shape_tilt",
+   "within": 0.12
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "32 fits on the GPU (about 30 minutes), two rounds of predictions and calibrations (about 30 minutes each), two scorecards (about 13 minutes each)"
+}
