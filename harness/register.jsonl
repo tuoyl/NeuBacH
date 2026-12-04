@@ -30,3 +30,4 @@
 {"id": "0031", "sha256": "56f0b4243abf9155075698df", "when": "2026-12-04T11:39:21", "file": "docs\\experiments\\0031-input-table.json", "code": "6ae27f02b0ad97ac6c8b957f"}
 {"id": "0032", "sha256": "52a8a6fb61778fbecf619cfb", "when": "2026-12-04T13:45:06", "file": "docs\\experiments\\0032-source-blind-monitors.json", "code": "382f33b8fd4cc4f1062c699e"}
 {"id": "0033", "sha256": "c2ed8402acff1ddaecdc6c4a", "when": "2026-12-04T14:58:55", "file": "docs\\experiments\\0033-constant-follows-dose.json", "code": "9c564540d9fa3dfaaa0456eb"}
+{"id": "0034", "sha256": "5a3c5c94360ddb85f6a20e6f", "when": "2026-12-04T16:15:17", "file": "docs\\experiments\\0034-cut2023-follow.json", "code": "9c564540d9fa3dfaaa0456eb"}

@@ -1,0 +1,63 @@
+{
+ "id": "0034",
+ "title": "Replication of 0033 at another cut: the structured model on the input table with 27 monitors fitted to the end of 2023, with and without the share 0.11 of the constant following the one-year dose state, judged on 2024-01 to 2025-02",
+ "hypothesis": "0033 (phi = 0.11, set on the two quarters after the cut of 2022) halved the drift of the level there, but the skeptic showed that after that cut the one-year dose state is collinear with time (0.997) and that one phi does not fit the bands. If the constant term really holds activation that follows the one-year dose, the same fixed phi must help at a cut where nothing was set: fits to the end of 2023 (one-year state 0.87 of its mean in 2023, inside the training), judged on the 99 blank-sky observations from 2024-01 on. If the gain of 0033 was a trend correction tuned to one cut, it does not transfer in sign and size, or it moves the level without improving the bands.",
+ "mechanism": "As 0033: constant_i * [(1 - phi) + phi * a_1y / mean a_1y], phi = 0.11 carried over unchanged (nothing is tuned at this cut). The model already has a free non-negative constant and a free non-negative loading of the one-year state per bin, so 'a share fitted per bin' is the phi = 0 fit itself: the card compares two candidates, not three. Seen before registration (all of it): (1) two single fits of seed 0 at this cut with the 27 monitors (scratch e35/), scores printed by fit.py for the level below 100 keV after the cut: phi 0: next two quarters -0.36, near (55 observations) -0.38, far (37) -0.79 %, profile rms 0.58 / 0.92 %; phi 0.11: -0.19, -0.16, -0.40 %, profile 0.61 / 0.94 %. (2) Inside the training only (e35/intrain.py): the residual of 2023 is +0.09 % (phi 0) and +0.10 % (phi 0.11), slope against a_1y -1.2 and -1.3 % per unit, validation likelihood -989.28967 and -989.29034 per second: the training does not tell the two apart. (3) The earlier reference at this cut (run 0020-cut2024-reference: 29 monitors, older inputs, dose states from the launch, best-validation epoch, one seed) has the OPPOSITE sign of the level at the trees stage: blank_forward +0.97, far +1.70 %. So the sign of the drift at this cut depends on the setting, and I do not know what the four-seed chain will give; the target is not a prediction of a chain run. Tolerances are about twice the noise between refits (0031) and those the skeptic of 0033 asked for.",
+ "change": "No code. Two new roots by forward_all.sh with the template root D:/NeuBacH/t24 (cut 378691200), CACHE_BLANK=E:/NeuBacH/inputs_v1/cache_all, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows E:/NeuBacH/inputs_v1/rows.parquet', Crab templates D:/NeuBacH/crab_r5 and D:/NeuBacH/crab_new5, --epochs 120 --last, the 27 monitors of E:/NeuBacH/m2_f22in2/fits/all/log.json (user's decision of 2026-12-04: without self_acd_s32 and self_short_s256): the baseline E:/NeuBacH/m2_f23in2 (phi 0; Crab crab_m2f23in2, crab_new_m2f23in2) and the candidate E:/NeuBacH/m2_f23in4 (--const-follow 0.11; crab_m2f23in4, crab_new_m2f23in4). Configs docs/experiments/0034-cut2023-follow.baseline.config.json and .config.json (suites as 0020: blank_forward, blank_near to 2024-07, blank_far after, crab_new_forward with 7 observations; the three older Crab observations after the cut are too few for a suite here: 2). Both are built and scored after registration; run directories D:/NeuBacH/runs/0034-cut2023-reference and D:/NeuBacH/runs/0034-cut2023-follow; the gate judges the second against the first.",
+ "targets": [
+  {
+   "metric": "blank_forward.trees.bias_26-100",
+   "by": 0.15,
+   "note": "all 99 observations after the cut are a test here: phi was set elsewhere"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_forward.trees.sigma_26-100",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_forward.trees.shape_line",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_forward.product.shape_line",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_forward.product_level.sigma_27-35",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_forward.product_level.sigma_102-154",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_forward.product.sigma_26-100",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.01
+  },
+  {
+   "metric": "blank_forward.raw.earth_step_pred",
+   "within": 0.3
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 5.0
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 5.0
+  },
+  {
+   "metric": "crab_new_forward.product.index_scatter",
+   "within": 0.0004
+  }
+ ],
+ "controls_note": "A control is the absolute movement of the metric. The biases per band cannot be controls of that kind (a band that is off should move), so their reading is fixed here, before the run, and reported whatever the gate says: over the seven bands 27-35 ... 154-258 keV of blank_forward, (a) the mean |bias| at the trees stage and at the product stage must fall by at least 0.10; (b) no band whose |bias| in the baseline is below 0.5 may end more than 0.3 further from zero. If the gate accepts but (a) or (b) fails, the result is booked as 'level only: phi is a trend correction' and phi does not enter the unified model. If the gate rejects, phi is dropped from the unified model.",
+ "observations_change": false,
+ "cost": "2 x (16 fits about 20 min, predictions and calibrations about 25 min), 2 scorecards about 15 min each"
+}
