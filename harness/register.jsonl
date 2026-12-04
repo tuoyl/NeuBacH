@@ -23,3 +23,5 @@
 {"id": "0024", "sha256": "d679476f69a8d789ba35031c", "when": "2026-12-03T23:26:31", "file": "docs\\experiments\\0024-ensemble-csi-step.json", "code": "a65f31d662d837d81da4fc11"}
 {"id": "0025", "sha256": "23747dfb98b7547ff69541a9", "when": "2026-12-04T01:21:39", "file": "docs\\experiments\\0025-fixed-length-csi-step.json", "code": "a65f31d662d837d81da4fc11"}
 {"id": "0026", "sha256": "1dad1f53848a0bb56813e3ed", "when": "2026-12-04T03:22:35", "file": "docs\\experiments\\0026-residual-state.json", "code": "6e46703685a834b36d29e714"}
+{"id": "0027", "sha256": "47f795965a2252283d8dccbe", "when": "2026-12-04T04:23:02", "file": "docs\\experiments\\0027-csi-step-coherent.json", "code": "cc39fb252737962bf262647d"}
+{"id": "0028", "sha256": "6d70d2aba8bed59af3a3eb1e", "when": "2026-12-04T05:09:14", "file": "docs\\experiments\\0028-state-per-time-set.json", "code": "cc39fb252737962bf262647d"}

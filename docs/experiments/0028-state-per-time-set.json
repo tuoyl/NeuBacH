@@ -1,0 +1,61 @@
+{
+ "id": "0028",
+ "title": "Unified model, step 2 again: the residual state measured and applied separately in the good time and in the time the default product adds, on the candidate of 0027",
+ "hypothesis": "What the structured model gets wrong after its training is slow and can be measured by earlier blank sky (0026), but it is not the same in every kind of second: on the far quarters the raw prediction is 0.96% high in the official good time and 0.21% high in the time the default product adds to it (orbits through the SAA, low rigidity), and the distribution over the bins differs (relative to the level, the added time is 0.8 higher at 35-50 and 73-102 keV, 1.05 higher at 102-154 keV, 0.3 lower at 50-64 keV). 0026 measured the state in the good time and applied it to every second, and the default product came out over-corrected (skeptic of 0026: 50-64 keV relative to the level +0.59 -> -0.42%, 35-50 keV -0.78 -> +0.43%). One state per kind of second removes the over-correction and leaves the good time exactly as 0026 had it.",
+ "mechanism": "Diagnosis before this card (scratch scripts on the reference fits E:/NeuBacH/m2_f22w4L, read-only, the five observations of 2024-08-29 left out; sums per second, not the scorecard; docs/backlog.md item 6): the difference between good and added time is absent on the near quarters and grows (0.55% in 2023, 0.73% in 2024, 1.71% in 2025); it is not rigidity, elevation or shield rate (at the same rigidity and elevation the added seconds are those of orbits through the SAA, 1000-4400 s after it, and are 0.4% off in 2025 against 1.9% in the good time); it is described by the two parts of the model drifting in opposite directions, the prompt part needing +1% (near quarters) to +14% (2025) and the delayed part (dose states and constant) -1% to -20%: two coefficients per bin fitted on the good time of 2024 H2 to 2025 predict its added time to +0.13% in level (a factor on the total: +1.19%; chi2 over the cells 14277 against 25221). Three forms of the state were emulated causally (campaigns that ended 5 days before the target; per-observation sums over the usable time, which covers what the product uses but not the product's own monitors): (a) the form of 0026; (b) one state per kind of second, each the state_factors of 0026 on the sums of its own seconds; (c) a Kalman filter on the two parts. Far quarters, added time: level +0.32% / -0.18% / -0.18%, 102-154 keV relative to the level +1.05 / +0.16 / +0.26, median chi2 of 39 bins with the level free 132 / 102 / 106 (no state: 523); far, good time: (b) is (a) (chi2 82; no state 425), (c) 89; far, usable time as a whole: bands in absolute terms (a) 35-50 +0.28, 73-102 +0.44, 102-154 +0.65, (b) every band between -0.08 and -0.37 (level -0.19), chi2 148 / 134; scatter between campaign means (successive differences / sqrt 2) 0.62 without a state, 0.69 (a), 0.68 (b), 0.78 to 0.86 (c); near quarters, usable time: level sd 0.85 without a state, 0.83 (a), 0.85 (b), 0.95 (c), tilt sd 0.57 without, 0.63 (a), 0.68 (b). Form (b) is taken: it adds no noise in the good time and (c) costs 15 to 25% in campaign-to-campaign level scatter; what (c) says about the model (the constant part holds long-lived activation that fell with the orbit) is for the structure of the unified model. Implementation: scripts/m2/state_sums.py sums counts and predictions per blank-sky observation over the good time of the fit and over the seconds exposure.usable adds, with the predictions predict.py makes (mean of four seeds, --edge, --csi-step, so the five observations of 2024-08-29 enter the state as they are predicted in 0027); predict.py --state <cut> --state-sums measures state_factors (unchanged since 0026: no change of src/) in each set and multiplies a second by the factor of its kind (mask_good of the template). Trial of the script before the card: its good-time sums equal the per_observation.parquet of the fits for 504 of 509 observations (predictions to 1e-4, counts and live time exactly) and differ for the five that the CsI step corrects (by 1.16 to 1.20). Nothing is refitted; inside the training period nothing changes, so the calibrations and the error model are those of 0027. Expected movements against 0027 (the same fits without a state): targets, the raw far biases as in 0026 on a clean base (skeptic of 0026 on these fits: 26-100 keV -1.18 -> -0.34, 64-73 keV -3.96 -> -0.44) and the far product at 64-73 keV (reference of 0025: -2.67%); controls with outcomes the emulation does not give because the product's monitors come after the state: blank_far.product.bias_50-64 (reference +0.20%; the form of 0026 moved it by -0.40; allowed 0.35), the scatter of the far product, the Crab at the product stage (crab_new_forward.product.pair_chi2; in 0026 the raw stage improved by 15 and the product did not move; the Crab seconds outside the good time now take the state of the added time, which no emulation covered); controls with emulated outcomes, named because docs/harness.md asks for them: blank_near.trees.bias_26-100 (emulated -0.19 -> 0.00), blank_near.trees.sigma_26-100 (0.88 -> 0.86), blank_far.trees.sigma_26-100, blank_far.trees.shape_line; a cost stated in advance: blank_near.trees.shape_tilt is expected to rise by about 0.07 (0026: 0.522 -> 0.596; on the near quarters the drift is small and the state adds its campaign noise), allowed 0.1. Not a control because it is expected to improve by more than any allowance: crab_new_forward.trees.pair_chi2 (0026: 117.9 -> 102.5). To be reported from the per-observation records, as the scorecard has no such metric yet: the scatter between campaign means of the far level, raw and product, against 0027 and against 0026; blank_far.product.bias_35-50 (reference -1.31%; an improvement is expected, an over-shoot beyond +0.3 would be the fault of 0026 again); the observations whose outside-training weight changes (P0701293036 in 0026). The form of state_factors (three campaigns before the level starts, the 3 sigma clip) is that of 0026 and was drawn from these observations: its test is the replication at the cut of 2024 (0029), not this card.",
+ "change": "scripts/m2/state_sums.py (new), scripts/m2/predict.py (--state-sums), scripts/m2/README.md. No change of src/. New data: E:/NeuBacH/m2_f22x4L (fits copied from m2_f22w4L, csi_step.npz copied from m2_f22v4L, state_sums.parquet), E:/NeuBacH/crab_m2f22x4L, E:/NeuBacH/crab_new_m2f22x4L, through forward_all.sh with PREDICT_OPTS=\"--edge --csi-step E:/NeuBacH/m2_f22x4L/csi_step.npz --state 347155200 --state-sums E:/NeuBacH/m2_f22x4L/state_sums.parquet\"; run D:/NeuBacH/runs/0028-state-per-time-set, config docs/experiments/0028-state-per-time-set.config.json; baseline of the gate: D:/NeuBacH/runs/0027-csi-step-coherent. Documentation: docs/experiments/0028-state-per-time-set.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.bias_64-73",
+   "by": 2.0
+  },
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "by": 0.5
+  },
+  {
+   "metric": "blank_far.product.bias_64-73",
+   "by": 1.5
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.product.bias_50-64",
+   "within": 0.35
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "within": 0.15
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 15
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.3
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.06
+  },
+  {
+   "metric": "blank_near.trees.shape_tilt",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "within": 0.2
+  },
+  {
+   "metric": "blank_far.trees.shape_line",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.01
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fits; the sums (2 minutes), predictions and calibrations of one root (about 25 minutes), one scorecard (about 13 minutes)"
+}

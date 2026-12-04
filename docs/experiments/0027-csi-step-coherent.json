@@ -1,0 +1,49 @@
+{
+ "id": "0027",
+ "title": "Unified model, step 1 again: the CsI in another instrumental state recognised by its nine bands together and corrected at prediction only, on the reference fits of 0025",
+ "hypothesis": "The one failure of the structured model that is not slow is the campaign of 2024-08-29/30 (P0601293118 to P0601293122): the CsI rates, which the model reads as monitors, are about 31% low for an instrumental reason and the background is predicted 14 to 16% low (reference of 0025: raw residuals at 26-100 keV +14.35 to +15.63%; blank_far.trees.sigma_26-100 3.31%). The detector of 0022-0025 (total CsI rate off its expectation by more than 10%) repaired it but also acted on the training observation P0202041079, which is another state (short events 17 times the usual rate; only the total CsI rate is high, the bands are normal); applied in the fits, that shifted every later observation by -0.4% (skeptic of 0025). A detector that asks for all nine bands and never touches a fit repairs the campaign and changes nothing else at all.",
+ "mechanism": "neubach.models.structured.csi_step_fit / csi_step_scale: the expected logarithm of the total CsI rate and of each of its nine bands from position, pointing and the rates of other hardware (the regressors of 0022), fitted on every 7th usable second before the cut (scripts/m2/csi_step.py, file E:/NeuBacH/m2_f22v4L/csi_step.npz); an observation is in the other state when the median of observed minus expected has the same sign in all nine bands and is beyond 0.1 in all nine; then every CsI column of its seconds is divided by one scale, the median of the total rate (one common factor keeps the ratios between the bands, which carry the background of the observation; a factor per band over-corrects to -5 to -6%). predict.py --csi-step applies it to fits made without --csi-scale: the 16 fits of E:/NeuBacH/m2_f22w4L are copied and nothing is refitted. Seconds of observations it does not act on go through the same arithmetic as before (Saved.rate scales only the rows with a scale), so their predictions are identical bit by bit, and with them the cross-predictions, every calibration and the error model. Check before the card, with the final code text in a scratch copy (csi_step_try.py; expectation fitted on D:/NeuBacH/m2_forward/cache_all before the cut): in the blank sky from the launch on (cache_all_l, 700 observations, 2017-11 to 2025-02) and in the two Crab sets (24 and 10 observations) the detector acts on exactly five observations, the campaign: P0601293118 scale 0.707, P0601293119 0.693, P0601293120 0.716, P0601293121 0.718, P0601293122 0.688; all five are the same phenomenon (taken within 19 hours; every band low, shield, particle monitor and blind detector in range: skeptic of 0025). No observation before the cut, none of 2017-2019 (data the detector was not built on) and no Crab observation. The largest deviation with all nine bands on one side among the others is 0.066 (P0202041100, inside the training), so any threshold from 0.07 to about 0.2 gives the same list; 0.1 is kept from 0023. Emulated on the reference fits (scratch, per-observation sums over the good time): the five from +14.4...+15.6% to -1.9...+0.3% at 26-100 keV. Expected movements, named as docs/harness.md asks for forward cards: blank_far.trees.sigma_26-100 3.31 -> about 1.35 (the plain scatter of the 133 others is 1.34); blank_far.trees.bias_26-100 -0.55 -> about -1.1 (five of 138 observations move by about -16 points: -0.58; this is not a worse model, the +15% of the campaign hid that the far quarters are 1.1% over-predicted, which is the business of the residual state, 0028) - a control with an allowance of 0.72, which the side effect of 0025 (movement 0.89) fails; blank_far.product.sigma_26-100 1.74 -> about 1.1 (the occultation monitor had rescued four of the five; P0601293122 stands at +15.19% in the reference) - a target; everything on the near quarters and on the Crab unchanged to the last digit - controls with allowances that only rounding passes. To be checked by the evaluator on the per-observation records: the residuals of the 133 far observations outside the campaign, of every near observation and of every Crab observation are equal in both scorecards, at the raw stage and in the product.",
+ "change": "src/neubach/models/structured.py (CSI_BANDS, _csi_step_residual, csi_step_fit, csi_step_scale; Saved.rate takes a scale for fits without csi_coef and scales only the rows that have one), tests/test_structured.py (two tests), scripts/m2/csi_step.py (new), scripts/m2/predict.py (--csi-step), scripts/m2/README.md. New data: E:/NeuBacH/m2_f22v4L (fits copied from m2_f22w4L; csi_step.npz), E:/NeuBacH/crab_m2f22v4L, E:/NeuBacH/crab_new_m2f22v4L, through forward_all.sh with PREDICT_OPTS=\"--edge --csi-step E:/NeuBacH/m2_f22v4L/csi_step.npz\"; run D:/NeuBacH/runs/0027-csi-step-coherent, config docs/experiments/0027-csi-step-coherent.config.json; baseline of the gate: D:/NeuBacH/runs/0025-fixed-length-reference. Documentation: docs/experiments/0027-csi-step-coherent.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.7
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "by": 0.4
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "within": 0.72
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.002
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.002
+  },
+  {
+   "metric": "blank_near.trees.lc_sigma_good",
+   "within": 0.002
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 0.2
+  },
+  {
+   "metric": "crab_forward.product.pair_chi2",
+   "within": 0.2
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.01
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fits; predictions and calibrations of one root (about 35 minutes), one scorecard (about 13 minutes)"
+}

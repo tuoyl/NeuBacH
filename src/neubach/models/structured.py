@@ -96,6 +96,65 @@ def csi_scaled(x: np.ndarray, names: list[str], log_scale: np.ndarray) -> np.nda
     return out
 
 
+CSI_BANDS = tuple(f"csi_b{i}_s256" for i in range(9))
+
+
+def _csi_step_residual(x: np.ndarray, names: list[str], coef: np.ndarray | None, rows: np.ndarray, step: int = 1 << 20):
+    """Design matrix and log rates (total, nine bands) of the seconds ``rows`` that have every input, read in pieces
+    (the cache is a memory map), and the positions of those seconds."""
+    A, Y, at = [], [], []
+    rows = np.asarray(rows, bool)
+    for a in range(0, len(x), step):
+        part = np.asarray(x[a:a + step])
+        d = csi_design(part, names)
+        y = np.log(np.clip(np.column_stack([np.asarray(part[:, names.index(n)], dtype=np.float64) for n in (CSI_TOTAL, *CSI_BANDS)]), 1e-3, None))
+        ok = rows[a:a + step] & np.isfinite(d).all(1) & np.isfinite(y).all(1)
+        at.append(a + np.flatnonzero(ok))
+        if coef is None:
+            A.append(d[ok])
+            Y.append(y[ok])
+        else:
+            Y.append((y[ok] - d[ok] @ np.asarray(coef, float)).astype(np.float32))
+    return (np.concatenate(A) if coef is None else None), np.concatenate(Y), np.concatenate(at)
+
+
+def csi_step_fit(x: np.ndarray, names: list[str], rows: np.ndarray) -> np.ndarray:
+    """Coefficients [regressor, 10] of ``csi_design`` for the logarithm of the total CsI rate (column 0) and of its nine
+    bands ``CSI_BANDS``, by least squares on the seconds ``rows`` (usable time of the training)."""
+    A, Y, _ = _csi_step_residual(x, names, None, rows)
+    return np.linalg.lstsq(A, Y, rcond=None)[0]
+
+
+def csi_step_scale(x: np.ndarray, names: list[str], obsid: np.ndarray, coef: np.ndarray, rows: np.ndarray, threshold: float = 0.1,
+                   table: bool = False):
+    """Logarithm of the CsI scale of the observation every second belongs to, zero unless the CsI is in another
+    instrumental state, and the observations it is not zero for {observation: log scale} (experiment 0027).
+
+    The CsI rates can change for an instrumental reason for a whole campaign (2024-08-29/30: every band 21 to 41% low,
+    with shield, particle monitor and blind detector unchanged), and a model that reads them as a monitor is then off
+    by 15%. The state is recognised by the nine bands together: the median, over the seconds ``rows`` of an
+    observation, of observed minus expected logarithm (``csi_step_fit``) has the same sign in all nine bands and is
+    beyond ``threshold`` in all nine. The scale is then that median of the total rate, one factor for every CsI column
+    (``csi_scaled``): the ratios between the bands carry what this observation's background is and are kept (scaling
+    every band to its own expectation over-corrects: the level 6% low instead of 1%).
+    Asking for all nine bands keeps out what the total alone let in (0025): the state with 17 times the usual rate of
+    short events (2018-03, 2019-12), where only the total CsI rate is high and the background itself is different, and
+    the slow drift of the expectation after the training, which moves the bands by different amounts.
+    It is applied at prediction only, to fits that saw the rates as they are: no observation of the training is in
+    that state, and a fit that sees scaled inputs for one that is not (P0202041079 in 0025) changes everywhere.
+    ``table``: also the medians per observation (columns total and ``CSI_BANDS``) as a third result."""
+    import pandas as pd
+
+    key = pd.Series(np.asarray(obsid)).astype(str).to_numpy()
+    _, res, at = _csi_step_residual(x, names, coef, rows)
+    per = pd.DataFrame(res, columns=["total", *CSI_BANDS]).groupby(key[at]).median().astype(np.float64)
+    b = per[list(CSI_BANDS)]
+    fired = (b > threshold).all(axis=1) | (b < -threshold).all(axis=1)
+    scale = per.total.where(fired, 0.0)
+    out = scale.reindex(key).fillna(0.0).to_numpy(), {o: float(scale[o]) for o in per.index[fired]}
+    return (*out, per) if table else out
+
+
 class Model(torch.nn.Module):
     def __init__(self, n_geo: int, n_mon: int, n_state: int, mean_rate: torch.Tensor, width: int = 128):
         super().__init__()
@@ -327,7 +386,8 @@ class Saved:
         ``edge``: seconds below the elevations of the fit (the Earth in or near the field: ``ELV_EDGE``) are predicted
         with the two elevations at that edge, as trees do outside their range, instead of letting the network
         extrapolate; the occultation monitor then calibrates what the Earth in the field changes (experiment 0011).
-        ``log_scale``: the CsI scale of every second (``csi_log_scale``), needed when the fit used it."""
+        ``log_scale``: the CsI scale of every second: that of ``csi_log_scale``, needed when the fit used it, or that of
+        ``csi_step_scale`` for a fit that did not (seconds with scale 0 are then predicted exactly as without it)."""
         if self.csi_coef is not None and log_scale is None:
             raise ValueError("this fit divides the CsI rates by the scale of the observation: give log_scale")
         out = np.empty((len(x), N), np.float32)
@@ -343,6 +403,11 @@ class Saved:
                 g = (geometry(part[:, [names.index(n) for n in GEO]], GEO) - self.geo_mu) / self.geo_sd
                 if self.csi_coef is not None:
                     part = csi_scaled(part, names, np.asarray(log_scale[a:a + step], float))
+                elif log_scale is not None:                       # a step found at prediction (csi_step_scale): only its rows change
+                    ls = np.asarray(log_scale[a:a + step], float)
+                    if (ls != 0).any():
+                        part = part.copy()
+                        part[ls != 0] = csi_scaled(part[ls != 0], names, ls[ls != 0])
                 m = monitors(part, names, self.monitors) - self.mon_mu
                 st = np.asarray(states[a:a + step], np.float32) / self.state_mu if self.use_states else np.zeros((len(part), 0), np.float32)
                 out[a:a + step] = self.model(T(g), T(m), T(st)).cpu().numpy()

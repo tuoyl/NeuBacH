@@ -12,6 +12,15 @@
          bin by bin by the residual state (state_factors of neubach.models.structured, experiment 0026): what the blank
          sky taken after the cut and at least 5 days before the observation says the fit gets wrong. Observations before
          the cut are left as they are. --state-shape: the level component is not applied; --state-delay <days>.
+         --state-sums <parquet of state_sums.py>: one state for the good time and one for the seconds the default
+         product adds to it, each measured on the sums of its own seconds and applied to the seconds of its kind (a
+         row of the template with mask_good takes the first); without it the sums are the per_observation.parquet
+         of the fit (good time only) and one state is applied to every second (experiment 0026).
+  option --csi-step <npz of csi_step.py>: an observation whose nine CsI bands are all off their expectation in the same
+         direction by more than the threshold (the CsI in another instrumental state: the campaign of 2024-08-29) is
+         predicted with every CsI rate divided by one scale, that of the total rate (csi_step_scale of
+         neubach.models.structured, experiment 0027). For fits made without --csi-scale; the observations it acts on
+         are printed.
   option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
@@ -78,6 +87,14 @@ def main():
         obs_fold = info.groupby("obsid").fold.first()
         obs_code, obs_names = pd.factorize(info.obsid)
         obs_start = info.groupby("obsid").time.min().reindex(obs_names).to_numpy(float)
+    step = None
+    if "--csi-step" in sys.argv:
+        z = np.load(sys.argv[sys.argv.index("--csi-step") + 1])
+        step, fired = M2.csi_step_scale(x, feats, meta.obsid.to_numpy(), z["coef"], meta.mask_wide.to_numpy(bool), float(z["threshold"]))
+        here = set(meta.obsid.astype(str).to_numpy()[np.unique(row[found])])
+        acts = {o: s for o, s in fired.items() if o in here}
+        print(f"   CsI step (threshold {float(z['threshold'])}): acts on {len(acts)} of {len(here)} observations"
+              + "".join(f"; {o} scale {np.exp(s):.3f}" for o, s in acts.items()), flush=True)
     for k, path in models.items():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
@@ -86,7 +103,9 @@ def main():
         rate = 0.0
         for one in paths:
             saved = M2.Saved(one)
-            log_s = None
+            log_s = None if step is None else step[r[order]]
+            if saved.csi_coef is not None and step is not None:
+                raise SystemExit(f"{one} was fitted with --csi-scale: --csi-step is for fits that saw the CsI rates as they are")
             if saved.csi_coef is not None:           # the CsI scale of every observation, from its own usable seconds (0022)
                 log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool), saved.csi_threshold)[r[order]]
             rate = rate + saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s) / len(paths)
@@ -100,14 +119,25 @@ def main():
             per = per[per.live > 1000]
         if state_cut:
             mine = np.unique(obs_code[t])
-            fac = np.ones((len(obs_names), D.N_SPEC))
-            fac[mine] = M2.state_factors(per.start.to_numpy(float), per[S_].to_numpy(float), per[P].to_numpy(float), state_cut, obs_start[mine],
-                                         delay=float(sys.argv[sys.argv.index("--state-delay") + 1]) if "--state-delay" in sys.argv else 5.0,
-                                         level="--state-shape" not in sys.argv)
-            pred[place[t]] *= fac[obs_code[t]].astype(np.float32)
             after = obs_start[mine] >= state_cut
-            print(f"   residual state from {state_cut:.0f}: {int((fac[mine] != 1).any(1).sum())} of {int(after.sum())} observations after the cut corrected; factor at 26-100 keV "
-                  f"{fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
+            kw = dict(delay=float(sys.argv[sys.argv.index("--state-delay") + 1]) if "--state-delay" in sys.argv else 5.0, level="--state-shape" not in sys.argv)
+            if "--state-sums" in sys.argv:                 # one state per kind of second
+                sums = pd.read_parquet(sys.argv[sys.argv.index("--state-sums") + 1])
+                sums = sums[sums.live > 1000]
+                good_row = file.read(columns=["mask_good"]).column(0).to_numpy(zero_copy_only=False).astype(bool)[t]
+                for name, m in (("good", good_row), ("added", ~good_row)):
+                    e = sums[sums.set == name]
+                    fac = np.ones((len(obs_names), D.N_SPEC))
+                    fac[mine] = M2.state_factors(e.start.to_numpy(float), e[S_].to_numpy(float), e[P].to_numpy(float), state_cut, obs_start[mine], **kw)
+                    pred[place[t[m]]] *= fac[obs_code[t[m]]].astype(np.float32)
+                    print(f"   residual state from {state_cut:.0f}, {name} time ({len(e)} observations measure it): {int((fac[mine] != 1).any(1).sum())} of {int(after.sum())} observations after "
+                          f"the cut corrected; factor at 26-100 keV {fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
+            else:
+                fac = np.ones((len(obs_names), D.N_SPEC))
+                fac[mine] = M2.state_factors(per.start.to_numpy(float), per[S_].to_numpy(float), per[P].to_numpy(float), state_cut, obs_start[mine], **kw)
+                pred[place[t]] *= fac[obs_code[t]].astype(np.float32)
+                print(f"   residual state from {state_cut:.0f}: {int((fac[mine] != 1).any(1).sum())} of {int(after.sum())} observations after the cut corrected; factor at 26-100 keV "
+                      f"{fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
         if days:
             usable = ~per.index.isin(obs_fold.index[obs_fold == k]) if "--folds" in sys.argv else np.ones(len(per), bool)
             mine = np.unique(obs_code[t])

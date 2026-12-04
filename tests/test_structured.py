@@ -181,6 +181,71 @@ def test_csi_scale_finds_a_common_loss_and_leaves_the_rest():
     assert np.array_equal(z[:, names.index("veto_s32")], y[:, names.index("veto_s32")])
 
 
+def _csi_inputs(n=4000, seed=0):
+    """Seconds of four observations with CsI rates that follow the shield rate; names as the detector needs them."""
+    rng = np.random.default_rng(seed)
+    names = M2.GEO + list(M2.CSI_OTHER) + [M2.CSI_TOTAL, *M2.CSI_BANDS, "csia_b0_s256"]
+    x = rng.uniform(1, 40, (n, len(names)))
+    veto = x[:, names.index("veto_s32")]
+    for j, c in enumerate([M2.CSI_TOTAL, *M2.CSI_BANDS, "csia_b0_s256"]):
+        x[:, names.index(c)] = (100 + 10 * j) * veto ** 0.5 * np.exp(rng.normal(0, 0.01, n))
+    return x, names, np.repeat(["a", "b", "c", "d"], n // 4)
+
+
+def test_csi_step_needs_all_bands_and_scales_by_the_total():
+    x, names, obs = _csi_inputs()
+    coef = M2.csi_step_fit(x, names, np.ones(len(x), bool))
+    assert coef.shape[1] == 10
+    scale, fired = M2.csi_step_scale(x, names, obs, coef, np.ones(len(x), bool))
+    assert not fired and np.all(scale == 0)
+    y = x.copy()
+    b = obs == "b"                                             # every CsI rate 30% low, the bands by 20 to 40%
+    for j, c in enumerate([M2.CSI_TOTAL, *M2.CSI_BANDS]):
+        y[b, names.index(c)] *= 0.7 if j == 0 else 0.6 + 0.02 * j
+    c_ = obs == "c"                                            # only the total high: another state, not a CsI scale
+    y[c_, names.index(M2.CSI_TOTAL)] *= 1.3
+    d = obs == "d"                                             # eight bands low, one not
+    for c in M2.CSI_BANDS[:8]:
+        y[d, names.index(c)] *= 0.7
+    scale, fired, per = M2.csi_step_scale(y, names, obs, coef, np.ones(len(y), bool), table=True)
+    assert list(fired) == ["b"] and abs(fired["b"] - np.log(0.7)) < 0.01
+    assert np.all(scale[~b] == 0) and np.allclose(scale[b], fired["b"])
+    assert abs(per.loc["c", "total"] - np.log(1.3)) < 0.01
+    z = M2.csi_scaled(y, names, scale)                         # one factor for every CsI column of the observation
+    assert np.allclose(z[b][:, names.index("csia_b0_s256")], y[b][:, names.index("csia_b0_s256")] / np.exp(fired["b"]))
+    assert np.allclose(z[b][:, names.index(M2.CSI_TOTAL)], x[b][:, names.index(M2.CSI_TOTAL)], rtol=0.02)
+    assert np.array_equal(z[~b], y[~b])
+    scale, fired = M2.csi_step_scale(y, names, obs, coef, obs != "b")      # no usable second: left alone
+    assert not fired
+
+
+def test_a_step_scale_changes_only_its_rows_of_a_fit_without_a_scale(tmp_path):
+    torch.manual_seed(0)
+    rng = np.random.default_rng(1)
+    names = M2.GEO + ["veto_s32", M2.CSI_TOTAL]
+    x = rng.uniform(1, 40, (50, len(names))).astype(np.float32)
+    st = rng.uniform(50, 150, (50, 3)).astype(np.float32)
+    which = ["veto_s32", M2.CSI_TOTAL]
+    geo, mon = M2.geometry(x, names), M2.monitors(x, names, which)
+    model = M2.Model(13, 2, 3, torch.full((M2.N,), 5.0))
+    with torch.no_grad():
+        model.gamma.fill_(0.5)
+    torch.save({"state": model.state_dict(), "geo_mu": geo.mean(0), "geo_sd": geo.std(0) + 1e-6, "mon_mu": mon.mean(0), "state_mu": st.mean(0), "monitors": which},
+               tmp_path / "model.pt")
+    saved = M2.Saved(tmp_path / "model.pt", device="cpu")
+    plain = saved.rate(x, names, st, step=16)
+    scale = np.zeros(50)
+    scale[20:30] = np.log(0.7)
+    got = saved.rate(x, names, st, step=16, log_scale=scale)
+    rest = scale == 0
+    assert np.array_equal(got[rest], plain[rest])                # bit by bit: rows without a scale take the path they always took
+    y = x.copy()
+    y[20:30, names.index(M2.CSI_TOTAL)] /= 0.7
+    assert np.allclose(got[~rest], saved.rate(y, names, st, step=16)[~rest], rtol=1e-5)
+    assert not np.allclose(got[~rest], plain[~rest], rtol=1e-2)
+    assert np.array_equal(saved.rate(x, names, st, step=16, log_scale=np.zeros(50)), plain)
+
+
 def _blank(n_in=60, n_out=30, offset=None, seed=0, level=0.0, one_off=None):
     """Blank-sky sums: campaigns every 10 days, 200 before the cut at 0 and after it; the prediction is exact inside."""
     rng = np.random.default_rng(seed)
