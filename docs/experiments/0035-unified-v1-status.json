@@ -1,0 +1,28 @@
+{
+ "id": "0035",
+ "title": "Unified model v1, where it stands: the structured model on the input table from the launch on (27 monitors, four seeds, last epoch, fitted on all blank sky), judged against the baseline trees on the four guarded suites",
+ "hypothesis": "0013 (the structured model on all data, 29 monitors, one seed, best-validation epoch, raw tables, with the 30-day neighbour correction) beat the trees in the spectral shape (blank.trees.shape_line 1.144 -> 0.804, blank_new 1.052 -> 0.726) and lost in the scatter of the level (blank.product.sigma_26-100 0.681 -> 0.963; 55 guarded metrics worse). Since then four things changed that act on the level and its scatter: the repaired input table with its flags (0029-0031), the two monitors that read the source and the detector noise removed (0032; one observation of 2019-12 was 25% high through self_short), four seeds averaged and the last epoch kept (0024, 0025). The card measures where the model that would be delivered stands on the acceptance suites, without the neighbour correction (the model alone): the gain in the line shape must survive, and the count of guarded metrics that are worse is the number to bring down in the next cards.",
+ "mechanism": "No new mechanism: the sum of the changes named above, each judged on forward suites only so far. Nothing was run for this card but the cache (cache.py --all on E:/NeuBacH/inputs_v1/table.parquet with the dose states from the launch, D:/NeuBacH/m2_forward/states_launch.npz, checked against D:/NeuBacH/m2_forward/cache_all_l: states identical, inputs and counts identical outside the repaired seconds). No fit, no chain, no scorecard on this setting before registration. The targets are the two line-shape gains of 0013 with a margin (asked 0.2 where 0013 gave 0.34 and 0.33); they are not predictions of a run. I expect the gate to reject on guarded metrics (the level scatter in the training period, where the trees interpolate between neighbours in time and the structured model does not); the card is registered so that this measurement is made once, by the evaluator, with its reading fixed here.",
+ "change": "No code. New root E:/NeuBacH/m2_allin2 by forward_all.sh D:/NeuBacH/y17_25r <root> 1e12 with FIRST=0, CACHE_BLANK=E:/NeuBacH/inputs_v1/cache_all_l, CACHE_CRAB=D:/NeuBacH/m2_forward/cache_crab_l, CACHE_CRAB_NEW=D:/NeuBacH/m2_forward/cache_crab_new_l, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows E:/NeuBacH/inputs_v1/rows.parquet', --epochs 120 --last, the 27 monitors of E:/NeuBacH/m2_f22in2/fits/all/log.json; Crab templates D:/NeuBacH/crab_r5, D:/NeuBacH/crab_new5 -> E:/NeuBacH/crab_m2allin2, E:/NeuBacH/crab_new_m2allin2. The Crab caches are those of 0013 (no flags of the input table yet: a known gap, condition 3 of the skeptic of 0031). Config docs/experiments/0035-unified-v1-status.config.json: that of 0013 with the new root and the wide band of the input table. Baseline run D:/NeuBacH/runs/0007-calibration-by-era; run directory D:/NeuBacH/runs/0035-unified-v1-status.",
+ "targets": [
+  {
+   "metric": "blank.trees.shape_line",
+   "by": 0.2,
+   "note": "baseline 1.144; 0013: 0.804"
+  },
+  {
+   "metric": "blank_new.trees.shape_line",
+   "by": 0.2,
+   "note": "baseline 1.052; 0013: 0.726"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "controls_note": "The guards of harness/rules.json decide (blank.*, blank_new.*, crab_tested.*, crab_after.*). Reading fixed before the run and reported whatever the verdict: (1) the number of guarded metrics worse, against 55 for 0013; (2) the absolute standards met, against 12 of 16 for the baseline; (3) blank.product.sigma_26-100 and blank_new.product.sigma_26-100 against the baseline (0.681, 0.920) and 0013 (0.963, 1.152); blank.product.chi2_dof (0.971; 0013: 1.330); crab_tested.product.chi2_dof (1.287; 0013: 1.844). If rejected, the candidate does not become the baseline; the list of what is worse orders the next cards (level scatter first).",
+ "observations_change": false,
+ "cost": "16 fits on 701 observations about 30 min, predictions and calibrations about 35 min, scorecard about 20 min"
+}
