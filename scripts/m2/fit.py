@@ -74,6 +74,8 @@ def main():
     ap.add_argument("--width", type=int, default=128, help="width of the three layers of the prompt network")
     ap.add_argument("--exclude", nargs=2, metavar=("PREDICTIONS", "FOLD"), help="leave out the observations of this fold of a file of cross-predictions")
     ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
+    ap.add_argument("--keep-flagged", action="store_true", help="fit also the seconds the cache flags as frozen, faulty or doubled (for a comparison)")
+    ap.add_argument("--keep", default="", help="comma list of the flags frozen, box_fault, box_doubled whose seconds are fitted all the same (for a comparison)")
     a = ap.parse_args()
     cache, out = Path(a.cache), Path(a.out) / a.tag
     out.mkdir(parents=True, exist_ok=True)
@@ -114,6 +116,15 @@ def main():
     start = meta.obsid.map(first).to_numpy()
     # fitted on the usable time with every input there; the other seconds of a cache made with --all are only predicted
     use = meta.mask_wide.to_numpy(bool) & (live > 0) & np.isfinite(geo).all(1) & np.isfinite(mon).all(1) & np.isfinite(states).all(1)
+    # seconds whose counts or inputs are known to be wrong, or were repaired (kept as a check): a cache of the input table has them
+    flagged = np.zeros(len(meta), bool)
+    for c in ("frozen", "box_fault", "box_doubled"):
+        if c in meta and not a.keep_flagged and c not in a.keep.split(","):
+            flagged |= meta[c].to_numpy().astype(bool)
+    if flagged.any():
+        print(f"left out of the fit and of its scores: {int((flagged & use).sum())} usable s of {meta.obsid[flagged & use].nunique()} observations (" + ", ".join(
+            f"{c} {int((meta[c].to_numpy().astype(bool) & use).sum())}" for c in ("frozen", "box_fault", "box_doubled") if c in meta) + ")", flush=True)
+    use &= ~flagged
     left_out = np.zeros(len(meta), bool)
     if a.exclude:
         import pyarrow.parquet as pq

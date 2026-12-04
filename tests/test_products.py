@@ -211,3 +211,26 @@ def test_predict_multiplies_a_ratio_model_by_its_monitor(tmp_path):
     df.loc[3, "blind_30-50_s256"], df.loc[4, "blind_30-50_s256"] = np.nan, 0.0     # no monitor in these seconds
     ratio = PB.predict(df, tmp_path)
     assert np.isnan(ratio.loc[[3, 4], "p_03"]).all() and np.isfinite(ratio["p_03"].drop([3, 4])).all()
+
+
+def test_products_leave_out_the_seconds_of_a_faulty_box_and_say_what_was_repaired(tmp_path):
+    """The flags of the input table (neubach.data.dataset.load_exposure): box_fault is left out, repairs are named."""
+    root = tmp_path / "root"
+    (root / "models_live").mkdir(parents=True)
+    N.save(toy_model()[1], root / "models_live" / "error_model.npz")
+    json.dump(REFERENCE, open(root / "models_live" / "reference.json", "w"))
+    pred = _seconds(3000)
+    PB.products(pred, root, tmp_path / "plain", None, log=lambda s: None)
+    pred["box_fault"], pred["csi_filled"], pred["box_doubled"] = False, False, 0
+    pred.loc[100:199, "box_fault"] = True
+    pred.loc[300:349, "csi_filled"] = True
+    pred.loc[500:519, "box_doubled"] = 2
+    pred.loc[2900:2909, "box_fault"] = True                      # outside the good time: not counted
+    PB.products(pred, root, tmp_path / "flagged", None, log=lambda s: None)
+    a = json.loads((tmp_path / "plain" / "P0000000001_he_check.json").read_text())
+    b = json.loads((tmp_path / "flagged" / "P0000000001_he_check.json").read_text())
+    assert (b["box_fault_seconds"], b["csi_filled_seconds"], b["box_doubled_seconds"]) == (100, 50, 20)
+    assert "box_fault_seconds" not in a and len(b["flags"]) == len(a["flags"]) + 3
+    assert any("left out" in f and "100 s" in f for f in b["flags"]) and any("counted once" in f for f in b["flags"])
+    ea, eb = (PB.read(tmp_path / d / "P0000000001_he_bkg.pha")["exposure"] for d in ("plain", "flagged"))
+    assert abs((ea - eb) - 100 * 0.9) < 1e-6                     # only the faulty seconds are gone

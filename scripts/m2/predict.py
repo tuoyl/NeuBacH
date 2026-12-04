@@ -70,7 +70,9 @@ def main():
     if names.get("rows") != "all":
         raise SystemExit(f"{cache} holds the usable time only: make it with cache.py --all")
     feats = names["features"]
-    meta = pd.read_parquet(cache / "meta.parquet", columns=["time", "live", "obsid", "mask_wide"])
+    meta = pd.read_parquet(cache / "meta.parquet")
+    flags = [c for c in ("box_fault", "box_doubled", "csi_filled") if c in meta]          # a cache of the input table (input_table.py)
+    meta = meta[["time", "live", "obsid", "mask_wide"] + flags]
     x, states = np.load(cache / "x.npy", mmap_mode="r"), np.load(cache / "states.npy", mmap_mode="r")
     file = pq.ParquetFile(template)
     keys = file.read(columns=["time"] + (["fold"] if "--folds" in sys.argv else [])).to_pandas()
@@ -115,6 +117,10 @@ def main():
         where[at[at >= 0]] = np.flatnonzero(at >= 0)
         fill = (where, [feats.index(c) for c in columns], table[columns].to_numpy(np.float32))
         mine = where[np.unique(row[found])] >= 0
+        if swap:                                           # a cache made from the repaired table holds these inputs already
+            held, given = np.asarray(x[np.flatnonzero(where >= 0)][:, fill[1]]), fill[2][where[where >= 0]]
+            alike = ((held == given) | (np.isnan(held) & np.isnan(given))).all(axis=1)
+            print(f"   rows: the cache holds the inputs of the file in {int(alike.sum())} of {len(alike)} s", flush=True)
         print(f"   {'rows' if swap else 'CsI fill'}: {len(columns)} inputs of {int(mine.sum())} s replaced ({table.obsid[where[np.unique(row[found])][mine]].nunique()} observations)"
               + (f"; {len(swap[2])} columns of the template with them" if swap else ""), flush=True)
     for k, path in models.items():
@@ -193,8 +199,12 @@ def main():
                 for c in swap[2]:
                     j = b.schema.get_field_index(c)
                     v = b.column(j).to_numpy(zero_copy_only=False).copy()
-                    v[at >= 0] = swap[1][c].to_numpy()[at[at >= 0]].astype(v.dtype)
+                    new = swap[1][c].to_numpy()[at[at >= 0]]
+                    v[at >= 0] = (np.rint(new) if v.dtype.kind in "iu" else new).astype(v.dtype)
                     b = b.set_column(j, b.schema.field(j), pa.array(v).cast(b.schema.field(j).type))
+        for c in flags:                                    # per second, for the products: what to leave out and what was repaired
+            v = meta[c].to_numpy()[row[a:a + len(batch)][m]]
+            b = b.set_column(b.schema.get_field_index(c), c, pa.array(v)) if c in b.schema.names else b.append_column(c, pa.array(v))
         writer = writer or pq.ParquetWriter(out, b.schema)
         writer.write_table(b)
         a += len(batch)

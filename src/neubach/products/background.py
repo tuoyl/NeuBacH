@@ -89,7 +89,8 @@ from neubach.products import response as R
 from neubach.products import tie as T
 
 KEEP = ["time", "exp_id", "obsid", "live", "live_blind", "blind_on", "all_on", "mask_good", "mask_wide",
-        "ang_dist", "elv", "cor", "t_saa", "tn_saa", "pm", "veto", "self_csi", "wide_lo"]
+        "ang_dist", "elv", "cor", "t_saa", "tn_saa", "pm", "veto", "self_csi", "wide_lo",
+        "csi_filled", "box_doubled", "box_fault"]
 S = [f"s_{i:02d}" for i in range(D.N_SPEC)]
 P = [f"p_{i:02d}" for i in range(D.N_SPEC)]
 SB = [f"sb_{i:02d}" for i in range(D.N_SPEC)]
@@ -109,7 +110,12 @@ def exposure_files(reduced_dirs) -> list[Path]:
 
 def table(files, model_root: Path, peaks_cache: Path | None = None, processes: int = 8) -> pd.DataFrame:
     """Per-second table of the exposures, with the CsI gains on the scale of the training data
-    (the peaks of the training exposures are used for the trend)."""
+    (the peaks of the training exposures are used for the trend).
+
+    The two repairs of neubach.data.dataset.load_exposure are made as for the table of the unified model: events a
+    box of detectors delivers twice are counted once, and where a box delivers no CsI events the CsI monitors are
+    completed by the shares of the exposures before (``box_shares.parquet`` of the model root; without that file
+    such seconds are flagged box_fault and left out of the products)."""
     from multiprocessing import Pool
 
     model_root = Path(model_root)
@@ -123,7 +129,8 @@ def table(files, model_root: Path, peaks_cache: Path | None = None, processes: i
                 have.to_parquet(peaks_cache, index=False)
         gain = CG.gain_table(pd.concat([pd.read_parquet(model_root / "csi_peaks.parquet"), have], ignore_index=True))
         gain["hv_coefficient"] = float(pd.read_parquet(model_root / "csi_gain.parquet").hv_coefficient.iloc[0])
-        parts = pool.map(D._load, [(p, gain) for p in files], chunksize=1)
+        shares = pd.read_parquet(model_root / "box_shares.parquet") if (model_root / "box_shares.parquet").exists() else None
+        parts = pool.map(D._load, [(p, gain, shares, True) for p in files], chunksize=1)
     df = pd.concat([p for p in parts if "csi_b0" in p], ignore_index=True)
     return df.sort_values("time", kind="stable").drop_duplicates("time", keep="first").reset_index(drop=True)
 
@@ -424,6 +431,10 @@ def products(pred: pd.DataFrame, model_root: Path, out_dir: Path, rsp=None, gti:
     else:
         stuck_in = stuck & rows_all
     rows_all = rows_all & ~stuck
+    # the boxes of detectors (neubach.data.dataset.load_exposure): seconds that could not be repaired are left out
+    box = {c: pred[c].to_numpy().astype(bool) & rows_all for c in ("box_fault", "csi_filled", "box_doubled") if c in pred}
+    if "box_fault" in box:
+        rows_all = rows_all & ~box["box_fault"]
     summary = []
     for obsid, d in pred.groupby("obsid", sort=True):
         d = d.reset_index(drop=True)
@@ -440,6 +451,13 @@ def products(pred: pd.DataFrame, model_root: Path, out_dir: Path, rsp=None, gti:
         if n_stuck:
             checks["frozen_shield_rate_seconds"] = n_stuck
             checks["flags"].append(f"the shield rate of the telemetry is a repeated value in {n_stuck} s: left out (inputs and exposure correction are wrong there)")
+        for name, text in (("box_fault", "a box of six detectors delivered no events, or not what the other boxes did, in {} s: left out"),
+                           ("csi_filled", "a box of six detectors delivered no CsI events in {} s: the CsI monitors were completed from the other boxes"),
+                           ("box_doubled", "a box of six detectors delivered every event twice in {} s: counted once")):
+            n_box = int(box[name][pred.obsid.to_numpy() == obsid].sum()) if name in box else 0
+            if n_box:
+                checks[f"{name}_seconds"] = n_box
+                checks["flags"].append(text.format(n_box))
         base = model
         if occ_cal is not None:
             h = hidden_normal(d)

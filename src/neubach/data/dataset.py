@@ -55,24 +55,44 @@ def pi_to_kev(pi) -> np.ndarray:
 BOX = np.repeat(np.arange(3), H.N_DET // 3)      # box of a detector
 N_BOX = 3
 CSI_SILENT = 0.5                                  # of the usual ratio of CsI events to the other events of a box
+CSI_SILENT_RATIO = 0.5                            # and that ratio itself: over 16 s a box that works has 1.35 or more, a silent one 0.20 or less
+SHARES_FROM = 5                                   # exposures before one with a silent box that give the shares of the boxes
+SHARES_SECONDS = 1000                             # an exposure gives shares if it has that many seconds with all boxes alike
 
 
 def csi_silent_boxes(csi: np.ndarray, other: np.ndarray, on: np.ndarray, width: int = 16) -> np.ndarray:
     """Seconds in which a box delivers its NaI events but hardly any CsI events: [second, box], bool.
 
     ``csi``: CsI events [second, detector]; ``other``: all other events of the detector; ``on``: [second, detector],
-    the detector has its high voltage and delivers events. A box counts as silent where all its detectors are on
-    and its ratio of CsI to other events, both summed over ``width`` seconds around the second, is below CSI_SILENT
-    of the median ratio of the three boxes. (A box without any events is not on and is left to the event good
-    time; a source in the field raises the other events of every box alike.)"""
+    the detector has its high voltage and delivers events. A box counts as silent where all its science detectors
+    are on (the blind detector may be off: the CsI sums of the model do not hold it) and its ratio of CsI to other
+    events, both summed over ``width`` seconds around the second, is below CSI_SILENT of the median ratio of the
+    three boxes, or below CSI_SILENT_RATIO whatever the others do (two or three silent boxes at once leave no
+    median to compare with). (A box without any events is not on and is left to the event good time, or is found
+    by box_dead; a source in the field raises the other events of every box alike.)"""
     def sums(a):
         box = np.stack([np.asarray(a, float)[:, BOX == b].sum(axis=1) for b in range(N_BOX)], axis=1)
         return pd.DataFrame(box).rolling(width, center=True, min_periods=1).sum().to_numpy()
     with np.errstate(invalid="ignore", divide="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)             # seconds without any event: no median, nothing silent
-        ratio = sums(csi) / sums(other)
-        box_on = np.stack([np.asarray(on, bool)[:, BOX == b].all(axis=1) for b in range(N_BOX)], axis=1)
-        return box_on & (ratio < CSI_SILENT * np.nanmedian(ratio, axis=1, keepdims=True))
+        ratio, box_on = sums(csi) / sums(other), _box_on(on)
+        # only boxes that are on are compared: one that is switching on has a handful of events and any ratio
+        ratio = np.where(box_on & np.isfinite(ratio), ratio, np.nan)
+        return box_on & ((ratio < CSI_SILENT * np.nanmedian(ratio, axis=1, keepdims=True)) | (ratio < CSI_SILENT_RATIO))
+
+
+def _box_on(on: np.ndarray) -> np.ndarray:
+    """[second, box]: every science detector of the box is on."""
+    science = np.arange(H.N_DET) != H.BLIND_DET
+    return np.stack([np.asarray(on, bool)[:, (BOX == b) & science].all(axis=1) for b in range(N_BOX)], axis=1)
+
+
+def box_dead(events: np.ndarray, on: np.ndarray) -> np.ndarray:
+    """Seconds in which a box whose science detectors count as on delivers no event at all: [second], bool.
+    ``events``: all events [second, detector]. The counts of such a second miss a third; nothing can be completed
+    (901 s in 35 of 983 exposures, mostly next to a switch-off). They are to be left out of fits and products."""
+    box = np.stack([np.asarray(events)[:, BOX == b].sum(axis=1) for b in range(N_BOX)], axis=1)
+    return (_box_on(on) & (box == 0)).any(axis=1)
 
 
 def box_odd(events: np.ndarray, on: np.ndarray, width: int = 16, factor: float = 1.25) -> np.ndarray:
@@ -87,14 +107,16 @@ def box_odd(events: np.ndarray, on: np.ndarray, width: int = 16, factor: float =
         return np.asarray(on, bool).all(axis=1) & ((rel > factor) | (rel < 1 / factor)).any(axis=1)
 
 
-def doubled_boxes(counters, on: np.ndarray, width: int = 9, least: int = 8, events: int = 60) -> np.ndarray:
+def doubled_boxes(counters, on: np.ndarray, width: int = 3, least: int = 3, events: int = 60) -> np.ndarray:
     """Seconds in which a box delivers every event twice: [second, box], bool.
 
     ``counters``: arrays [second, detector] of event counts of different kinds (all events, CsI events, ...), the
     first of them all events; ``on``: [second, detector]. A box is even in a second when its six detectors are on,
     it has more than ``events`` events and every count of every counter is even (by chance: 2^-6 per counter).
-    Doubled: an even second inside ``width`` consecutive seconds of which at least ``least`` are even. Nothing is
-    compared between boxes, so three doubled boxes at once are found as well."""
+    Doubled: an even second inside ``width`` consecutive seconds of which at least ``least`` are even (three in a
+    row: the state switches at second boundaries and the shortest stretch seen lasts 5 s; over 983 exposures 3, 5
+    and 9 s find the same seconds but for those 5, and 138 single even seconds occur by chance). Nothing is compared
+    between boxes, so three doubled boxes at once are found as well."""
     counters = [np.asarray(c) for c in counters]
     out = np.zeros((len(counters[0]), N_BOX), bool)
     if len(out) < width:
@@ -113,10 +135,14 @@ def halve_doubled(counts: np.ndarray, doubled: np.ndarray) -> np.ndarray:
     """Counts [second, detector] or [second, detector, channel] with the second copy of every event of the doubled
     boxes removed; the other entries are returned as they are (a copy).
 
-    Without channels the counts of a doubled box are even and are halved. With channels every second event in
-    channel order is dropped: the two copies of an event lie in the same channel or, where the conversion to PI
-    added its random number, in neighbouring ones, so the cumulative count C over the channels becomes ceil(C / 2).
-    Sums stay whole numbers, a detector with 2n events keeps n, and no event moves by more than one channel."""
+    Without channels the counts of a doubled box are even and are halved. With channels one copy of every pair is
+    kept: the two copies of an event lie in the same channel or, where the conversion to PI added its random number
+    to each of them, in neighbouring ones, and neither is the truer one. In channel order the events pair up, so
+    the cumulative count C over the channels becomes C / 2 where it is even; where it is odd (between the two
+    copies of a pair) the lower and the upper copy are kept in turn, pair after pair, starting with the one or the
+    other by second and detector. (Always the lower copy, ceil(C / 2), moves the spectrum down by half the mean
+    distance of the copies: single bins of the spectrum by up to 5 percent, experiment 0030.) Sums stay whole
+    numbers, a detector with 2n events keeps n, and the expectation of every channel is half of what was counted."""
     out = np.array(counts)
     for b in range(N_BOX):
         rows, dets = np.flatnonzero(np.asarray(doubled, bool)[:, b]), np.flatnonzero(BOX == b)
@@ -126,8 +152,11 @@ def halve_doubled(counts: np.ndarray, doubled: np.ndarray) -> np.ndarray:
         if part.ndim == 2:
             part = (part + 1) // 2
         else:
-            cum = (np.cumsum(part, axis=2) + 1) // 2
-            part = np.diff(cum, axis=2, prepend=0)
+            cum = np.cumsum(part, axis=2)
+            odd = (cum & 1).astype(bool)
+            first = odd & ~np.concatenate([np.zeros_like(odd[:, :, :1]), odd[:, :, :-1]], axis=2)
+            pair = np.cumsum(first, axis=2) + rows[:, None, None] + dets[None, :, None]
+            part = np.diff(cum // 2 + (odd & (pair % 2 == 1)), axis=2, prepend=0)
         out[np.ix_(rows, dets)] = part
     return out
 
@@ -194,13 +223,18 @@ def csi_box_counts(h5_path: Path, hk: pd.DataFrame, gain: pd.DataFrame, on: np.n
 def exposure_box_sums(h5_path: Path, gain: pd.DataFrame, limit: int = 3000) -> dict[str, np.ndarray] | None:
     """What box_shares needs from an exposure in which every box works: the CsI counts of each box summed over (at
     most ``limit``, evenly spread) seconds with all detectors on and the boxes alike (box_odd): {"self_csi": [box], "csi": [box, band], "csia":
-    [box, band], "seconds": n, "silent": seconds with a silent box}. Sums of several exposures add up; the shares are
+    [box, band], "seconds": n, "silent": seconds with a silent box, "doubled": seconds with a box that delivers
+    every event twice, "start": first second}. Sums of several exposures add up; the shares are
     ``sums / sums.sum(axis=0)``. None without gains or CsI spectra."""
     hk = pd.read_parquet(str(h5_path).replace("_he.h5", "_hk.parquet"))
     with h5py.File(h5_path) as f:
         on = f["gti/hv"][:].astype(bool) & (f["gti/evt"][:] >= 1)
         rate = f["rates/csi_all" if "csi_all" in f["rates"] else "rates/csi"][:]
-        other = f["rates/all"][:].astype(float) - rate
+        events = f["rates/all"][:]
+        other = events.astype(float) - rate
+        kinds = [f[f"rates/{k}"][:] for k in ("event_type1",) if k in f["rates"]]
+        start = float(f["time"][0])
+    doubled = doubled_boxes([events, rate] + kinds, on).any(axis=1)
     silent = csi_silent_boxes(rate, other, on).any(axis=1)
     at = np.flatnonzero(on.all(axis=1) & ~silent & ~box_odd(rate + other, on))
     if len(at) > limit:
@@ -213,7 +247,39 @@ def exposure_box_sums(h5_path: Path, gain: pd.DataFrame, limit: int = 3000) -> d
     out = {name: counts.sum(axis=0) for name, counts in box.items()}
     out["self_csi"] = by_box(rate[rows]).sum(axis=0).astype(float)
     out["seconds"], out["silent"] = int(rows.sum()), int((silent & on.all(axis=1)).sum())
+    out["doubled"], out["start"] = int(doubled.sum()), start
     return out
+
+
+def box_sums_row(h5_path: Path, gain: pd.DataFrame) -> tuple[dict | None, str]:
+    """The row an exposure adds to the table of box sums (shares_before), or None and the reason why it gives no
+    shares: no gains, a silent box, a box that delivers every event twice, or fewer than SHARES_SECONDS seconds
+    with all boxes alike."""
+    sums = exposure_box_sums(Path(h5_path), gain)
+    if sums is None:
+        return None, "no gains or CsI spectra"
+    if sums["silent"]:
+        return None, f"a silent box in {sums['silent']} s"
+    if sums["doubled"]:
+        return None, f"events delivered twice in {sums['doubled']} s"
+    if sums["seconds"] < SHARES_SECONDS:
+        return None, f"few seconds with all boxes alike: {sums['seconds']} s"
+    row = {"exp_id": Path(h5_path).name.split("_he.h5")[0], "start": sums["start"], "seconds": sums["seconds"]}
+    row |= {f"self_csi_{b}": float(sums["self_csi"][b]) for b in range(N_BOX)}
+    row |= {f"{name}_{b}_{k}": float(sums[name][b, k]) for name in ("csi", "csia") for b in range(N_BOX) for k in range(N_CSI)}
+    return row, ""
+
+
+def shares_before(sums: pd.DataFrame, start: float, previous: int = SHARES_FROM) -> dict[str, np.ndarray] | None:
+    """Shares of the boxes in the CsI sums for an exposure that starts at ``start``, from the ``previous`` exposures
+    before it in the table of box sums (rows of box_sums_row; causal, so a new observation is treated as the old
+    ones): {"self_csi": [box], "csi": [box, band], "csia": [box, band]}. None if no exposure lies before it."""
+    rows = sums[sums.start < start].sort_values("start").tail(previous)
+    if not len(rows):
+        return None
+    total = {"self_csi": np.array([rows[f"self_csi_{b}"].sum() for b in range(N_BOX)])}
+    total |= {name: np.array([[rows[f"{name}_{b}_{k}"].sum() for k in range(N_CSI)] for b in range(N_BOX)]) for name in ("csi", "csia")}
+    return {k: v / v.sum(axis=0, keepdims=True) for k, v in total.items()}
 
 
 def _single(doubled: np.ndarray | None, seconds: int) -> np.ndarray:
@@ -261,12 +327,17 @@ def _running_mean(x: np.ndarray, weight: np.ndarray, width: int) -> np.ndarray:
     return np.where(den > 0, num / np.maximum(den, 1e-12), np.nan)
 
 
-def load_exposure(h5_path: Path, gain: pd.DataFrame | None = None, shares: dict[str, np.ndarray] | None = None, single: bool = False) -> pd.DataFrame:
+def load_exposure(h5_path: Path, gain: pd.DataFrame | None = None, shares: dict[str, np.ndarray] | pd.DataFrame | None = None, single: bool = False) -> pd.DataFrame:
     """One row per second of an exposure. ``gain``: table of CsI gains; without it
     (or without a row for this exposure) the CsI band columns are left out.
     ``shares``: {"self_csi": [box], "csi": [box, band], "csia": [box, band]}, what each box contributes to the CsI
-    sums when all work (box_shares). With it the seconds in which a box delivers no CsI events (column csi_silent)
-    get CsI sums completed from the other boxes (fill_silent); every other second is as without it.
+    sums when all work (box_shares), or the table of box sums by exposure from which the shares of the exposures
+    before this one are taken (shares_before). With it the seconds in which a box delivers no CsI events (column
+    csi_silent) get CsI sums completed from the other boxes (fill_silent; column csi_filled); every other second is
+    as without it. Column box_dead: a box that counts as on delivers no events at all (nothing is completed).
+    Column box_fault: the counts or the monitors of the second are wrong and were not repaired (box_dead; a silent
+    box without shares or with no box that works; events delivered twice without ``single``; boxes that do not
+    deliver alike for another reason, box_odd): such seconds are to be left out of fits and products.
     ``single``: where a box delivers every event twice (column box_doubled: how many boxes do), the second copies
     are removed from everything that is counted from events (halve_doubled); every other second is as without it."""
     hk = pd.read_parquet(str(h5_path).replace("_he.h5", "_hk.parquet"))
@@ -320,7 +391,15 @@ def load_exposure(h5_path: Path, gain: pd.DataFrame | None = None, shares: dict[
     df["csi_silent"] = silent.any(axis=1)
     df["box_odd"] = box_odd(rates["all"], on)
     df["box_doubled"] = doubled.sum(axis=1)
-    fill = df["csi_silent"].to_numpy() if shares is not None else np.zeros(len(df), bool)
+    df["box_dead"] = box_dead(rates["all"], on)
+    if isinstance(shares, pd.DataFrame):
+        shares = shares_before(shares, float(time[0])) if silent.any() else None
+    # completed: seconds with a silent box and at least one that works
+    fill = silent.any(axis=1) & ~silent.all(axis=1) if shares is not None else np.zeros(len(df), bool)
+    df["csi_filled"] = fill
+    # counts or monitors that are wrong and not repaired here: to be left out of fits and products
+    df["box_fault"] = (df["box_dead"] | (df["csi_silent"] & ~fill) | ((df["box_doubled"] > 0) & (not single))
+                       | (df["box_odd"] & ~df["csi_silent"] & (df["box_doubled"] == 0))).to_numpy()
     self_csi = rates["csi"][:, sci].sum(axis=1)
     if fill.any():
         self_csi = self_csi.astype(float)
@@ -387,11 +466,13 @@ def _load(args) -> pd.DataFrame:
     return load_exposure(*args)
 
 
-def build_table(reduced: Path, gain: pd.DataFrame | None = None, processes: int = 1) -> pd.DataFrame:
+def build_table(reduced: Path, gain: pd.DataFrame | None = None, processes: int = 1, shares: pd.DataFrame | None = None,
+                single: bool = False) -> pd.DataFrame:
+    """The table of every exposure under ``reduced``. ``shares`` (table of box sums) and ``single``: as load_exposure."""
     files = sorted(Path(reduced).glob("*/*_he.h5"))
     if not files:
         raise FileNotFoundError(f"no *_he.h5 under {reduced}")
-    jobs = [(p, gain) for p in files]
+    jobs = [(p, gain, shares, single) for p in files]
     if processes > 1:
         from multiprocessing import Pool
 

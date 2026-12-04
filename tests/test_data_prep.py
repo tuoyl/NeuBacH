@@ -302,6 +302,61 @@ def test_a_box_without_csi_events_is_recognised_and_completed_from_the_others():
     assert np.isnan(D.fill_silent(D.by_box(quiet), np.ones((n, 3), bool), shares)).all()
 
 
+def test_two_silent_boxes_a_blind_detector_that_is_off_and_a_box_without_events():
+    import pandas as pd
+
+    from neubach.data import dataset as D
+    from neubach.data import hxmt_he as H
+
+    rng = np.random.default_rng(4)
+    n = 300
+    csi = rng.poisson(300, (n, 18)).astype(float)
+    nai = rng.poisson(150, (n, 18)).astype(float)                        # ratio 2: as in ordinary data
+    on = np.ones((n, 18), bool)
+    quiet = csi.copy()
+    quiet[100:200, 6:18] = rng.poisson(5, (100, 12))                     # two boxes at once: the median of the three is silent too
+    silent = D.csi_silent_boxes(quiet, nai, on)
+    assert silent[110:190, 1:].all() and not silent[:, 0].any() and not silent[:90].any() and not silent[210:].any()
+    # the blind detector off: its box is still judged, by its science detectors
+    off = on.copy()
+    off[:, H.BLIND_DET] = False
+    one = csi.copy()
+    one[100:200, 12:18] = rng.poisson(5, (100, 6))
+    assert D.csi_silent_boxes(one, nai, off)[110:190, D.BOX[H.BLIND_DET]].all()
+    off[:, 13] = False                                                   # a science detector off: the box is not on
+    assert not D.csi_silent_boxes(one, nai, off)[:, 2].any()
+    # one box on while the others switch on (a single event, all of it CsI): nothing to compare with, nothing silent
+    alone = np.zeros((n, 18), bool)
+    alone[:, :6] = True
+    alone[150:] = True
+    few_c, few_n = csi.copy(), nai.copy()
+    few_c[:150, 6:], few_n[:150, 6:] = 0, 0
+    few_c[149, 12] = 1
+    assert not D.csi_silent_boxes(few_c, few_n, alone).any()
+    # a box that counts as on and delivers nothing
+    events = (csi + nai).astype(int)
+    events[250:260, :6] = 0
+    dead = D.box_dead(events, on)
+    assert dead[250:260].all() and dead.sum() == 10
+    gone = on.copy()
+    gone[250:260, :6] = False                                            # known to be off: not dead
+    assert not D.box_dead(events, gone).any()
+
+    # the stored box sums: the exposures before a start give the shares, the later ones do not
+    rows = []
+    for i, share in enumerate([0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.40]):
+        box = np.array([(1 - share) / 2, (1 - share) / 2, share]) * 1e6
+        row = {"exp_id": f"E{i}", "start": 1000.0 * i, "seconds": 3000} | {f"self_csi_{b}": box[b] for b in range(3)}
+        row |= {f"{name}_{b}_{k}": box[b] * (k + 1) for name in ("csi", "csia") for b in range(3) for k in range(D.N_CSI)}
+        rows.append(row)
+    sums = pd.DataFrame(rows)
+    early = D.shares_before(sums, 5500.0)
+    assert early["csi"].shape == (3, D.N_CSI) and np.allclose(early["self_csi"], [0.35, 0.35, 0.30]) and np.allclose(early["csi"][2], 0.30)
+    late = D.shares_before(sums, 7000.0)                                 # five before it: one of them with the other share
+    assert np.allclose(late["self_csi"][2], (4 * 0.30 + 0.40) / 5)
+    assert D.shares_before(sums, 0.0) is None and np.allclose(D.shares_before(sums, 500.0)["csia"][2], 0.30)
+
+
 def test_a_box_that_delivers_every_event_twice_is_recognised_by_parity_and_restored():
     from neubach.data import dataset as D
 
@@ -314,12 +369,16 @@ def test_a_box_that_delivers_every_event_twice_is_recognised_by_parity_and_resto
     twice = np.zeros((n, 3), bool)
     twice[50:120, 0] = True                                               # one box
     twice[150:260, :] = True                                              # all three at once: no box to compare with
-    # the copy of an event lands in the same channel or in the next one (the random number of the PI conversion)
-    moved = rng.binomial(true, 0.4)
-    moved[:, :, -1] = 0
-    copy = true - moved
-    copy[:, :, 1:] += moved[:, :, :-1]
-    seen = np.where(twice[:, D.BOX][:, :, None], true + copy, true)
+    # each of the two copies lands in the channel of the event or in the next one, on its own (the random number of
+    # the PI conversion is drawn per copy): neither copy is the truer one
+    def dithered():
+        moved = rng.binomial(true, 0.4)
+        moved[:, :, -1] = 0
+        out = true - moved
+        out[:, :, 1:] += moved[:, :, :-1]
+        return out
+    one, other = dithered(), dithered()
+    seen = np.where(twice[:, D.BOX][:, :, None], one + other, one)
     seen_csi = np.where(twice[:, D.BOX], 2 * csi, csi)
     found = D.doubled_boxes([seen.sum(axis=2) + seen_csi, seen_csi], on)
     assert found.shape == (n, 3) and (found == twice).all()               # to the second, with nothing found elsewhere
@@ -331,6 +390,17 @@ def test_a_box_that_delivers_every_event_twice_is_recognised_by_parity_and_resto
     np.testing.assert_array_equal(back.sum(axis=2), true.sum(axis=2))     # every detector keeps its number of events
     np.testing.assert_array_equal(back[~found[:, D.BOX]], seen[~found[:, D.BOX]])
     rows = found[:, D.BOX]
-    # below a channel edge the kept events are those that happened there, less half of the copies that crossed it
-    np.testing.assert_array_equal(np.cumsum(back[rows].astype(int), axis=1), np.cumsum(true[rows].astype(int), axis=1) - moved[rows] // 2)
-    assert abs(back[rows][:, 10:40].sum() / true[rows][:, 10:40].sum() - 1) < 2e-3
+    # below every channel edge: never fewer events than if the upper copy of each pair were kept, never more than
+    # with the lower one, and where the count is even exactly half
+    cum, both = np.cumsum(back[rows].astype(int), axis=1), np.cumsum(seen[rows].astype(int), axis=1)
+    assert ((cum >= both // 2) & (cum <= (both + 1) // 2)).all()
+    # no channel is favoured: the spectrum summed over the seconds is half of what was counted, channel by channel,
+    # within the counting error of the pairs that straddle an edge (always the lower copy would sit 0.12 channels low)
+    kept, half = back[rows].sum(axis=0).astype(float), seen[rows].sum(axis=0) / 2
+    straddle = (both % 2).sum(axis=0)                                     # pairs with an edge between their copies
+    z = (np.cumsum(kept) - np.cumsum(half))[:-1] / np.sqrt(straddle[:-1] / 4)
+    assert abs(z.mean()) < 0.5 and abs(z).max() < 4.5
+    channel = np.arange(channels)
+    assert abs((kept * channel).sum() / kept.sum() - (half * channel).sum() / half.sum()) < 0.01
+    low = np.diff((both + 1) // 2, axis=1, prepend=0).sum(axis=0)         # what ceil(C / 2) would keep
+    assert (half * channel).sum() / half.sum() - (low * channel).sum() / low.sum() > 0.08
