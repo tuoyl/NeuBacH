@@ -300,3 +300,37 @@ def test_a_box_without_csi_events_is_recognised_and_completed_from_the_others():
     f2 = D.fill_silent(D.by_box(cube), silent, s2)
     assert f2.shape == (n, 2) and abs(np.mean(f2[rows, 1] / (2 * truth[rows] * (1 - 0.5 * shares[2]))) - 1) < 0.01
     assert np.isnan(D.fill_silent(D.by_box(quiet), np.ones((n, 3), bool), shares)).all()
+
+
+def test_a_box_that_delivers_every_event_twice_is_recognised_by_parity_and_restored():
+    from neubach.data import dataset as D
+
+    rng = np.random.default_rng(5)
+    n, channels = 300, 64
+    true = rng.poisson(0.5, (n, 18, channels)).astype(np.uint16)          # spectra of the events as they happened
+    csi = rng.poisson(80, (n, 18)).astype(np.uint32)
+    on = np.ones((n, 18), bool)
+    on[280:] = False
+    twice = np.zeros((n, 3), bool)
+    twice[50:120, 0] = True                                               # one box
+    twice[150:260, :] = True                                              # all three at once: no box to compare with
+    # the copy of an event lands in the same channel or in the next one (the random number of the PI conversion)
+    moved = rng.binomial(true, 0.4)
+    moved[:, :, -1] = 0
+    copy = true - moved
+    copy[:, :, 1:] += moved[:, :, :-1]
+    seen = np.where(twice[:, D.BOX][:, :, None], true + copy, true)
+    seen_csi = np.where(twice[:, D.BOX], 2 * csi, csi)
+    found = D.doubled_boxes([seen.sum(axis=2) + seen_csi, seen_csi], on)
+    assert found.shape == (n, 3) and (found == twice).all()               # to the second, with nothing found elsewhere
+    assert not D.doubled_boxes([true.sum(axis=2) + csi, csi], on).any()
+    assert not D.doubled_boxes([seen.sum(axis=2) + seen_csi, seen_csi], np.zeros((n, 18), bool)).any()
+    np.testing.assert_array_equal(D.halve_doubled(seen_csi, found), csi)
+    back = D.halve_doubled(seen, found)
+    assert back.dtype == seen.dtype
+    np.testing.assert_array_equal(back.sum(axis=2), true.sum(axis=2))     # every detector keeps its number of events
+    np.testing.assert_array_equal(back[~found[:, D.BOX]], seen[~found[:, D.BOX]])
+    rows = found[:, D.BOX]
+    # below a channel edge the kept events are those that happened there, less half of the copies that crossed it
+    np.testing.assert_array_equal(np.cumsum(back[rows].astype(int), axis=1), np.cumsum(true[rows].astype(int), axis=1) - moved[rows] // 2)
+    assert abs(back[rows][:, 10:40].sum() / true[rows][:, 10:40].sum() - 1) < 2e-3
