@@ -1,0 +1,94 @@
+{
+ "id": "0031",
+ "title": "Unified model, inputs: one table with both repairs of the detector boxes (CsI of a silent box completed, events delivered twice counted once), the seconds that cannot be repaired flagged and left out of fit and product; the reference fits of 0025 made again on it",
+ "hypothesis": "The two faults of the boxes found in 0029 and 0030 (seven exposures in which a box delivers no CsI events, four in which a box delivers every event twice) are a property of the data, not of the background. Repaired where the data are read (load_exposure), written into one input table and carried as flags through cache, fit, predictions and products, they bring the nine affected observations of the far quarters (P0601293107-109, 117-122) back to the level and shape of the other 129: the far quarters then score as they do with those nine observations deleted. The same table also removes from the fit the few seconds before the cut in which a box that is switched on delivers almost no events; this moves the prediction on the Crab by about half a per cent. This is a cleaning of inputs, not a gain of the model, and is not to be counted as one.",
+ "mechanism": "(1) Repairs, as accepted in 0029 and 0030 with the seven conditions of the skeptic of 0030 (docs/decisions.md): a silent box is completed from the working boxes divided by their share, the share from the five exposures before (box_shares.parquet: 717 of 729 exposures give shares; share of box 12-17 0.2928 +- 0.0026); doubled events are recognised by parity in a window of 3 s (17423 s in four exposures; the window of 9 s of 0030 missed 5 s) and halved with the lower and the upper copy kept in turn (per bin rms 0.08-0.28% against plain halves, 26-100 keV within 0.013%; the rule of 0030, always the lower copy, was off by -3.95 to +5.22% per bin). What cannot be repaired is flagged box_fault: a box on without events, a silent box with no working box, boxes not alike. (2) Identity checks of the trial (scratch, emul31): the eleven repaired exposures (fill: P0501293008, P0501293081, P0601293118-122; doubled: P0601293107, 108, 109, 117), read as they were, equal the old table second by second, and 12 unaffected exposures equal it; the cache differs from D:/NeuBacH/m2_forward/cache_all only inside those exposures (inputs 97334 s, counts 17423 s; states and masks identical). Against the files of the single experiments: P0501293008 and P0501293081 equal 0029 to rounding, the five of August differ by rms 0.056% (largest 0.124%: shares now without the doubled 117); the counts of the doubled seconds differ from 0030 by x1.0006-1.0018 in total, per bin -3.2 to +2.5% (the thinning rule). (3) Attribution on the far quarters: with the fits of the reference and only the inputs repaired, 188 of 198 observations keep their raw prediction exactly; the sd of the 26-100 keV residuals goes 3.241 -> 0.972. The fits made again add per observation mean -0.034, sd 0.117 (in sigma) at 26-100 keV. (4) The reference with the nine observations deleted (deleted31.py; rule of 2026-12-04), far quarters: trees sigma_26-100 0.949, shape_tilt 0.983, bias_26-100 -1.208; product sigma 0.943, tilt 0.873, bias -0.696. The trial gives trees 0.981 / 0.983 / -1.236 and product 0.913 / 0.848 / -0.720: the repair equals deletion within the bootstrap errors. The mean residual of the far quarters is more negative than in the reference (-0.55 -> -1.24 trees) because nine observations that stood 2-7% high no longer hide it; with them deleted it is -1.21. That bias is the state of the model, shown, not made, by this card; the control on it carries the predicted value. (5) What the fit loses: 17141 usable s flagged, of which before the cut 356 s of training and 16 s of validation (frozen shield telemetry 180 s, box_fault 192 s). Four control fits of seed 0 (scratch seed31): the fit is reproducible bit by bit (old cache, current code = reference fit); new cache with all flagged seconds kept = reference fit exactly; frozen seconds left out alone: Crab-new prediction at 26-100 keV changes by -0.003%; box_fault left out alone: -0.70% (all four seeds of the trial: -0.55 to -0.89% against their reference seed, the spread among seeds being 0.2%). The 192 s are in 28 observations; 135 of them are three stretches (P0301293075 36 s, P0401293030 57 s, P0401293110 42 s) in which the rate is 83-98% below that of the observation: a box counted as on that delivers hardly an event, a deviance worth tens of thousands of ordinary seconds. Their removal is the reason the calibrations of the trial root differ from those of the reference beyond the noise of a fit (exposure loss k by up to 16%, Crab probe bias in the added time -2.69 -> -2.52%) and the Crab-new product pair_chi2 goes 117.86 -> 112.22 in the trial. (6) Found on the way, not part of this card: the error model of the era before 2020-08 has inflation 1.00 in the reference and 19.76 in the trial; nuisance._inflate falls back to 1.0 when the factor lies beyond its bracket of 20, so the reference had the fallback and the trial is just inside. The suites of this card (from 2023 on) use the era after, where the factor is 1.336 -> 1.335. Goes to the backlog. (7) Variants tried before registration: the absolute criterion for a silent box (ratio below 0.5) next to the relative one, and its repair at the edge where one box is on alone (one second of P050129303701); the parity window 9 -> 3 s; the thinning rule (ceil -> alternating); shares with and without P0601293117; a first trial chain with the default fit options (2 monitors instead of the 29 of the reference; discarded, root emul31/root, not used for any number here); a tolerance of 1e-12 for deciding which rows changed (after the trial: rolling sums carry rounding of 4e-16 through an exposure; the rows file of the final build is smaller than the trial's 119928 s, the cache is float32 and is not affected); fit.py --keep for the control fits. Predicted values of targets and controls are those of the trial scorecard at the stage named (emul31/emulation.json, gate comparison against D:/NeuBacH/runs/0025-fixed-length-reference).",
+ "change": "Code committed in 24d29b3 (src/neubach/data/dataset.py, src/neubach/products/background.py, scripts/m2/box_shares.py, input_table.py, cache.py, fit.py, predict.py). Built after registration under E:/NeuBacH: inputs_v1/box_shares.parquet (box_shares.py over D:/NeuBacH/reduced3), inputs_v1/ (input_table.py from D:/NeuBacH/y17_25r/table.parquet: table, rows, flags, wide_band), inputs_v1/cache_all (cache.py --all with D:/NeuBacH/m2_forward/states.npz), root m2_f22in1 by forward_all.sh with CACHE_BLANK=inputs_v1/cache_all, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows inputs_v1/rows.parquet' and the fit options of E:/NeuBacH/m2_f22w4L/fits/all/log.json (--epochs 120 --last, 29 monitors): 16 fits, cross-predictions, forward predictions, the Crab sets crab_m2f22in1 and crab_new_m2f22in1, calibrations. The Crab tables and caches are unchanged (no Crab exposure is acted on). Scorecard config docs/experiments/0031-input-table.config.json: as the reference's, predictions of the new root, for the blank suites the wide_band.parquet of inputs_v1. Gate baseline D:/NeuBacH/runs/0025-fixed-length-reference. Run directory D:/NeuBacH/runs/0031-input-table.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.5,
+   "predicted": "3.313 -> 0.981 (trees stage of the trial; with the nine deleted 0.949)"
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "by": 0.4,
+   "predicted": "1.736 -> 0.913 (product stage; deleted 0.943)"
+  },
+  {
+   "metric": "blank_far.trees.shape_tilt",
+   "by": 0.08,
+   "predicted": "1.131 -> 0.983 (trees stage; deleted 0.983)"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.product.shape_tilt",
+   "within": 0.15,
+   "predicted": "0.965 -> 0.848, moves by 0.117 to the better (product stage; with the nine deleted 0.873)"
+  },
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "within": 0.75,
+   "predicted": "-0.552 -> -1.236, worse by 0.684 (trees stage); with the nine deleted -1.208, worse by 0.656: the tolerance is the predicted value plus 0.07"
+  },
+  {
+   "metric": "blank_far.product.bias_26-100",
+   "within": 0.3,
+   "predicted": "-0.468 -> -0.720, worse by 0.252 (product stage); deleted -0.696"
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.008,
+   "predicted": "1.97496 -> 1.97874, moves by 0.0038 to the better: seconds of the repaired boxes become usable, box_fault seconds are left out (product stage; bootstrap error 0.0025)"
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.06,
+   "predicted": "-0.065 -> -0.093, worse by 0.028 (trees stage; bootstrap error 0.024)"
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.03,
+   "predicted": "0.883 -> 0.899, worse by 0.015 (trees stage; bootstrap error 0.008)"
+  },
+  {
+   "metric": "blank_near.trees.shape_tilt",
+   "within": 0.02,
+   "predicted": "0.5319 -> 0.5308 (trees stage)"
+  },
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.03,
+   "predicted": "0.683 -> 0.686 (product stage; bootstrap error 0.010)"
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 3.2,
+   "predicted": "117.41 -> 117.34 (trees stage; bootstrap error 1.6)"
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 8.0,
+   "predicted": "117.86 -> 112.22, moves by 5.64 to the better, by the 192 faulty seconds left out of the fit (product stage; bootstrap error 1.3)"
+  },
+  {
+   "metric": "crab_forward.product.pair_chi2",
+   "within": 10.0,
+   "predicted": "270.04 -> 265.33 (product stage; bootstrap error 9.5, three observations)"
+  },
+  {
+   "metric": "crab_forward.product.index_scatter",
+   "within": 0.0004,
+   "predicted": "0.005567 -> 0.005764, worse by 0.0002 (product stage; three observations, bootstrap error 0.0001)"
+  },
+  {
+   "metric": "crab_new_forward.trees.index_scatter",
+   "within": 0.00025,
+   "predicted": "0.002410 -> 0.002442 (trees stage; bootstrap error 0.00012)"
+  }
+ ],
+ "controls_note": "A control of the gate is the absolute movement of the metric, so every tolerance is the movement the trial predicts plus a margin; which way the metric is predicted to move is written with it.",
+ "observations_change": false,
+ "cost": "box shares 12 min, input table and cache about 40 min, 16 fits on the GPU about 20 min, predictions and calibrations about 25 min, one scorecard about 15 min"
+}
