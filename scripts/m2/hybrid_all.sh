@@ -12,7 +12,8 @@ T=$1; S=$2; NEW=$3; CT=$4; CS=$5; CF=$6; CNT=$7; CNS=$8; CNF=$9
 PY=".venv/Scripts/python.exe -I"
 M=$NEW/models_live; L=$NEW/logs
 mkdir -p $NEW $L $M $CF $CNF $NEW/cross_live
-for f in table.parquet wide_band.parquet csi_gain.parquet csi_peaks.parquet; do [ -f $NEW/$f ] || cp -p $T/$f $NEW/$f; done
+[ -f $NEW/table.parquet ] || $PY scripts/m2/root.py $T $NEW 0 --table-only > $L/root.log 2>&1      # the columns the calibrations read, not a copy of the table
+for f in wide_band.parquet csi_gain.parquet csi_peaks.parquet; do [ -f $NEW/$f ] || cp -p $T/$f $NEW/$f; done
 for f in features.json blind_lo.txt blind_hi.txt; do [ -f $M/$f ] || cp -p $T/models_live/$f $M/$f; done
 [ -f $NEW/predictions_any_elevation.parquet ] || $PY scripts/m2/hybrid.py $T/predictions_any_elevation.parquet $S/predictions_any_elevation.parquet $NEW/predictions_any_elevation.parquet $HYBRID_OPTS > $L/hybrid_cross.log 2>&1
 [ -f $NEW/cross_live/test_predictions.parquet ] || cp $NEW/predictions_any_elevation.parquet $NEW/cross_live/test_predictions.parquet

@@ -19,6 +19,10 @@ Rows before the first second of the cache are dropped (no dose states before 201
 observations than the template. Seconds with a missing input or state get NaN, as the ratio trees of 0008 gave
 where the monitor was missing.
 
+Seeds: next to a fit <fits>/<tag>/model.pt, fits of the same data with other seeds in <fits>/<tag>_s<seed>/ are found by
+themselves, and the prediction is the mean of the rates of all of them (the fit of one seed has a randomness of its own:
+docs/experiments/0023-csi-step.md).
+
 --folds: cross-predictions. A row of the template with fold k is predicted by <fits dir>/<tag prefix><k>/model.pt,
 the fit that left the observations of that fold out (fit.py --exclude <template> k).
 """
@@ -73,16 +77,22 @@ def main():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
         order = np.argsort(r)                                                         # the cache is read in its own order
-        saved = M2.Saved(path)
-        log_s = None
-        if saved.csi_coef is not None:           # the CsI scale of every observation, from its own usable seconds (0022)
-            log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool), saved.csi_threshold)[r[order]]
-        rate = saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s)
+        paths = [Path(path)] + sorted(Path(path).parent.parent.glob(Path(path).parent.name + "_s*/model.pt"))      # the same fit with other seeds
+        rate = 0.0
+        for one in paths:
+            saved = M2.Saved(one)
+            log_s = None
+            if saved.csi_coef is not None:           # the CsI scale of every observation, from its own usable seconds (0022)
+                log_s = M2.csi_log_scale(x, feats, meta.obsid.to_numpy(), saved.csi_coef, meta.mask_wide.to_numpy(bool), saved.csi_threshold)[r[order]]
+            rate = rate + saved.rate(x[r[order]], feats, states[r[order]], edge="--edge" in sys.argv, log_scale=log_s) / len(paths)
         pred[place[t[order]]] = rate * live[r[order], None]
         if days:
             per = pd.read_parquet(Path(path).parent / "per_observation.parquet")
-            per = per[per.live > 1000]
             S_ = [c.replace("p_", "s_") for c in P]
+            for one in paths[1:]:                          # the neighbours as the mean of the seeds predicts them
+                per[P] = per[P] + pd.read_parquet(one.parent / "per_observation.parquet")[P].reindex(per.index)
+            per[P] = per[P] / len(paths)
+            per = per[per.live > 1000]
             usable = ~per.index.isin(obs_fold.index[obs_fold == k]) if "--folds" in sys.argv else np.ones(len(per), bool)
             mine = np.unique(obs_code[t])
             fac = np.ones((len(obs_names), D.N_SPEC))
@@ -93,7 +103,7 @@ def main():
             pred[place[t]] *= fac[obs_code[t]].astype(np.float32)
             print(f"   neighbours within {days:.0f} d: {int((fac[mine] != 1).any(1).sum())} of {len(mine)} observations corrected; factor at 26-100 keV "
                   f"{fac[mine][:, :21].mean(1).min():.3f} to {fac[mine][:, :21].mean(1).max():.3f}", flush=True)
-        print(f"{path}: {len(t)} s", flush=True)
+        print(f"{path}: {len(t)} s, mean of {len(paths)} fit(s)", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     writer, a = None, 0
     for batch in file.iter_batches(batch_size=BATCH):

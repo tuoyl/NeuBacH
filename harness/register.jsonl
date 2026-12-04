@@ -20,3 +20,4 @@
 {"id": "0021", "sha256": "088b0958ceeffaa17428a162", "when": "2026-12-03T20:35:31", "file": "docs\\experiments\\0021-csi-colours.json", "code": "34f10636a933846ee0bbdbcb"}
 {"id": "0022", "sha256": "146546be81323f82aa748140", "when": "2026-12-03T21:11:23", "file": "docs\\experiments\\0022-csi-scale.json", "code": "34f10636a933846ee0bbdbcb"}
 {"id": "0023", "sha256": "f1bfadb4096fb49017384c39", "when": "2026-12-03T21:57:58", "file": "docs\\experiments\\0023-csi-step.json", "code": "a65f31d662d837d81da4fc11"}
+{"id": "0024", "sha256": "d679476f69a8d789ba35031c", "when": "2026-12-03T23:26:31", "file": "docs\\experiments\\0024-ensemble-csi-step.json", "code": "a65f31d662d837d81da4fc11"}

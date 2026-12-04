@@ -11,6 +11,8 @@
 # forward predictions. Nothing existing is overwritten.
 # CACHE_BLANK, CACHE_CRAB, CACHE_CRAB_NEW in the environment name other caches (e.g. those made from the launch on,
 # with the dose states of dose_states.py --before); FIRST is then the first mission second of the table of the new root.
+# SEEDS in the environment (e.g. "1 2 3"): every fit is repeated with these seeds (tags fold_K_sN, all_sN) and predict.py
+# averages the rates of all seeds of a fit.
 # PREDICT_OPTS in the environment is passed to every call of predict.py (e.g. --edge).
 # What uses data after the cut although the fit does not: as for the trees (forward_all.sh of scripts/cross_year), the
 # exposure loss and the CsI gain table.
@@ -27,6 +29,12 @@ for k in 0 1 2; do
   [ -f $NEW/fits/fold_$k/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag fold_$k --exclude $SRC/predictions_any_elevation.parquet $k --no-compare "$@" > $L/fit_fold_$k.log 2>&1
 done
 [ -f $NEW/fits/all/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag all --no-compare "$@" > $L/fit_all.log 2>&1
+for s in $SEEDS; do
+  for k in 0 1 2; do
+    [ -f $NEW/fits/fold_${k}_s$s/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag fold_${k}_s$s --seed $s --exclude $SRC/predictions_any_elevation.parquet $k --no-compare "$@" > $L/fit_fold_${k}_s$s.log 2>&1
+  done
+  [ -f $NEW/fits/all_s$s/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag all_s$s --seed $s --no-compare "$@" > $L/fit_all_s$s.log 2>&1
+done
 echo "fits done"; date
 [ -f $NEW/predictions_any_elevation.parquet ] || $PY scripts/m2/predict.py $SRC/predictions_any_elevation.parquet $CB $NEW/predictions_any_elevation.parquet --folds $NEW/fits fold_ $PREDICT_OPTS > $L/predict_cross.log 2>&1
 [ -f $NEW/cross_live/test_predictions.parquet ] || cp $NEW/predictions_any_elevation.parquet $NEW/cross_live/test_predictions.parquet
