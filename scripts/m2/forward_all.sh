@@ -14,6 +14,8 @@
 # SEEDS in the environment (e.g. "1 2 3"): every fit is repeated with these seeds (tags fold_K_sN, all_sN) and predict.py
 # averages the rates of all seeds of a fit.
 # PREDICT_OPTS in the environment is passed to every call of predict.py (e.g. --edge).
+# CACHE_CROSS in the environment: the cache of the three fold fits and of the cross-predictions, when it differs from that
+# of the fit on everything (0037: dose states that, for every observation, rest only on the other folds).
 # What uses data after the cut although the fit does not: as for the trees (forward_all.sh of scripts/cross_year), the
 # exposure loss and the CsI gain table.
 set -e
@@ -21,22 +23,22 @@ SRC=$1; NEW=$2; CUT=$3; CRABT=$4; CRABF=$5; CRABNT=$6; CRABNF=$7
 shift 7
 PY=".venv/Scripts/python.exe -I"
 C=D:/NeuBacH/m2_forward
-CB=${CACHE_BLANK:-$C/cache_all}; CC=${CACHE_CRAB:-$C/cache_crab}; CN=${CACHE_CRAB_NEW:-$C/cache_crab_new2}
+CB=${CACHE_BLANK:-$C/cache_all}; CX=${CACHE_CROSS:-$CB}; CC=${CACHE_CRAB:-$C/cache_crab}; CN=${CACHE_CRAB_NEW:-$C/cache_crab_new2}
 M=$NEW/models_live; L=$NEW/logs
 mkdir -p $NEW $L $CRABF $CRABNF $NEW/cross_live
 $PY scripts/m2/root.py $SRC $NEW $FIRST > $L/root.log 2>&1
 for k in 0 1 2; do
-  [ -f $NEW/fits/fold_$k/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag fold_$k --exclude $SRC/predictions_any_elevation.parquet $k --no-compare "$@" > $L/fit_fold_$k.log 2>&1
+  [ -f $NEW/fits/fold_$k/model.pt ] || $PY scripts/m2/fit.py $CX $NEW/fits --cut $CUT --tag fold_$k --exclude $SRC/predictions_any_elevation.parquet $k --no-compare "$@" > $L/fit_fold_$k.log 2>&1
 done
 [ -f $NEW/fits/all/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag all --no-compare "$@" > $L/fit_all.log 2>&1
 for s in $SEEDS; do
   for k in 0 1 2; do
-    [ -f $NEW/fits/fold_${k}_s$s/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag fold_${k}_s$s --seed $s --exclude $SRC/predictions_any_elevation.parquet $k --no-compare "$@" > $L/fit_fold_${k}_s$s.log 2>&1
+    [ -f $NEW/fits/fold_${k}_s$s/model.pt ] || $PY scripts/m2/fit.py $CX $NEW/fits --cut $CUT --tag fold_${k}_s$s --seed $s --exclude $SRC/predictions_any_elevation.parquet $k --no-compare "$@" > $L/fit_fold_${k}_s$s.log 2>&1
   done
   [ -f $NEW/fits/all_s$s/model.pt ] || $PY scripts/m2/fit.py $CB $NEW/fits --cut $CUT --tag all_s$s --seed $s --no-compare "$@" > $L/fit_all_s$s.log 2>&1
 done
 echo "fits done"; date
-[ -f $NEW/predictions_any_elevation.parquet ] || $PY scripts/m2/predict.py $SRC/predictions_any_elevation.parquet $CB $NEW/predictions_any_elevation.parquet --folds $NEW/fits fold_ $PREDICT_OPTS > $L/predict_cross.log 2>&1
+[ -f $NEW/predictions_any_elevation.parquet ] || $PY scripts/m2/predict.py $SRC/predictions_any_elevation.parquet $CX $NEW/predictions_any_elevation.parquet --folds $NEW/fits fold_ $PREDICT_OPTS > $L/predict_cross.log 2>&1
 [ -f $NEW/cross_live/test_predictions.parquet ] || cp $NEW/predictions_any_elevation.parquet $NEW/cross_live/test_predictions.parquet
 [ -f $CRABF/predictions.parquet ] || $PY scripts/m2/predict.py $CRABT/predictions.parquet $CC $CRABF/predictions.parquet --model $NEW/fits/all/model.pt $PREDICT_OPTS > $L/predict_crab.log 2>&1
 [ -f $CRABNF/predictions.parquet ] || $PY scripts/m2/predict.py $CRABNT/predictions.parquet $CN $CRABNF/predictions.parquet --model $NEW/fits/all/model.pt $PREDICT_OPTS > $L/predict_crab_new.log 2>&1

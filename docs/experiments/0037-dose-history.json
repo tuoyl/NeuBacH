@@ -1,0 +1,65 @@
+{
+ "id": "0037",
+ "title": "Unified model, dose history: the modelled dose before the measured housekeeping (launch to 2018-12) corrected month by month from the activation it left in the blank sky, per fold; the fits of 0035 made again on it",
+ "hypothesis": "The slow wave of the unified model before 2020 (0035: model 2-2.5 % high in 2017-11/12, 1.5 % low in the second half of 2018, zero from 2019 on) comes from the dose history: before 2019 the dose is not measured (map on the modelled orbit, scaled to the housekeeping), and against the measured housekeeping of 2019-01 to 2020-06 that map is off by 7.7 % (sd of the ratio over 10 days; 4.8 % over quarters; +37 % in the storm of 2019-09). Activation is 19 % of the rate at 26-100 keV, so errors of that size give residuals of 1-2 %. If so, a relative error per month of the modelled dose, inferred from OTHER observations through the activation weights of the model, must reduce the residual of an observation that took no part in the inference, and must do so only where the dose is modelled.",
+ "mechanism": "States are linear in the dose: an error delta_j of month j changes the rate of bin i by delta_j * sum_k w_ki a_k^(j)(t). scripts/m2/dose_scale.py infers 19 monthly delta (2017-06 to 2018-12, Gaussian prior sd 0.08) by weighted least squares from the cross-predicted residuals of the fits of 0035 (four seeds), once per fold from the observations of the other two folds and once from all; the states are rebuilt with dose * (1 + delta) and the model is fitted again. One pass, no iteration. Seen before registration (all of it; scratch e36/, no chain and no scorecard was run): (1) cross-validation of two other variants on seed 0 (activation removed from the detector's own monitors, all states / the three slow ones): scatter of the cross-predicted residual 26-100 keV before | after 2020-06 1.237 | 0.953 and 1.230 | 0.952 against 1.330 | 0.976 (four reference seeds: 1.273-1.330 | 0.954-0.976); the period means of the wave did not move, so that is not the cause and it is not in this card. (2) The blind detector against its own model of shield monitors and dose states is 2-3 % low in 2017-11/12, as the science detectors. (3) The inference with months of the modelled era that have observations (2017-11 to 2018-12), seed 0, held out by fold: scatter inside those months 1.565 -> 1.139 (fitted in sample 0.941); the same inference on the MEASURED months 2019-01 to 2020-06 as a null test: held out 1.067 -> 1.043 (in sample 0.900): the months of a measured dose give nothing to a held-out observation, those of a modelled dose do. Priors 0.03, 0.08, 0.3 were tried (held out 1.130, 1.139; in sample the same): the data decide, 0.08 is kept as the measured size of the map error. (4) The registered inference (E:/NeuBacH/dose_scale/v1.json, four seeds, 265 observations before 2020-06): held out 26-100 keV 1.513 -> 1.088 before 2019 and 1.287 -> 1.057 to 2020-06; 35-50 keV 1.646 -> 1.297, 73-102 keV 1.597 -> 1.232, 64-73 keV 1.495 -> 1.249, 102-154 keV 1.260 -> 1.283 (no gain). delta of all observations: within +-0.08 except 2017-09 +0.12, 2018-09 +0.16 and 2017-10 -0.45; the three folds agree on the sign for 2017-12 and 2018-04 to 2018-06, 2018-09 to 2018-12 and scatter by about 0.05 otherwise; 2017-10 and 2017-11 are degenerate (fold 0: -0.07 and -0.20, folds 1, 2: -0.51, -0.63 and -0.04, -0.02). What this cannot tell: any slow error of the model before 2019 that is not in the measured years would be absorbed in the same way; the delta are 'what the dose would have to be', not a measurement of it. 2017-10 at -0.45 is far outside the prior: either the dose of the month before the first observation is that wrong (no recorded monitor before 2017-11 at all) or something else of the start is absorbed. The measurement that would decide is the continuous housekeeping of 2017-2018, which is not readable on the server.",
+ "change": "New: scripts/m2/dose_scale.py (infer, apply); forward_all.sh takes CACHE_CROSS (cache of the fold fits and cross-predictions). No change of src/. Caches written before registration (copies with other states, everything else linked): E:/NeuBacH/inputs_v1/cache_all_ld (delta of all), cache_all_ldx (every observation with the delta of its own fold, so its states do not rest on its own counts), E:/NeuBacH/dose_scale/cache_crab_ld, cache_crab_new_ld (delta of all). New root E:/NeuBacH/m2_alld1 by forward_all.sh D:/NeuBacH/y17_25r <root> 1e12 with FIRST=0, CACHE_BLANK=cache_all_ld, CACHE_CROSS=cache_all_ldx, CACHE_CRAB, CACHE_CRAB_NEW the two above, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows E:/NeuBacH/inputs_v1/rows.parquet', --epochs 120 --last, the 27 monitors: everything else as 0035. Crab E:/NeuBacH/crab_m2alld1, crab_new_m2alld1. Config docs/experiments/0037-dose-history.config.json (that of 0035 with the new root). Judged against the run of 0035 (D:/NeuBacH/runs/0035-unified-v1-status), not against the baseline trees: the card asks whether this step moves the unified model. Run directory D:/NeuBacH/runs/0037-dose-history.",
+ "targets": [
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "by": 0.12,
+   "note": "0035: 1.274; the held-out estimate is a factor 0.82"
+  },
+  {
+   "metric": "blank.trees.sigma_35-50",
+   "by": 0.15,
+   "note": "0035: 1.631"
+  },
+  {
+   "metric": "blank.trees.sigma_73-102",
+   "by": 0.15,
+   "note": "0035: 1.557"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.trees.shape_line",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.product_level.sigma_27-35",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_new.product_level.sigma_102-154",
+   "within": 0.08
+  },
+  {
+   "metric": "blank.product_level.sigma_102-154",
+   "within": 0.08
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  },
+  {
+   "metric": "crab_after.product.pair_chi2",
+   "within": 8.0
+  },
+  {
+   "metric": "crab_after.trees.pair_chi2",
+   "within": 8.0
+  }
+ ],
+ "controls_note": "A control is the absolute movement of a metric that should not move: the suites after 2020-06 see nothing of the dose before 2019 (their states are unchanged; only the refit moves them), and 102-154 keV showed no gain held out. Quantities expected to move are read by rules fixed here and reported whatever the gate says: (a) blank.product.sigma_26-100 (0035: 1.031) must fall by at least 0.08 and blank.product.inject_10.pull (1.354) must not rise; (b) of the seven biases per band of blank at the trees and at the product stage, none whose |bias| is below 0.3 in 0035 may end more than 0.2 further from zero; (c) blank.trees.shape_line (0.941) and blank.product.shape_line (0.696) must not rise by more than 0.05; blank.product_level.sigma_27-35 (0.969) must not rise by more than 0.05; (d) crab_tested (2017-11 to 2021-03, the Crab of the modelled era is in it; its states use the delta of all blank sky and no Crab count): product pair_chi2 (132.3) must not rise by more than 5, product index_scatter (0.0065) not by more than 0.0005, product chi2_dof (1.136) not by more than 0.03; (e) the count of guarded metrics worse against the BASELINE trees (0035: 39) and of absolute standards met (0035: 9 of 16) is reported from a second gate reading against D:/NeuBacH/runs/0007-calibration-by-era, for the record only. If the gate accepts and (a)-(d) hold, the corrected dose history enters the unified model (v2) after the skeptic. If the gate accepts and one of (a)-(d) fails, it goes to the user as a trade-off. If the gate rejects, the dose history stays as it is and the request for the housekeeping of 2017-2018 is the only way left for this item.",
+ "observations_change": false,
+ "cost": "16 fits one at a time on the GPU (about 3.5 min each), predictions and calibrations about 25 min, one scorecard about 20 min"
+}
