@@ -2,6 +2,8 @@
 
     python -I scripts/m2/add_states.py <states.npz> <cache in> <cache out> <tau in hours>[,<tau>...] <name>[,<name>...]
 
+A time constant written a>b is a chain of two steps (parent a, daughter b): the dose through both filters in a row.
+
 The new states are the dose of states.npz (60 s grid from launch) through the same first-order filter as the others
 (dose_states.py), read at the time of every row by interpolation as cache.py does. The other files are linked.
 states.npy and names.json ("states", "tau_h") get the new columns at the end.
@@ -19,7 +21,7 @@ from scipy.signal import lfilter
 
 def main(argv):
     z, src, out = np.load(argv[0]), Path(argv[1]), Path(argv[2])
-    taus, new = [float(x) for x in argv[3].split(",")], argv[4].split(",")
+    taus, new = [[float(v) for v in x.split(">")] for x in argv[3].split(",")], argv[4].split(",")
     assert len(taus) == len(new)
     grid, dose = z["time"], z["dose"].astype(float)
     names = json.load(open(src / "names.json"))
@@ -35,11 +37,14 @@ def main(argv):
     res = np.lib.format.open_memmap(out / "states.npy", "w+", np.float32, (old.shape[0], old.shape[1] + len(taus)))
     res[:, :old.shape[1]] = old
     for k, th in enumerate(taus):
-        a = np.exp(-60.0 / (th * 3600.0))
-        res[:, old.shape[1] + k] = np.interp(t, grid, lfilter([1 - a], [1, -a], dose))
+        x = dose
+        for step in th:
+            a = np.exp(-60.0 / (step * 3600.0))
+            x = lfilter([1 - a], [1, -a], x)
+        res[:, old.shape[1] + k] = np.interp(t, grid, x)
     res.flush()
     names["states"] = list(names["states"]) + new
-    names["tau_h"] = [float(x) for x in names["tau_h"]] + taus
+    names["tau_h"] = [float(x) for x in names["tau_h"]] + [th[-1] if len(th) == 1 else th for th in taus]
     json.dump(names, open(out / "names.json", "w"), indent=1)
     for f in ("x.npy", "y.npy", "meta.parquet"):
         try:

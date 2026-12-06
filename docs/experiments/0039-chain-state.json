@@ -1,0 +1,48 @@
+{
+ "id": "0039",
+ "title": "Unified model: one more activation state, a two-step chain (the dose through the 86-day filter twice), for the delayed build-up of the 67 keV line region after launch",
+ "hypothesis": "The slow wave of the unified model before 2019 (0035: model high in 2017-11/12, low in the second half of 2018, largest at 61-76 keV) is in part a build-up after launch that starts more slowly than any non-negative sum of single exponentials of the dose can: an activity fed through an intermediate nuclide (parent -> daughter) answers the dose with the convolution of two exponentials. The model has only single-step states (0.6 h to 1 y), so it predicts the first months too high and compensates later. If so, a state made by passing the dose through two filters in a row, with a non-negative weight like the others, must reduce the cross-predicted scatter at 61-76 keV before 2020-06 in a real refit, and must leave the later years where they are.",
+ "mechanism": "scripts/m2/add_states.py adds to a cache the state '86d2': the dose history of states_launch.npz through the 86-day filter (2056.7 h) twice. The model is otherwise that of 0035 (27 monitors, seven states, constant, --epochs 120 --last, seeds 0-3, three fold fits and one on everything); the new state gets a weight per bin >= 0 like the others. Which nuclides: not identified; 86 d is the lifetime of I-125 (the 67 keV sum line), a second step of similar length is what the data prefer among the variants below, and the card does not claim more than the shape of the response. Seen before registration (all of it; scratch e39/, docs/backlog.md item 6; no chain and no scorecard was run): (1) ruled out first: the dose history (measured particle monitor of the exposures: map off by about 5 % per month, zero-parameter correction gives 26-100 keV before 2019 1.513 -> 1.522; SAA strength of 2017-07 to 10 at recorded positions 0.89-1.03 of the reference), a longer single state (2, 3.75, 8, 30 y: nothing held out), a per-detector effect (all 18 detectors alike, shares stable to about 1 %, live fraction constant). (2) Linear overlays on the residuals of 0035: unconstrained regression on the slow states plus a 110-222 d state gave 1.513 -> 1.00 held out by fold, but the real refit with a single 173 d state (seed 0, three folds; also with 3.75 y) gave nothing at 26-100 keV (before | after 2020-06: 1.271 | 0.971 and 1.273 | 0.969 against four reference seeds 1.273-1.330 | 0.954-0.976) and 64-73 keV 1.195 and 1.176 | 0.832 and 0.822 (reference 1.494-1.525 | 0.838-0.868): the unconstrained gain was a difference of two build-up curves. That difference is what a two-step chain is, so chains were tried with the constraints of the model (total weight of an old state >= 0, new >= 0), held out by fold, 26-100 and 64-73 keV before 2019: 0035 1.513, 1.902; re-partition only 1.371, 1.806; +173d 1.250, 1.257; +86d>173d 1.193, 1.191; +86d>86d 1.159, 0.911; +19d>173d 1.234, 1.163; +173d>173d 1.268, 1.529; +86d>1y, +1y>1y, +3.98y>83d: as re-partition only. (3) Real refits of two chains, seed 0, three folds (cross-predicted scatter in %, before | after 2020-06; reference seeds in brackets): 86d>86d: 26-100 keV 1.204 | 0.973 [1.273-1.330 | 0.954-0.976], 35-50 keV 1.547 | 1.145 [1.625-1.671 | 1.132-1.156], 64-73 keV 0.851 | 0.810 [1.494-1.525 | 0.838-0.868], 73-102 keV 1.384 | 0.987 [1.587-1.625 | 0.986-1.016], 102-154 keV 1.353 | 1.208, 154-258 keV 1.668 | 1.615 [1.584-1.619 | 1.590-1.604]; the 67 keV bins against their neighbours 0.913 | 0.905 [1.243-1.246 | 0.949-0.957]; per bin (scatter beyond counting, before 2020-06) the bins 12-16 (61-76 keV) go from 1.1-2.2 to 0.7-1.7, no bin below 150 keV rises by more than 0.1, the bins above 154 keV rise by 0.0-0.1; the fit gives the new state 4 % of the rate at 26-100 keV. 86d>173d: 26-100 keV 1.283 | 0.974, 64-73 keV 1.133 | 0.844, 102-154 keV 1.486 | 1.220: worse, not taken. The period means at 26-100 keV move little with 86d>86d (2017-11/12 -2.1 -> -1.6 %, second half of 2018 +1.0 -> +0.8 %): the wave of the LEVEL is mostly not this and stays open. What the checks cannot tell: whether four seeds and the calibrations keep the gain at the product stage, and what the Crab of the early years does.",
+ "change": "New: scripts/m2/add_states.py (written before registration, also the caches: E:/NeuBacH/inputs_v1/cache_all_lc from cache_all_l, E:/NeuBacH/chain/cache_crab_lc and cache_crab_new_lc from D:/NeuBacH/m2_forward/cache_crab_l and cache_crab_new_l; copies with one more state column, everything else linked). No change of src/. New root E:/NeuBacH/m2_allc1 by forward_all.sh D:/NeuBacH/y17_25r <root> 1e12 D:/NeuBacH/crab_r5 E:/NeuBacH/crab_m2allc1 D:/NeuBacH/crab_new5 E:/NeuBacH/crab_new_m2allc1 with FIRST=0, CACHE_BLANK=cache_all_lc, CACHE_CRAB, CACHE_CRAB_NEW the two above, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows E:/NeuBacH/inputs_v1/rows.parquet', --epochs 120 --last, the 27 monitors: everything else as 0035. NEUBACH_ERROR_SHAPES is not set (the error model of 0035; 0038 is a separate question with the user). Config docs/experiments/0039-chain-state.config.json (that of 0035 with the new root). Judged against the run of 0035 (D:/NeuBacH/runs/0035-unified-v1-status). Run directory D:/NeuBacH/runs/0039-chain-state.",
+ "targets": [
+  {
+   "metric": "blank.trees.sigma_64-73",
+   "by": 0.25,
+   "note": "0035: 1.444; seed-0 cross-validation before 2020-06 1.50 -> 0.85"
+  },
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "by": 0.04,
+   "note": "0035: 1.274; seed-0 cross-validation 1.27-1.33 -> 1.20"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.product_level.sigma_27-35",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_new.product_level.sigma_102-154",
+   "within": 0.08
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  },
+  {
+   "metric": "crab_after.product.pair_chi2",
+   "within": 8.0
+  }
+ ],
+ "controls_note": "The controls are quantities the refit of the pre-registration check left where they were (after 2020-06 the cross-validated scatter with the new state is inside the range of the reference seeds); this is measured on one seed, not assumed from 'the inputs did not change'. Quantities expected to move, or that failed in 0037, are read by rules fixed here and reported whatever the gate says: (a) blank.product.sigma_64-73 (0035: 1.047) must fall by at least 0.10 and blank.product.sigma_26-100 (1.031) must not rise by more than 0.02; (b) blank.trees.shape_line (0.941), blank.product.shape_line (0.696), blank_new.trees.shape_line (0.712) and blank_new.product.shape_line (0.639) must not rise by more than 0.05; (c) sigma_154-258 of blank at the three stages (1.542, 1.083, 1.083) must not rise by more than 0.08; (d) of the seven biases per band of blank and of blank_new at the trees and at the product stage, none whose |bias| is below 0.3 in 0035 may end more than 0.2 further from zero; (e) crab_tested at the product stage: pair_chi2 (132.3) must not rise by more than 5, index_scatter (0.00645) not by more than 0.0005, chi2_dof (1.136) not by more than 0.03; (f) blank.product.inject_10.pull (1.354) must not rise by more than 0.03; (g) the count of guarded metrics worse against the BASELINE trees (0035: 39) and of absolute standards met (0035: 9 of 16) from a second gate reading against D:/NeuBacH/runs/0007-calibration-by-era, for the record only. If the gate accepts and (a)-(f) hold, the chain state enters the unified model (v2) after the skeptic. If the gate accepts and one of (a)-(f) fails, or the gate rejects only on quantities that (a)-(f) allow, it goes to the user as a trade-off. Otherwise the state does not enter.",
+ "observations_change": false,
+ "cost": "16 fits one at a time on the GPU (about 3.5 min each), predictions and calibrations about 75 min, one scorecard about 27 min"
+}
