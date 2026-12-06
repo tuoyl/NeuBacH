@@ -17,6 +17,7 @@ keeps a change of the background level from being read as a source and the other
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 import numpy as np
@@ -30,6 +31,11 @@ from neubach.eval.systematics import intrinsic_dispersion
 LINES_KEV = (67.3, 39.9, 191.0, 31.0, 56.0, 77.0, 210.0)
 RESOLUTION = 0.585          # sigma = RESOLUTION * sqrt(E / keV) keV
 REST_NODES = 6              # values that describe the remainder per bin along the spectrum
+# Environment variable naming a file of further shapes (scripts/m2/activation_shapes.py: ``names`` and ``rate``
+# [shape, bin] in counts per second): the spectra of the activation components of a structured model, whose amplitudes
+# vary with the dose history. They are shapes of that model's own error; a root of trees has none and the variable is
+# then not set.
+EXTRA = "NEUBACH_ERROR_SHAPES"
 
 
 def line_shape(edges_kev: np.ndarray, energy: float) -> np.ndarray:
@@ -54,13 +60,22 @@ def gain_shape(edges_kev: np.ndarray, rate: np.ndarray) -> np.ndarray:
 
 
 def shapes(edges_kev: np.ndarray, rate: np.ndarray, lines=LINES_KEV) -> tuple[list[str], np.ndarray]:
-    """Names and matrix [bin, shape] of the residual shapes, as fractions of the background ``rate`` [bin]."""
+    """Names and matrix [bin, shape] of the residual shapes, as fractions of the background ``rate`` [bin].
+    With the file of ``EXTRA`` in the environment its components follow, each as a fraction of ``rate`` scaled to a
+    mean of one over the bins (so that its amplitude reads like that of the level)."""
     edges = np.asarray(edges_kev, float)
     mid = 0.5 * (edges[:-1] + edges[1:])
     cols = {"level": np.ones(len(mid)), "slope": np.log(mid / 60.0), "gain": gain_shape(edges, rate)}
     for e in lines:
         # amplitude in percent of the total rate of the spectrum
         cols[f"line {e:g} keV"] = line_shape(edges, e) * rate.sum() / rate / 100.0
+    if os.environ.get(EXTRA):
+        z = np.load(os.environ[EXTRA], allow_pickle=False)
+        for name, comp in zip(z["names"], np.asarray(z["rate"], float)):
+            if len(comp) != len(mid):
+                raise ValueError(f"{os.environ[EXTRA]}: {len(comp)} bins, the spectrum has {len(mid)}")
+            frac = comp / rate
+            cols[str(name)] = frac / frac.mean()
     return list(cols), np.stack(list(cols.values()), axis=1)
 
 

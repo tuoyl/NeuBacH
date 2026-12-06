@@ -88,3 +88,19 @@ def test_error_model_is_kept_as_a_file(tmp_path):
     N.save(m, tmp_path / "m.npz", spectra=40)
     back = N.load(tmp_path / "m.npz")
     assert back.names == m.names and np.allclose(back.covariance, m.covariance) and back.inflation == m.inflation
+
+
+def test_extra_shapes_of_the_environment_follow_the_fixed_ones(tmp_path, monkeypatch):
+    edges = np.linspace(20.0, 250.0, 40)
+    rate = np.linspace(5.0, 1.0, 39)
+    names, A = N.shapes(edges, rate)
+    comp = np.vstack([np.exp(-0.5 * ((np.arange(39) - 10) / 3.0) ** 2), np.ones(39)])
+    np.savez(tmp_path / "extra.npz", names=np.array(["activation a", "activation b"]), rate=comp)
+    monkeypatch.setenv(N.EXTRA, str(tmp_path / "extra.npz"))
+    names2, A2 = N.shapes(edges, rate)
+    assert names2 == names + ["activation a", "activation b"]
+    assert np.array_equal(A2[:, :len(names)], A)
+    assert np.allclose(A2[:, -2:].mean(0), 1.0)
+    assert np.allclose(A2[:, -1] * rate, (1.0 / rate).mean() ** -1)          # a flat component is 1 / rate, scaled
+    monkeypatch.delenv(N.EXTRA)
+    assert N.shapes(edges, rate)[0] == names
