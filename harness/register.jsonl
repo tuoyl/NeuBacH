@@ -36,3 +36,4 @@
 {"id": "0038", "sha256": "7925684eb838e0d40e4c8752", "when": "2026-12-06T22:10:50", "file": "docs\\experiments\\0038-activation-shapes.json", "code": "6993d7ff1da7cea62df7b0f9"}
 {"id": "0039", "sha256": "d5061a63523b03d7615ee60c", "when": "2026-12-07T00:10:07", "file": "docs\\experiments\\0039-chain-state.json", "code": "6993d7ff1da7cea62df7b0f9"}
 {"id": "0040", "sha256": "265873af8ccc0acf35fdac45", "when": "2026-12-07T06:30:01", "file": "docs\\experiments\\0040-monitor-activation.json", "code": "0002e846d1c79d881be0a609"}
+{"id": "0041", "sha256": "7bb9054acac362d7d2e90a22", "when": "2026-12-07T10:53:39", "file": "docs\\experiments\\0041-short-pulse-state.json", "code": "119fbc4d7b44be414de6a548"}

@@ -35,3 +35,4 @@
 {"date":"2026-12-07","note":"0039 (two-step chain state) chain, evaluated (reject, trade-off), recorded; limit suspended by user"}
 {"date": "2026-12-07", "note": "follow-up checks after 0039: combined calibration root m2_allc1e, quick looks, long-lived states, monitor ablations, light-curve bins"}
 {"date": "2026-12-07", "note": "0040 (monitor activation split) chain, evaluated (reject, trade-off), recorded; reference scorecard of 0039 with the 0038 error model; limit suspended by user"}
+{"date": "2026-12-07", "note": "0041 (short-pulse state, cleaning): scans, code, chain without refit, evaluated (reject), adopted as reference by the agent under the user's delegation; limit suspended by user"}
