@@ -95,6 +95,28 @@ def frozen(time, veto, min_run: int = FROZEN_MIN, after: int = FROZEN_AFTER) -> 
     return out
 
 
+SHORT_WINDOW = 301     # s: the running median that reads the state through the counting noise of a rate of about 1 / s
+SHORT_LEVEL = 8.0      # counts / s of the blind detector: normal is 1 (99.9% of the running medians below 7), the state is 27 - 55
+
+
+def short_pulse_state(time, short_blind, window: int = SHORT_WINDOW, level: float = SHORT_LEVEL) -> np.ndarray:
+    """Seconds in which the instrument is in the state of many short pulses (docs/backlog.md, item 6, 2026-12-07).
+
+    On 2018-03-18/19 and on 2019-12-06 all 18 detectors counted 15 - 20 times their normal number of short-pulse
+    events, a quarter to a half more events in all, a fifth more in CsI and a tenth fewer NaI counts below 35 keV:
+    a setting of the instrument, not the particle environment. The monitors read it as a stronger environment and
+    the model over-predicts by 3 - 6% at 27 - 50 keV. Read from the blind detector, which does not see the source
+    (no second of 359 Crab exposures and 7 of MAXI J1820+070 is flagged). True where the running median of its
+    short-pulse rate over ``window`` seconds is at or above ``level``. ``time`` need not be sorted; the median runs
+    over the samples in order of time, so across gaps of an exposure as well: give one exposure at a time."""
+    time, rate = np.asarray(time, float), np.asarray(short_blind, float)
+    order = np.argsort(time, kind="stable")
+    med = pd.Series(rate[order]).rolling(window, center=True, min_periods=min(window // 3, max(len(rate), 1))).median().to_numpy()
+    out = np.zeros(len(rate), bool)
+    out[order] = np.nan_to_num(med, nan=0.0) >= level
+    return out
+
+
 def usable(pred: pd.DataFrame) -> np.ndarray:
     """Seconds in which the background is predicted reliably and the exposure can be corrected:
     the official good time, and outside it the pointed time above the Earth limb with COR above

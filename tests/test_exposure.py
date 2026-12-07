@@ -93,3 +93,17 @@ def test_a_repeated_shield_rate_of_the_telemetry_is_left_out():
     assert (X.frozen(shuffled.time.to_numpy(), shuffled.veto.to_numpy()) == f[shuffled.index]).all()
     zero = np.zeros(50)                                        # high voltage off: not a fault of the telemetry
     assert not X.frozen(np.arange(50.0), zero).any()
+
+
+def test_the_short_pulse_state_is_read_through_the_counting_noise():
+    rng = np.random.default_rng(5)
+    time = np.arange(6000.0)
+    rate = rng.poisson(1.0, 6000).astype(float)
+    rate[2000:4000] = rng.poisson(40.0, 2000)               # the state: forty times the normal rate
+    rate[5000:5010] = 60.0                                   # ten seconds of a burst are not the state
+    s = X.short_pulse_state(time, rate)
+    assert s[2200:3800].all() and not s[:1800].any() and not s[4200:].any()
+    assert abs(int(s.sum()) - 2000) <= 4                     # the edges are found to a few seconds
+    k = rng.permutation(6000)
+    assert (X.short_pulse_state(time[k], rate[k]) == s[k]).all()
+    assert not X.short_pulse_state(time[:50], rate[:50]).any()
