@@ -38,6 +38,8 @@ def main():
     # the cross-predictions of a retrained root are several gigabytes: only the rows and columns used are read
     file = test / "test_predictions.parquet"
     good = F.read(file, ["mask_good"]).mask_good.to_numpy()
+    if "short_state" in F.columns(file):                              # the seconds of the short-pulse state are in no product (0041, 0045)
+        good = good & ~F.read(file, ["short_state"]).short_state.to_numpy().astype(bool)
     info, obs, prd = SP.observation_counts(F.read(file, ["time", "obsid", "live", "mask_good"] + PB.S + PB.P, rows=good))
     model = N.build(obs, prd, info.exposure.to_numpy(), kev, blocks=BLOCKS)
     N.save(model, models / "error_model.npz", spectra=len(obs), source=str(test), blocks=BLOCKS)

@@ -48,6 +48,8 @@ def main():
 
     file = root / "cross_live" / "test_predictions.parquet"
     good = F.read(file, ["mask_good"]).mask_good.to_numpy()
+    if "short_state" in F.columns(file):                              # the seconds of the short-pulse state are in no product (0041, 0045)
+        good = good & ~F.read(file, ["short_state"]).short_state.to_numpy().astype(bool)
     info, obs, prd = SP.observation_counts(F.read(file, ["time", "obsid", "live", "mask_good"] + PB.S + PB.P, rows=good))
     keep = ~np.isin(info.index.to_numpy().astype(str), flagged)
     lo, hi = TF.window()
