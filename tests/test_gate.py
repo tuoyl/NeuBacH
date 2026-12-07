@@ -3,6 +3,7 @@
 import json
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from neubach.eval import gate as G
@@ -226,3 +227,20 @@ def test_a_stated_error_may_grow_only_while_the_pull_of_the_baseline_is_too_high
     rules["error_guarded_while_pull"] = [0.85, 1.15]
     assert "blank.product.inject_10.error" not in G.judge(grown, low, rules, check_files=False)["worse"]        # the error was too small: it may grow
     assert "blank.product.inject_10.error" in G.judge(grown, true, rules, check_files=False)["worse"]           # the error was true: growing is worse
+
+
+def test_observations_left_out_keep_the_order_of_the_others(monkeypatch, tmp_path):
+    # the products give their rows in the order of the names within a group of CHUNK observations, and the names do not
+    # follow the times: an observation taken out before the grouping would move others between groups
+    names = [f"P{(7 * k) % 40:03d}" for k in range(40)]
+    pred = pd.DataFrame({"obsid": np.repeat(names, 3), "time": np.arange(120.0)})
+    gone = [names[5], names[20]]
+
+    def products(d, *a, **k):
+        return pd.DataFrame({"obsid": sorted(o for o in d.obsid.unique() if o not in gone)})   # as if they gave no spectrum
+
+    monkeypatch.setattr(SC.PB, "products", products)
+    candidate = list(SC.run_products(pred, tmp_path, tmp_path, None, ("usable", True, True, True)).obsid)
+    reference = list(SC.run_products(pred, tmp_path, tmp_path, None, ("usable", True, True, True), without=gone).obsid)
+    before = list(SC.run_products(pred[~pred.obsid.isin(gone)], tmp_path, tmp_path, None, ("usable", True, True, True)).obsid)
+    assert reference == candidate and before != candidate and len(candidate) == 38

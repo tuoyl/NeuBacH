@@ -210,8 +210,6 @@ def blank_table(suite: dict, quick: int | None = None) -> pd.DataFrame:
         p = pd.read_parquet(suite["predictions"]).drop_duplicates(["time", "obsid"])
         if suite.get("starts"):
             p = by_start(p, suite["starts"])
-        if suite.get("without"):
-            p = p[~p.obsid.isin(suite["without"])]
     else:
         # the predictions of all blank sky are several gigabytes: only the seconds of the suite are read, and the
         # columns of the other tables are put on them without a copy (neubach.data.frames; the same frame)
@@ -219,10 +217,6 @@ def blank_table(suite: dict, quick: int | None = None) -> pd.DataFrame:
         if suite.get("starts"):
             rows[:] = False
             rows[by_start(keys.assign(row=np.arange(len(keys))), suite["starts"]).row.to_numpy()] = True
-        if suite.get("without"):
-            # observations left out of the suite: for the reference of a card that takes observations out, so that the
-            # gate compares the candidate with the reference on the same observations (pair by pair)
-            rows &= ~keys.obsid.isin(suite["without"]).to_numpy()
         p = FR.read(suite["predictions"], rows=rows)
     del keys
     p = thin(p, quick)
@@ -255,13 +249,20 @@ def source_table(suite: dict, reference: dict, quick: int | None = None) -> pd.D
     return thin(pred, quick).sort_values("time").reset_index(drop=True)
 
 
-def run_products(pred: pd.DataFrame, root: Path, directory: Path, rsp, case: tuple) -> pd.DataFrame:
-    """``products`` over all observations, a few at a time."""
+def run_products(pred: pd.DataFrame, root: Path, directory: Path, rsp, case: tuple, without=()) -> pd.DataFrame:
+    """``products`` over all observations, a few at a time. ``without``: observations left out (the reference of a
+    card that takes observations out). They are dropped from the groups made with them, not before: the rows of the
+    summary come in the order of the groups, so the list of the observations and with it the draws of the bootstrap
+    stay those of a candidate in which the same observations give no spectrum (0041: taken out before, six
+    observations moved between groups and the gate could not pair)."""
     order = list(pred.groupby("obsid").time.min().sort_values().index)
     obs = pred.obsid.to_numpy()
     parts = []
     for k in range(0, len(order), CHUNK):
-        d = pred[np.isin(obs, order[k:k + CHUNK])].reset_index(drop=True)
+        group = [o for o in order[k:k + CHUNK] if o not in set(without)]
+        if not group:
+            continue
+        d = pred[np.isin(obs, group)].reset_index(drop=True)
         parts.append(PB.products(d, root, directory, rsp, log=lambda s: None, time=case[0], tie=case[1], lightcurve=STEP, line=case[2], occult=case[3]))
     return pd.concat(parts, ignore_index=True)
 
@@ -419,12 +420,13 @@ def injection(card: Card, prefix: str, directory: Path, obsids: list, rsp) -> No
 
 
 def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, quick: int | None) -> dict:
-    pred = blank_table(suite, quick)
-    result = {"cases": {}, "earth_step": step_metrics(card, name, pred, source=False)}
+    pred, without = blank_table(suite, quick), list(suite.get("without") or [])
+    kept = pred[~pred.obsid.isin(without)] if without else pred
+    result = {"cases": {}, "earth_step": step_metrics(card, name, kept, source=False)}
     for case, spec in BLANK_CASES.items():
         t0 = clock.time()
         directory = out / name / case
-        summary = run_products(pred, root, directory, rsp if case == "product" else None, spec)
+        summary = run_products(pred, root, directory, rsp if case == "product" else None, spec, without)
         obsids = list(summary.obsid)
         r = read_blank(directory, obsids)
         blank_metrics(card, f"{name}.{case}", obsids, r, usable=spec[0] == "usable")
