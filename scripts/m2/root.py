@@ -1,6 +1,10 @@
 """The model root of a structured model, next to the tree root it shares its training table with.
 
-    python -I scripts/m2/root.py <tree root> <new root> [first mission second (236649600 = 2019-07-01)] [--table-only]
+    python -I scripts/m2/root.py <tree root> <new root> [first mission second (236649600 = 2019-07-01)] [--table-only] [--rows <parquet>]
+
+--rows: the seconds of that file (time, exp_id; saa_rows.py: exposures whose SAA flag missed a passage, experiment 0042)
+take its columns among those of the table (t_saa, tn_saa, mask_good). The calibrations choose the usable seconds from
+this table, so it has to hold the same timers as the predictions (predict.py --rows with the same file).
 
 Written to <new root>, nothing existing overwritten:
   table.parquet                 the rows of the table of the tree root from the first second on (the structured model
@@ -26,6 +30,10 @@ KEEP = ["time", "exp_id", "obsid", "cor", "t_saa", "tn_saa", "veto", "elv", "ang
 
 def main():
     src, new = Path(sys.argv[1]), Path(sys.argv[2])
+    rows = None
+    if "--rows" in sys.argv:
+        import pandas as pd
+        rows = pd.read_parquet(sys.argv.pop(sys.argv.index("--rows") + 1)).drop_duplicates(["time", "exp_id"]).set_index(["time", "exp_id"])
     args = [a for a in sys.argv[3:] if not a.startswith("--")]
     first = float(args[0]) if args else 236649600.0
     (new / "models_live").mkdir(parents=True, exist_ok=True)
@@ -34,14 +42,25 @@ def main():
         file = pq.ParquetFile(src / "table.parquet")
         tmp = new / "table.parquet.part"
         cols = [c for c in KEEP if c in file.schema_arrow.names]
+        changed = 0
         with pq.ParquetWriter(tmp, pa.schema([file.schema_arrow.field(c) for c in cols])) as writer:
             for g in range(file.metadata.num_row_groups):
                 t = file.read_row_group(g, columns=cols)
                 t = t.filter(pc.greater_equal(t.column("time"), pa.scalar(first, t.schema.field("time").type)))
+                if len(t) and rows is not None:
+                    d = t.select(["time", "exp_id"]).to_pandas()
+                    at = rows.index.get_indexer(pd.MultiIndex.from_frame(d))
+                    if (at >= 0).any():
+                        for c in [c for c in rows.columns if c in cols]:
+                            j = t.schema.get_field_index(c)
+                            v = t.column(j).to_numpy(zero_copy_only=False).copy()
+                            v[at >= 0] = rows[c].to_numpy()[at[at >= 0]].astype(v.dtype)
+                            t = t.set_column(j, t.schema.field(j), pa.array(v).cast(t.schema.field(j).type))
+                        changed += int((at >= 0).sum())
                 if len(t):
                     writer.write_table(t)
         tmp.rename(out)
-        print(f"{out}: {pq.ParquetFile(out).metadata.num_rows} of {file.metadata.num_rows} rows", flush=True)
+        print(f"{out}: {pq.ParquetFile(out).metadata.num_rows} of {file.metadata.num_rows} rows" + (f"; {changed} s take the columns of --rows" if rows is not None else ""), flush=True)
     if "--table-only" in sys.argv:
         return
     for name in ("wide_band.parquet", "csi_peaks.parquet", "csi_gain.parquet"):
