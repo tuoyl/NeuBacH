@@ -29,6 +29,10 @@ ELV_EDGE = 10.0          # degrees: the fit sees the field at least this far abo
 def geometry(x: np.ndarray, names: list[str]) -> np.ndarray:
     """Inputs of the prompt network from the columns ``names`` of ``x``: bounded, periodic where they are angles."""
     c = {n: x[:, names.index(n)].astype(np.float64) for n in GEO}
+    # a position that is not on the Earth is a fill value of the orbit file (-14317 in 347 s of P0501293039): the second
+    # has no geometry, so it is neither fitted nor predicted (it gave a rate of 1e34 where no fit had seen it)
+    off = (np.abs(c["lat"]) > 90.0) | (np.abs(c["lon"]) > 1000.0)
+    c["lat"], c["lon"] = np.where(off, np.nan, c["lat"]), np.where(off, np.nan, c["lon"])
     lon = np.deg2rad(c["lon"])
     cols = [np.log(np.clip(c["cor"], 0.5, None)), c["lat"] / 43.0, np.sin(lon), np.cos(lon), np.sin(2 * lon), np.cos(2 * lon), c["ascending"],
             np.clip(c["elv"], -90, 180) / 90.0, np.clip(c["dye_elv"], -90, 180) / 90.0, c["sun_ang"] / 180.0, c["sunshine"],

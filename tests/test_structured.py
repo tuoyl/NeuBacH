@@ -316,3 +316,9 @@ def test_monitor_activation_only_changes_the_listed_monitors():
         want = plain.parts(geo, mon, states)[0] * left ** plain.gamma[1]
         assert torch.allclose(split.parts(geo, mon, states)[0], want, rtol=1e-4)
         assert torch.equal(split.parts(geo, mon, states)[1], plain.parts(geo, mon, states)[1])
+
+def test_a_position_off_the_earth_gives_no_geometry():
+    x = np.tile(np.array([[10.0, 20.0, 100.0, 1.0, 50.0, 60.0, 90.0, 1.0, 1000.0, 2000.0]]), (3, 1))
+    x[1, M2.GEO.index("lat")] = x[1, M2.GEO.index("lon")] = -14317.0
+    g = M2.geometry(x, M2.GEO)
+    assert np.isfinite(g[[0, 2]]).all() and not np.isfinite(g[1]).all()
