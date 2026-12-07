@@ -64,6 +64,7 @@ def load(pred_file: Path, sec_file: Path, slopes=None) -> pd.DataFrame:
     cols = [f"{k}_{i:02d}" for k in "sp" for i in range(G.NB)]
     df = pd.read_parquet(pred_file, columns=["time", "obsid", "live", "mask_good", "mask_wide", "cor", "t_saa", "tn_saa", "elv", "ang_dist", "self_csi"] + cols)
     df = df[df.mask_wide & (df.time < G.VALID_UNTIL)]
+    df = df[np.isfinite(df[[f"p_{i:02d}" for i in range(G.NB)]].to_numpy(float)).all(1)]         # seconds without a prediction (an input unknown) are not used
     df = df.merge(pd.read_parquet(sec_file, columns=["time", "obsid", "veto", "pm", "large_evt", "lat", "lon"]), on=["time", "obsid"], how="inner")
     df = df[~X.frozen(df.time.to_numpy(float), df.veto.to_numpy(float))]        # repeated values of the telemetry (plan 8.23)
     df["dead"] = 1 - df.live
@@ -74,7 +75,6 @@ def load(pred_file: Path, sec_file: Path, slopes=None) -> pd.DataFrame:
         if slopes is not None:
             df[f"T|{band}"] = df[[f"p_{i:02d}" for i in range(a, b)]].to_numpy(float) @ np.asarray(slopes)[a:b]
     df = df.drop(columns=cols).sort_values("time").reset_index(drop=True)
-    df = df[np.isfinite(df[[f"P|{band}" for band in FINE]].to_numpy(float)).all(1)].reset_index(drop=True)      # seconds without a prediction (an input unknown) are not used
     keep = df.groupby("obsid").apply(lambda g: g.live[g.mask_good].sum() >= 1000)
     return df[df.obsid.isin(keep.index[keep]) & (df.veto <= V_MAX)].reset_index(drop=True)
 
