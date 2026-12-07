@@ -78,6 +78,7 @@ def main():
     ap.add_argument("--no-const", action="store_true", help="no constant term: the long dose states carry what the constant carried (experiment 0033)")
     ap.add_argument("--monitor-activation", default="", help="comma list of prefixes: the monitors that start with one are taken as prompt + activation of their own (sum of the dose states), and only the prompt part enters the prompt term")
     ap.add_argument("--keep-flagged", action="store_true", help="fit also the seconds the cache flags as frozen, faulty or doubled (for a comparison)")
+    ap.add_argument("--occulted", type=float, default=None, help="also fit the seconds in which the Earth hides the target: all detectors on, pointing at the target, elevation below minus this many degrees (the elevation is an input: the fit then describes the occulted time instead of leaving it to the edge of predict.py --edge)")
     ap.add_argument("--keep", default="", help="comma list of the flags frozen, box_fault, box_doubled, short_state whose seconds are fitted all the same (for a comparison)")
     a = ap.parse_args()
     cache, out = Path(a.cache), Path(a.out) / a.tag
@@ -118,7 +119,12 @@ def main():
     blk = meta.obsid.map(block).to_numpy()
     start = meta.obsid.map(first).to_numpy()
     # fitted on the usable time with every input there; the other seconds of a cache made with --all are only predicted
-    use = meta.mask_wide.to_numpy(bool) & (live > 0) & np.isfinite(geo).all(1) & np.isfinite(mon).all(1) & np.isfinite(states).all(1)
+    rows = meta.mask_wide.to_numpy(bool)
+    if a.occulted is not None:
+        hidden = meta.all_on.to_numpy(bool) & (meta.ang_dist.to_numpy(float) <= 0.04) & (np.asarray(x[:, feats.index("elv")], float) < -a.occulted)
+        print(f"occulted seconds (elevation below {-a.occulted:.0f} deg): {int(hidden.sum())} next to {int(rows.sum())} in view", flush=True)
+        rows = rows | hidden
+    use = rows & (live > 0) & np.isfinite(geo).all(1) & np.isfinite(mon).all(1) & np.isfinite(states).all(1)
     # seconds whose counts or inputs are known to be wrong, or were repaired (kept as a check): a cache of the input table has them
     FLAGGED = ("frozen", "box_fault", "box_doubled", "short_state")
     flagged = np.zeros(len(meta), bool)
