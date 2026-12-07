@@ -28,6 +28,8 @@
          twice, with the second copies removed) take from it every input of the model it holds, in place of those of
          the cache, and every column of the template it holds (observed counts, monitors, the prediction of the
          blind detector); every other second is as without it. Not together with --csi-fill or --csi-step.
+         --rows may be given several times, for files that hold different seconds (0042: the seconds of saa_rows.py,
+         whose SAA timers were counted again, next to those of single_rows.py); they are applied in the order given.
   option --edge: seconds below the elevations of the fit are predicted at their edge (neubach.models.structured.Saved.rate)
 
 The template is a file of per-second predictions of the trees for the same seconds (cross-predictions of retrain.py,
@@ -104,11 +106,13 @@ def main():
         acts = {o: s for o, s in fired.items() if o in here}
         print(f"   CsI step (threshold {float(z['threshold'])}): acts on {len(acts)} of {len(here)} observations"
               + "".join(f"; {o} scale {np.exp(s):.3f}" for o, s in acts.items()), flush=True)
-    fill, swap = None, None
-    if "--csi-fill" in sys.argv or "--rows" in sys.argv:
-        if step is not None or ("--csi-fill" in sys.argv and "--rows" in sys.argv):
-            raise SystemExit("--csi-fill, --rows and --csi-step replace inputs of the same kind: give one of them")
-        table = pd.read_parquet(sys.argv[sys.argv.index("--rows" if "--rows" in sys.argv else "--csi-fill") + 1]).drop_duplicates("time").reset_index(drop=True)
+    fills, swaps = [], []
+    given = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a in ("--rows", "--csi-fill")]
+    if given and (step is not None or ("--csi-fill" in sys.argv and "--rows" in sys.argv)):
+        raise SystemExit("--csi-fill, --rows and --csi-step replace inputs of the same kind: give one of them")
+    for one in given:
+        fill, swap = None, None
+        table = pd.read_parquet(one).drop_duplicates("time").reset_index(drop=True)
         columns = [c for c in table.columns if c in feats]
         if "--rows" in sys.argv:                           # the columns of the template these seconds bring with them
             swap = (pd.Index(table.time.to_numpy()), table, [c for c in table.columns if c in file.schema_arrow.names and c not in ("time", "exp_id", "obsid", *P)])
@@ -118,18 +122,21 @@ def main():
         fill = (where, [feats.index(c) for c in columns], table[columns].to_numpy(np.float32))
         mine = where[np.unique(row[found])] >= 0
         if swap:                                           # a cache made from the repaired table holds these inputs already
-            held, given = np.asarray(x[np.flatnonzero(where >= 0)][:, fill[1]]), fill[2][where[where >= 0]]
-            alike = ((held == given) | (np.isnan(held) & np.isnan(given))).all(axis=1)
+            held, put = np.asarray(x[np.flatnonzero(where >= 0)][:, fill[1]]), fill[2][where[where >= 0]]
+            alike = ((held == put) | (np.isnan(held) & np.isnan(put))).all(axis=1)
             print(f"   rows: the cache holds the inputs of the file in {int(alike.sum())} of {len(alike)} s", flush=True)
-        print(f"   {'rows' if swap else 'CsI fill'}: {len(columns)} inputs of {int(mine.sum())} s replaced ({table.obsid[where[np.unique(row[found])][mine]].nunique()} observations)"
+        print(f"   {'rows' if swap else 'CsI fill'} {one}: {len(columns)} inputs of {int(mine.sum())} s replaced ({table.obsid[where[np.unique(row[found])][mine]].nunique()} observations)"
               + (f"; {len(swap[2])} columns of the template with them" if swap else ""), flush=True)
+        fills.append(fill)
+        if swap:
+            swaps.append(swap)
     for k, path in models.items():
         t = np.flatnonzero(found & (which == k))
         r = row[t]
         order = np.argsort(r)                                                         # the cache is read in its own order
         paths = [Path(path)] + sorted(Path(path).parent.parent.glob(Path(path).parent.name + "_s*/model.pt"))      # the same fit with other seeds
         xr = x[r[order]]
-        if fill is not None:
+        for fill in fills:
             hit = fill[0][r[order]]
             if (hit >= 0).any():
                 xr = np.array(xr)
@@ -193,7 +200,7 @@ def main():
         for i, c in enumerate(P):
             j = b.schema.get_field_index(c)
             b = b.set_column(j, b.schema.field(j), pa.array(q[:, i]).cast(b.schema.field(j).type))
-        if swap is not None:
+        for swap in swaps:
             at = swap[0].get_indexer(b.column("time").to_numpy())
             if (at >= 0).any():
                 for c in swap[2]:
