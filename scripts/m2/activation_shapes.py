@@ -25,7 +25,11 @@ def main():
         s = torch.load(d / "model.pt", weights_only=False)
         w.append(torch.nn.functional.softplus(s["state"]["w"]).cpu().numpy())
         import json
-        states = json.load(open(d / "log.json")).get("states", states)
+        log = json.load(open(d / "log.json"))
+        states = log.get("states", states)
+        cache = Path(str((log.get("args") or log).get("cache", "")))
+        if not states and (cache / "names.json").is_file():      # the names of the states are those of the cache of the fit
+            states = json.load(open(cache / "names.json"))["states"]
     w = np.mean(w, axis=0)
     names = states if states else ["0.6h", "3h", "19h", "6d", "19d", "86d", "1y"][:len(w)]
     rate = np.stack([w[names.index(s)] for s in which])
