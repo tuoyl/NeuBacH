@@ -1,0 +1,48 @@
+{
+ "id": "0042",
+ "title": "Input repair: the SAA timers counted again where the flag of the level-1 EHK missed a passage (particle monitor above 100 /s outside the flag); the fits of 0041 unchanged",
+ "hypothesis": "The largest outlier of the pull of 0041 is P0202041021 (2019-08-23, z -6.0 of 291 blank-sky observations before 2020-06; without it the per-observation pull without injection goes from 1.193 to 1.142). Its level-1 EHK carries an SAA flag that holds the fill value 255 for 2217 s and then 0 through three passages of the SAA (particle monitor 400-1600 /s, detectors off); T_SAA runs on to 30000 s and TN_SAA counts down to a passage after the exposure. The model takes T_SAA and TN_SAA as inputs of its prompt term and is told that the SAA lies hours back: it under-predicts the science detectors by 15-25 % about 2000-2500 s after each passage (all bands, blind detector normal) and over-predicts by 3-6 % in the first 1000 s. The occulted seconds of the observation read +4.7 % (5 sigma), the occultation monitor takes the observation as outside the training and raises the level by 6 %, and the product over-predicts the usable seconds by 2-3 %. The exposure before it, P0202041020, has the same fault (one passage with flag 0, then fill values). With the timers counted again the fault goes away without any change of the fits.",
+ "mechanism": "neubach.data.ehk.repair_saa (commit 530f0fd): an exposure with 300 s in which the particle monitor is above 100 /s while the flag is not set is repaired: inside is where the flag is set, where the particle monitor is above 100 /s, or where the position lies in the region of the flag; T_SAA and TN_SAA are counted from that. Before the first passage of the exposure T_SAA of the file is kept when every flag up to it is 0 or 1, after the last passage TN_SAA when every flag from there on is 0 or 1; otherwise NaN (the seconds then get no prediction and are not used). mask_good is taken with the repaired timers (SAA_FLAG == 0, T_SAA > 300, TN_SAA > 300, the official selection). Every other exposure is returned bit for bit as given. Triggered: 5 of the exposures of 701 blank-sky observations (P0202041020, P0202041021 before 2020-06; P0401293044, P0501293041, P0701293014 after: flag set 470-960 s late where the navigation data stood still, timers move by 1-3 s outside the passage) and both exposures of the Crab observation P0202041250 (2019-08-29; fill values through two passages); none of the 10 late Crab observations, none of MAXI J1820+070. Check of the mechanism done before registration, at the resolution of the fix (scratch e41/saafix.py, saafix2.py; the four seeds of the fold fit of 0041 that left the observation out, inputs T_SAA / TN_SAA replaced, raw output on seconds with all detectors on, cut-off rigidity > 8, timers > 300): P0202041021 26-100 keV +5.87 % -> -0.39 %, 100-258 keV +5.54 % -> -1.03 %, and in 300 s blocks the +15..+25 % blocks become -1..+1 %; P0202041020 +1.04 % -> -1.37 % (its seconds with a valid prediction go from 3942 to 6651: TN_SAA of the file was negative); P0401293044 +0.28 -> +0.20, P0501293041 -0.53 -> -0.53, P0701293014 -2.85 -> -2.90. Not checked before registration: the Crab observation, the products, the calibrations.",
+ "change": "Code committed before registration: ehk.repair_saa and its call in dataset.load_exposure (530f0fd, 177 unit tests pass), scripts/m2/saa_rows.py, predict.py taking several --rows (6c09219). For this card the input table and the caches are not made again: scripts/m2/saa_rows.py reads the 7 exposures again with load_exposure and writes E:/NeuBacH/saa_rows/rows.parquet (saa_flag, t_saa, tn_saa, mask_good of 114933 s); predict.py puts t_saa and tn_saa in place of the inputs of the cache and the four columns in place of those of the template. The 16 fits of 0041 (E:/NeuBacH/m2_allf1/fits, themselves those of 0040) are copied unchanged into the new root E:/NeuBacH/m2_allg1; cross-predictions, Crab predictions (E:/NeuBacH/crab_m2allg1, crab_new_m2allg1), reference and all calibrations are made again with scripts/m2/forward_all.sh, options of 0041 plus the second --rows. No refit: 2 of 291 training observations before 2020-06 carried wrong timers in part of their seconds. Variant tried before registration and dropped: timers outside the passages set to NaN whenever any flag of the exposure is not 0 or 1 (rows_first_rule.parquet): it took 2057 s of good time from the Crab exposure P020204125002, whose flags and TN_SAA after its last passage are right.",
+ "targets": [
+  {
+   "metric": "blank.product.inject_10.pull",
+   "by": 0.02,
+   "note": "0041: 1.182. Estimate per observation without injection (e38 pull table of 0041): 1.193 -> 1.142 when P0202041021 goes from z -6.0 to -1.0. The calibrations are made again and the stated errors may shrink as in 0041, so the target asks for 0.02. STATED BEFOREHAND: the change sits in one observation of 291; a resample of the bootstrap holds it with probability 63 %, so the share of resamples the gate asks for (97.5 %) cannot be reached by a repair of this kind even when the amount is met. The gate's reading is reported as it is."
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "within": 0.005,
+   "note": "same fits; three observations after 2020-06 get timers that differ by 1-3 s"
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.01,
+   "note": "as above"
+  },
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "within": 0.01,
+   "note": "no late Crab exposure is repaired; the calibrations of the era after 2020-06 see three observations with timers moved by seconds"
+  },
+  {
+   "metric": "crab_tested.product.chi2_dof",
+   "within": 0.03,
+   "note": "one of 18 observations (P0202041250) is repaired and the calibrations of the era before 2020-06 are made again; predicted sign: none"
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.02,
+   "note": "seconds within 300 s of the missed passages and seconds with unknown timers leave the usable time of two observations; seconds of P0202041020 with a negative TN_SAA come in"
+  },
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "within": 0.03,
+   "note": "0041: 0.967; the raw level of two of 283 observations moves (P0202041021 +5.9 -> -0.4 % on usable-like seconds); expected to fall slightly"
+  }
+ ],
+ "controls_note": "THIS IS A REPAIR OF INPUT DATA IN TWO BLANK-SKY OBSERVATIONS AND ONE CRAB OBSERVATION, NOT AN IMPROVEMENT OF THE MODEL. The lists of observations are expected to stay as in 0041 (both repaired observations keep thousands of usable seconds), so the gate pairs. Readings fixed before the result: (a) P0202041021: |z| of the per-observation pull without injection below 3 (0041: -6.0), and the flag 'science detectors off their prediction while the Earth hides the target' gone; (b) P0202041020: |z| stays below 3 (0041: -1.76); (c) every observation that is not repaired: raw prediction bit-identical to 0041 (checked on the cross-predictions before the scorecard); (d) Crab P0202041250: chi2/dof of its spectrum and its light-curve chi2 per bin not worse than in 0041 by more than 10 %; (e) a gate rejection because the share of resamples is not reached while the amount is met and no guarded metric is worse is what the note of the target predicts; the decision on the reference is then the agent's, recorded in docs/decisions.md with this card's readings. If a guarded metric is worse or a control moves, that is reported as the result.",
+ "cost": "no fit; rows 5 min, predictions and calibrations about 60 min, one scorecard about 27 min"
+}
