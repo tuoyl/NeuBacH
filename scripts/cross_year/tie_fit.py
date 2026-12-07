@@ -65,7 +65,8 @@ def load(root: Path) -> pd.DataFrame:
         # a retrained root (retrain.py) has all its cross-predictions in cross_live, several gigabytes: the usable
         # seconds are found from a few columns and only they are read, without the bins of the blind detector,
         # which nothing that calls this uses (the same rows and values as the lines below give)
-        keys = F.read(files[0], ["time", "obsid", "mask_good", "mask_wide"])
+        # short_state with them: usable() leaves the seconds of the short-pulse state out, as the products do (0044)
+        keys = F.read(files[0], ["time", "obsid", "mask_good", "mask_wide"] + [c for c in ("short_state",) if c in F.columns(files[0])])
         if not keys.duplicated(["time", "obsid"]).any() and keys.time.is_monotonic_increasing:
             use = X.usable(F.attach(keys, tab, ["time", "obsid"]))
             cols = [c for c in F.columns(files[0]) if not c.startswith("sb_") and c not in ("cor", "t_saa", "tn_saa", "veto")]
