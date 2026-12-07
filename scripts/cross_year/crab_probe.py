@@ -74,6 +74,7 @@ def load(pred_file: Path, sec_file: Path, slopes=None) -> pd.DataFrame:
         if slopes is not None:
             df[f"T|{band}"] = df[[f"p_{i:02d}" for i in range(a, b)]].to_numpy(float) @ np.asarray(slopes)[a:b]
     df = df.drop(columns=cols).sort_values("time").reset_index(drop=True)
+    df = df[np.isfinite(df[[f"P|{band}" for band in FINE]].to_numpy(float)).all(1)].reset_index(drop=True)      # seconds without a prediction (an input unknown) are not used
     keep = df.groupby("obsid").apply(lambda g: g.live[g.mask_good].sum() >= 1000)
     return df[df.obsid.isin(keep.index[keep]) & (df.veto <= V_MAX)].reset_index(drop=True)
 
