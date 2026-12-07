@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from neubach.data import csi_gain as G
+from neubach.data import ehk as E
 from neubach.data import hxmt_he as H
 from neubach.physics.activation import activation_states, log_spaced_taus
 
@@ -439,6 +440,12 @@ def load_exposure(h5_path: Path, gain: pd.DataFrame | None = None, shares: dict[
                     spec[f"{name}_b{k}_s{w}"] = _running_mean(counts[:, k] / live_all, all_on, w)
     df = pd.concat([df, pd.DataFrame(spec)], axis=1)
     df["pm"] = _mean_cols(hk, "HE_PM.HE_Cnt_PM.Cnt_PM_{}", range(3))
+    # a flag of the SAA that missed a passage (ehk.repair_saa): the timers counted again, and the good time of the
+    # official selection (SAA_FLAG == 0, T_SAA > 300, TN_SAA > 300) taken with them
+    flag, since, until, repaired = E.repair_saa(time, df["lon"], df["lat"], df["pm"], df["saa_flag"], df["t_saa"], df["tn_saa"])
+    if repaired:
+        df["saa_flag"], df["t_saa"], df["tn_saa"] = flag, since, until
+        df["mask_good"] &= (flag == 0) & (since > 300) & (until > 300)
     df["veto"] = _mean_cols(hk, "HE_Cnts.HE_Cnt_VetoDet.Cnt_VetoDet_{}", range(18))
     df["large_evt"] = _mean_cols(hk, "HE_Cnts.HE_Cnt_LarEvt.Cnt_LarEvt_{}", sci)
     ones = np.ones(len(df))

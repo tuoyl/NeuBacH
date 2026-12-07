@@ -291,6 +291,40 @@ def saa_timers(time, flag, grid) -> tuple[np.ndarray, np.ndarray]:
     return np.where(now, 0.0, since), np.where(now, 0.0, until)
 
 
+PM_SAA = 100.0        # counts/s of the particle monitor (mean of the three): reached inside the SAA only
+MISSED_S = 300        # seconds above it without the flag: the flag of the exposure missed a passage
+
+
+def repair_saa(time, lon, lat, pm, flag, since, until) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """``SAA_FLAG``, ``T_SAA``, ``TN_SAA`` of an exposure whose flag missed a passage through the SAA, and the number
+    of seconds newly counted as inside (0: nothing was changed and the arrays are returned as given).
+
+    A few level-1 EHK files carry a flag that stays 0 or holds the fill value 255 through a passage (2019-08-23,
+    P0202041020/021: three passages in a row), or that sets in late where the navigation data stood still; the timers
+    then run on through the passage, the model is told that the SAA lies hours back and the products use the seconds
+    right after it. The particle monitor says where the satellite was: an exposure with ``MISSED_S`` seconds above
+    ``PM_SAA`` and no flag is repaired. Inside is then where the flag is set, where the particle monitor is above
+    ``PM_SAA``, or where the position lies in the region of the flag (``in_saa``); the timers are counted from that
+    (``saa_timers``). Before the first passage of the exposure ``T_SAA`` of the file is kept when every flag up to that
+    passage is 0 or 1, and after the last passage ``TN_SAA`` when every flag from there on is 0 or 1 and the value is
+    not negative; otherwise they are NaN (in and after a stretch of fill values the timers of the file are not to be
+    trusted, and the exposure does not say where the passage before or after it was)."""
+    time, flag, since, until = (np.asarray(v, float) for v in (time, flag, since, until))
+    lon, lat = np.asarray(lon, float), np.asarray(lat, float)
+    hot = np.nan_to_num(np.asarray(pm, float)) > PM_SAA
+    if (hot & (flag != 1)).sum() < MISSED_S:
+        return flag, since, until, 0
+    known = np.isfinite(lon) & np.isfinite(lat)
+    inside = (flag == 1) | hot | (known & in_saa(np.nan_to_num(lon), np.nan_to_num(lat)))
+    s, u = saa_timers(time, inside, time)
+    valid = np.isin(flag, (0.0, 1.0))
+    first, last = time[inside][0], time[inside][-1]
+    before, after = time < first, time > last
+    s = np.where(before, since if valid[before].all() else np.nan, s)
+    u = np.where(after, np.where(until >= 0, until, np.nan) if valid[after].all() else np.nan, u)
+    return inside.astype(float), s, u, int((inside & (flag != 1)).sum())
+
+
 # ----------------------------------------------------------------------------
 # the table
 # ----------------------------------------------------------------------------

@@ -170,3 +170,48 @@ def test_hour_files_takes_the_newest_version(tmp_path):
     files, missing = C.hour_files(tmp_path, "HE-PM", t22, t22 + 3600 * 2)
     assert [f.name[5:22] for f in files] == ["20231204T22_HE-PM", "20231204T23_HE-PM"] and "_V2_" in files[0].name
     assert missing == ["20231205T00 HE-PM"]
+
+
+def _passes(n=9000, flagged=(True, True)):
+    """An exposure with two passages through the SAA (particle monitor high) and the level-1 columns as a file whose
+    flag saw the passages named in ``flagged``."""
+    time = 1e8 + np.arange(n, dtype=float)
+    true = np.zeros(n, bool)
+    true[2000:2900] = true[7000:7800] = True
+    pm = np.where(true, 800.0, 0.7)
+    seen = np.zeros(n, bool)
+    if flagged[0]:
+        seen[2000:2900] = True
+    if flagged[1]:
+        seen[7000:7800] = True
+    since, until = E.saa_timers(time, seen, time)
+    since, until = np.where(np.isnan(since), 5000.0 + np.arange(n), since), np.where(np.isnan(until), 4000.0 - np.arange(n) + n, until)
+    lon, lat = np.full(n, 100.0), np.full(n, 30.0)                       # far from the region: the particle monitor alone decides
+    return time, lon, lat, pm, seen.astype(float), since, until, true
+
+
+def test_a_right_flag_of_the_saa_is_left_as_it_is():
+    time, lon, lat, pm, flag, since, until, _ = _passes()
+    f, s, u, n = E.repair_saa(time, lon, lat, pm, flag, since, until)
+    assert n == 0 and f is not None and np.array_equal(f, flag) and np.array_equal(s, since) and np.array_equal(u, until)
+
+
+def test_a_missed_passage_is_counted_from_the_particle_monitor():
+    time, lon, lat, pm, flag, since, until, true = _passes(flagged=(True, False))
+    assert since[8000] > 5000                                              # the file: the SAA lies 1.4 hours back
+    f, s, u, n = E.repair_saa(time, lon, lat, pm, flag, since, until)
+    assert n == 800 and np.array_equal(f.astype(bool), true)
+    assert s[8000] == 8000 - 7799 and s[7400] == 0 and u[6999] == 0 and u[6000] == 7000 - 6000 - 1
+    assert np.array_equal(s[:7000], since[:7000])                           # up to the missed passage as the file
+    assert np.array_equal(u[7800:], until[7800:])                           # after the last passage the file is kept: every flag is 0 or 1
+
+
+def test_after_fill_values_the_timers_outside_the_passages_are_unknown():
+    time, lon, lat, pm, flag, since, until, true = _passes(flagged=(False, False))
+    flag[:1500] = 255.0
+    f, s, u, n = E.repair_saa(time, lon, lat, pm, flag, since, until)
+    assert n == 1700 and np.isnan(s[:2000]).all() and np.array_equal(u[7800:], until[7800:])      # the flags after the last passage are right
+    flag[8500:] = 255.0
+    u = E.repair_saa(time, lon, lat, pm, flag, since, until)[2]
+    assert np.isnan(u[7800:]).all()
+    assert s[3000] == 3000 - 2899 and u[3000] == 7000 - 3000 - 1 and np.isfinite(s[2000:]).all() and np.isfinite(u[:7800]).all()
