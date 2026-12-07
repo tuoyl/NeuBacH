@@ -210,6 +210,8 @@ def blank_table(suite: dict, quick: int | None = None) -> pd.DataFrame:
         p = pd.read_parquet(suite["predictions"]).drop_duplicates(["time", "obsid"])
         if suite.get("starts"):
             p = by_start(p, suite["starts"])
+        if suite.get("without"):
+            p = p[~p.obsid.isin(suite["without"])]
     else:
         # the predictions of all blank sky are several gigabytes: only the seconds of the suite are read, and the
         # columns of the other tables are put on them without a copy (neubach.data.frames; the same frame)
@@ -217,6 +219,10 @@ def blank_table(suite: dict, quick: int | None = None) -> pd.DataFrame:
         if suite.get("starts"):
             rows[:] = False
             rows[by_start(keys.assign(row=np.arange(len(keys))), suite["starts"]).row.to_numpy()] = True
+        if suite.get("without"):
+            # observations left out of the suite: for the reference of a card that takes observations out, so that the
+            # gate compares the candidate with the reference on the same observations (pair by pair)
+            rows &= ~keys.obsid.isin(suite["without"]).to_numpy()
         p = FR.read(suite["predictions"], rows=rows)
     del keys
     p = thin(p, quick)
@@ -244,6 +250,8 @@ def source_table(suite: dict, reference: dict, quick: int | None = None) -> pd.D
         pred = pred[(start >= reference["train_from"]) & (start <= reference["train_until"] + PB.TESTED_AFTER_TRAINING)]
     elif suite["epoch"] != "all":
         raise ValueError(f"epoch {suite['epoch']!r}")
+    if suite.get("without"):
+        pred = pred[~pred.obsid.isin(suite["without"])]
     return thin(pred, quick).sort_values("time").reset_index(drop=True)
 
 
