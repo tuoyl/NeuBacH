@@ -190,7 +190,11 @@ def judge(cand_run: Path, base_run: Path, rules: dict, card_file: Path | None = 
         reasons.append(f"{failed:.0f} unit tests fail")
     guarded = lambda k: any(fnmatch(k, p) for p in rules["guards"]) and not any(fnmatch(k, p) for p in rules.get("not_guarded", []))  # noqa: E731
     target_keys = {t["metric"] for t in (card or {}).get("targets", [])}
-    worse = [k for k, r in rows.items() if guarded(k) and k not in target_keys and is_worse(r, rules)]
+    # a stated error that is too small (the pull of the baseline above the upper limit) may grow without counting as worse
+    hi = (rules.get("error_guarded_while_pull") or [None, None])[1]
+    pull = lambda k: base["metrics"].get(k[:-len("error")] + "pull", {}).get("value")  # noqa: E731
+    grows_to_truth = lambda k, r: hi is not None and k.endswith(".error") and pull(k) is not None and pull(k) > hi and r["candidate"] > r["baseline"]  # noqa: E731
+    worse = [k for k, r in rows.items() if guarded(k) and k not in target_keys and is_worse(r, rules) and not grows_to_truth(k, r)]
     better = [k for k, r in rows.items() if is_better(r, rules, slack(r, rules))]
     if worse:
         reasons.append(f"{len(worse)} guarded metrics are worse: " + ", ".join(worse[:5]) + (" ..." if len(worse) > 5 else ""))

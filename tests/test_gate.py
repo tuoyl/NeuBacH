@@ -208,3 +208,21 @@ def test_a_suite_with_starts_takes_the_observations_by_fixed_times():
     assert list(SC.by_start(pred, [10, None]).obsid.unique()) == ["b", "c"]          # after 10: an observation starting at 10 is out
     assert list(SC.by_start(pred, [None, 100]).obsid.unique()) == ["a", "b"]         # until 100: one starting at 100 is in
     assert list(SC.by_start(pred, [10, 100]).obsid.unique()) == ["b"] and len(SC.by_start(pred, [None, None])) == 8
+
+
+def test_a_stated_error_may_grow_only_while_the_pull_of_the_baseline_is_too_high(tmp_path):
+    def with_error(error: float, pull: float) -> SC.Card:
+        c = card_of()
+        obs = [f"P{k:03d}" for k in range(60)]
+        e = error * (1 + 0.01 * np.random.default_rng(3).normal(size=60))
+        c.add("blank.product.inject_10.error", lambda i: e[i].mean(), obs, unit="mCrab", better="lower", criterion="errors", label="stated error")
+        c.plain("blank.product.inject_10.pull", pull, unit="", better="target", target=1.0, criterion="errors", label="pull")
+        return c
+
+    rules = dict(RULES, slack=dict(RULES["slack"], mCrab=0.03))
+    low, true = write(tmp_path, "low", with_error(1.5, 1.35)), write(tmp_path, "true", with_error(1.5, 1.05))
+    grown = write(tmp_path, "grown", with_error(1.7, 1.1))
+    assert "blank.product.inject_10.error" in G.judge(grown, low, rules, check_files=False)["worse"]            # without the rule
+    rules["error_guarded_while_pull"] = [0.85, 1.15]
+    assert "blank.product.inject_10.error" not in G.judge(grown, low, rules, check_files=False)["worse"]        # the error was too small: it may grow
+    assert "blank.product.inject_10.error" in G.judge(grown, true, rules, check_files=False)["worse"]           # the error was true: growing is worse
