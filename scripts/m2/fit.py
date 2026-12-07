@@ -76,6 +76,7 @@ def main():
     ap.add_argument("--no-compare", action="store_true", help="do not score the trees next to the model")
     ap.add_argument("--const-follow", type=float, default=0.0, help="share of the constant term that goes with the longest dose state (fixed; experiment 0033)")
     ap.add_argument("--no-const", action="store_true", help="no constant term: the long dose states carry what the constant carried (experiment 0033)")
+    ap.add_argument("--monitor-activation", default="", help="comma list of prefixes: the monitors that start with one are taken as prompt + activation of their own (sum of the dose states), and only the prompt part enters the prompt term")
     ap.add_argument("--keep-flagged", action="store_true", help="fit also the seconds the cache flags as frozen, faulty or doubled (for a comparison)")
     ap.add_argument("--keep", default="", help="comma list of the flags frozen, box_fault, box_doubled whose seconds are fitted all the same (for a comparison)")
     a = ap.parse_args()
@@ -145,8 +146,9 @@ def main():
     mean_rate = torch.tensor(y[train].sum(0) / live[train].sum(), dtype=torch.float32)
     T = lambda v: torch.as_tensor(v, dtype=torch.float32, device=dev)   # noqa: E731
     G, M, A, Y, L = T((geo - g_mu) / g_sd), T(mon - m_mu), T(states / s_mu if states.shape[1] else states), torch.as_tensor(y, device=dev), T(live)
-    model = Model(G.shape[1], M.shape[1], A.shape[1], mean_rate, width=a.width, const=not a.no_const, follow=a.const_follow).to(dev)
-    opt = torch.optim.Adam([{"params": model.net.parameters(), "lr": a.lr}, {"params": [model.gamma, model.w, model.c], "lr": a.lr_linear}])
+    act_mon = tuple(j for j, m_ in enumerate(monitors) if a.monitor_activation and any(m_.startswith(p_) for p_ in a.monitor_activation.split(",")))
+    model = Model(G.shape[1], M.shape[1], A.shape[1], mean_rate, width=a.width, const=not a.no_const, follow=a.const_follow, act_mon=act_mon).to(dev)
+    opt = torch.optim.Adam([{"params": model.net.parameters(), "lr": a.lr}, {"params": [model.gamma, model.w, model.c] + ([model.v] if model.v is not None else []), "lr": a.lr_linear}])
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[a.lr, a.lr_linear], total_steps=a.epochs * (int(train.sum()) // a.batch + 1))
     tr, va = torch.as_tensor(np.flatnonzero(train), device=dev), torch.as_tensor(np.flatnonzero(valid), device=dev)
     print(f"{len(meta)} s; train {int(train.sum())} s of {meta.obsid[train].nunique()} observations, validation {int(valid.sum())} s of {meta.obsid[valid].nunique()}, "
@@ -189,7 +191,7 @@ def main():
             p, ac, c = model.parts(G[sl], M[sl], A[sl])
             pred[sl] = ((p + ac + c) * L[sl, None]).cpu().numpy()
             share[sl] = torch.stack([p.sum(1), ac.sum(1), c.sum(1)], 1).cpu().numpy()
-    torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a), "csi_coef": csi_coef, "csi_threshold": a.csi_threshold}, out / "model.pt")
+    torch.save({"state": best[1], "geo_mu": g_mu, "geo_sd": g_sd, "mon_mu": m_mu, "state_mu": s_mu, "monitors": monitors, "args": vars(a), "csi_coef": csi_coef, "csi_threshold": a.csi_threshold, "act_mon": list(act_mon)}, out / "model.pt")
 
     good = meta.mask_good.to_numpy(bool) & use
     # inside an observation: 26-100 keV in bins of 128 s of the good time, scatter beyond counting noise about the observation's own level
@@ -216,6 +218,8 @@ def main():
     w = torch.nn.functional.softplus(model.w).detach().cpu().numpy() if A.shape[1] else np.zeros((0, N))
     tot = share[train].sum(0) / share[train].sum()
     print(f"share of the three parts in the training seconds: prompt {tot[0]:.2f}, activation {tot[1]:.2f}, constant {tot[2]:.2f}")
+    if model.v is not None:
+        print("activation share of the monitors at their mean rate (sum over the states):", {monitors[j]: round(float(torch.nn.functional.softplus(model.v).sum(0)[k]), 3) for k, j in enumerate(act_mon)})
     if monitors:
         print("exponents of the monitors, median over the bins:", {m: round(float(np.median(model.gamma.detach().cpu().numpy()[j])), 2) for j, m in enumerate(monitors)})
     if A.shape[1]:

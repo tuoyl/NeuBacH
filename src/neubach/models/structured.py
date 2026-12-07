@@ -156,7 +156,8 @@ def csi_step_scale(x: np.ndarray, names: list[str], obsid: np.ndarray, coef: np.
 
 
 class Model(torch.nn.Module):
-    def __init__(self, n_geo: int, n_mon: int, n_state: int, mean_rate: torch.Tensor, width: int = 128, const: bool = True, follow: float = 0.0):
+    def __init__(self, n_geo: int, n_mon: int, n_state: int, mean_rate: torch.Tensor, width: int = 128, const: bool = True, follow: float = 0.0,
+                 act_mon: tuple = ()):
         """``const=False``: no constant term (experiment 0033). What follows neither the orbit nor the short dose
         states is then carried by the states of long time constants, and falls with the dose when the orbit decays;
         with the constant, a fit on years of nearly steady dose cannot tell the two apart."""
@@ -176,8 +177,20 @@ class Model(torch.nn.Module):
         self.w = torch.nn.Parameter(inv(0.3 * mean_rate / max(n_state, 1)).repeat(max(n_state, 1), 1))
         self.c = torch.nn.Parameter(inv(0.1 * mean_rate))
         self.n_state = n_state
+        # ``act_mon``: the monitors (their columns) that are rates of a detector with activation of its own (CsI bands,
+        # blind detector). Each is taken as prompt + activation, the activation a non-negative sum of the dose states,
+        # and only its prompt part enters the prompt term: ln(rate - states @ v), with rate and v in units of the mean
+        # rate of the monitor. Without it a monitor that carries activation serves the fit as a proxy of the activation
+        # of the science detectors, which holds only while the two are in a fixed proportion (not during the build-up
+        # of the first year).
+        self.register_buffer("act_mon", torch.as_tensor(list(act_mon), dtype=torch.long), persistent=False)   # not in the state: fits made before it load as they are
+        self.v = torch.nn.Parameter(inv(torch.full((max(n_state, 1), len(act_mon)), 0.05 / max(n_state, 1)))) if len(act_mon) else None
 
     def parts(self, geo, mon, states):
+        if self.v is not None and self.n_state:
+            m = mon[:, self.act_mon]
+            left = torch.clamp(1.0 - (states @ torch.nn.functional.softplus(self.v)) * torch.exp(-m), min=0.05)
+            mon = mon.index_copy(1, self.act_mon, m + torch.log(left))
         prompt = torch.exp(self.net(geo) + mon @ self.gamma)
         act = states @ torch.nn.functional.softplus(self.w) if self.n_state else torch.zeros_like(prompt)
         const = torch.nn.functional.softplus(self.c).expand_as(prompt) if self.const else torch.zeros_like(prompt)
@@ -388,8 +401,8 @@ class Saved:
         self.geo_mu, self.geo_sd, self.mon_mu, self.state_mu = (np.asarray(s[k], np.float32) for k in ("geo_mu", "geo_sd", "mon_mu", "state_mu"))
         self.model = Model(len(self.geo_mu), len(self.mon_mu), len(self.state_mu), torch.ones(N), width=int(s.get("args", {}).get("width", 128)),
                            const=not s.get("args", {}).get("no_const", False),
-                           follow=float(s.get("args", {}).get("const_follow", 0.0))).to(self.dev)
-        self.model.load_state_dict(s["state"])
+                           follow=float(s.get("args", {}).get("const_follow", 0.0)), act_mon=tuple(s.get("act_mon") or ())).to(self.dev)
+        self.model.load_state_dict({k: v for k, v in s["state"].items() if k != "act_mon"})
         self.model.eval()
 
     def rate(self, x: np.ndarray, names: list[str], states: np.ndarray, step: int = 262144, edge: bool = False,

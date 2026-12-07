@@ -299,3 +299,20 @@ def test_state_factors_is_causal_and_clips_one_campaign():
     assert abs(f.mean() - 1) < 0.03                           # carried on with a tenth of it at most
     g = M2.state_factors(start, counts, pred, 0.0, np.array([106.0]) * 86400, clip=0.0)
     assert abs(g.mean() - 1) > abs(f.mean() - 1)
+
+
+def test_monitor_activation_only_changes_the_listed_monitors():
+    torch.manual_seed(0)
+    geo, mon, states = torch.randn(40, len(M2.GEO)), 0.2 * torch.randn(40, 3), torch.rand(40, 2) + 0.5
+    plain = M2.Model(len(M2.GEO), 3, 2, torch.ones(M2.N))
+    split = M2.Model(len(M2.GEO), 3, 2, torch.ones(M2.N), act_mon=(1,))
+    split.load_state_dict(plain.state_dict(), strict=False)
+    with torch.no_grad():
+        plain.gamma.copy_(0.3 * torch.randn(3, M2.N)); split.gamma.copy_(plain.gamma)
+        split.v.fill_(-30.0)                                   # no activation in the monitor: the plain model
+        assert torch.allclose(split(geo, mon, states), plain(geo, mon, states), rtol=1e-5)
+        split.v.copy_(torch.log(torch.expm1(torch.full((2, 1), 0.1))))
+        left = 1 - (states @ torch.full((2, 1), 0.1)) * torch.exp(-mon[:, 1:2])   # the prompt share of monitor 1
+        want = plain.parts(geo, mon, states)[0] * left ** plain.gamma[1]
+        assert torch.allclose(split.parts(geo, mon, states)[0], want, rtol=1e-4)
+        assert torch.equal(split.parts(geo, mon, states)[1], plain.parts(geo, mon, states)[1])
