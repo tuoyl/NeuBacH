@@ -1,0 +1,43 @@
+{
+ "id": "0046",
+ "title": "Forward test of the reference of the unified model (0045): fitted to the end of 2022 with the occulted seconds, predicting 2023-01 to 2025-02",
+ "hypothesis": "The reference (0040 monitor split, chain state, 0042 timers, 0043 occulted seconds in the fit, 0045 calibrations) was judged on interleaved cross-predictions only; the skeptic of 0045 asks for the forward test of docs/harness.md section 9 before the baseline is replaced. The unified model reads the particle environment from monitors of the detectors themselves and the activation from dose states, which are available for a future observation as for a past one; the trees fitted to 2022 fail after 2023-10 because the orbit and the line intensities leave their training range (blank_far: level error 26-100 keV 3.76 % in the product, chi2/dof 15.4). If the mechanisms of the unified model are right it holds much better there, as the first structured model did (0010: blank_far.product.sigma_26-100 2.03; 0018 with the rolling correction 1.86), and it is not worse than the forward trees where the inputs are still in range (blank_near).",
+ "mechanism": "No new mechanism: the settings of the reference with the cut at mission second 347155200. No check was made before registration (it would be the run itself); the targets are set from the forward reference of the trees and the runs 0010 and 0018, which had neither the 27 monitors, the chain state, the monitor split nor the occulted seconds.",
+ "change": "No code beyond what is committed (structured.geometry now takes a position off the Earth as a missing input, commit 5ae41b4: 347 s of P0501293039, before the cut). New root E:/NeuBacH/m2_f22h by scripts/m2/forward_all.sh D:/NeuBacH/y17_22r <root> 347155200 D:/NeuBacH/crab_f22 E:/NeuBacH/crab_m2f22h D:/NeuBacH/crab_new_f22 E:/NeuBacH/crab_new_m2f22h with FIRST=0, CACHE_BLANK=E:/NeuBacH/inputs_v1/cache_all_lcs2, the Crab caches of the reference, SEEDS='1 2 3', PREDICT_OPTS with both --rows files and without --edge, fit options --epochs 120 --last, 27 monitors, --monitor-activation csi_b,self_csi,blind_, --occulted 3; the table of the root made first with root.py --table-only --rows (repaired SAA timers). Calibrations by the chain on the cross-predictions before the cut (with the repaired loaders of 0045). Run D:/NeuBacH/runs/0046-forward-unified with the suites of docs/experiments/0008-forward-reference.config.json, judged against D:/NeuBacH/runs/0008-forward-reference (the trees fitted to 2022). As for the trees, the exposure loss and the CsI gain table rest on all years; so do the dose history and the fill of the monitors.",
+ "targets": [
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "by": 1.5,
+   "note": "trees 3.757; 0010: 2.03, 0018: 1.86"
+  },
+  {
+   "metric": "blank_far.product.chi2_dof",
+   "by": 8.0,
+   "note": "trees 15.37 (target 1); 0010: 5.39, 0018: 1.53"
+  },
+  {
+   "metric": "blank_forward.product.sigma_154-258",
+   "by": 1.5,
+   "note": "trees 4.745; 0018: 2.37"
+  },
+  {
+   "metric": "blank_far.product.bias_64-73",
+   "by": 1.0,
+   "note": "trees -1.825: the line falls after 2022 and the trees do not follow; 0018: 0.208"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.05,
+   "note": "trees 1.967"
+  },
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.15,
+   "note": "trees 0.708 (inputs still in range there): the unified model must not be worse by more than this; 0010 was 1.33, 0018 0.855; better by more than the limit is reported as such"
+  }
+ ],
+ "controls_note": "Readings fixed before the result: (a) per quarter (page of the scorecard and scripts/harness/forward_ladder.py): where the error grows, and whether it grows with the distance from the cut or stays; (b) against the same model inside the training (reference 0045, blank_new after 2023: to be read from its per-observation residuals): the forward loss is the difference; a product sigma at 26-100 keV after 2023-10 above twice the in-sample value means the model does not yet hold forward; (c) the Crab (crab_forward 3 observations, crab_new_forward 9): chi2_dof, pair_chi2, index_scatter reported next to the trees (6.67 / 8.82, 682 / 508, 0.0043 / 0.0038) and 0018; chi2/dof on the Crab is dominated by the response dip and the stated errors (rule of 0039); (d) the stated errors forward: blank_far.product.lc_z_good and chi2_dof say whether the errors calibrated before the cut are true after it; above 1.5 they are not, and that is a finding about the error model, not about the level; (e) the late line: blank_far.trees.shape_line and bias_64-73 show whether the over-prediction of the line bins seen in sample (0040, 0045) grows forward. No decision on the baseline follows from this card alone; it is one of the conditions recorded in docs/decisions.md.",
+ "cost": "16 fits about 60 min on the GPU, predictions and calibrations about 60 min, one scorecard about 20 min"
+}
