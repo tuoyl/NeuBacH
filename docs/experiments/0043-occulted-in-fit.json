@@ -1,0 +1,58 @@
+{
+ "id": "0043",
+ "title": "The seconds in which the Earth hides the target enter the fit of the unified model (elevation below -3 deg), so that the model describes the occulted time itself instead of holding the elevation at the edge of the fitted range",
+ "hypothesis": "Before 2020-06 the default product of the unified model is worse than that of the trees at 26-100 keV (0.744 against 0.681 % in 0042) although its raw output is not (0.924 against 1.004): the product stage gains less. The product stage corrects the prediction in view by the residual of the occulted seconds of the same observation (occultation monitor). The unified model, like the trees, is fitted on seconds with the target at least 10 deg above the limb, and the occulted seconds are predicted with the elevation held at that edge. Measured per observation on the cross-predictions of 0041 (usable-like seconds, at least 1500 s in view and occulted; e42/inocc.py): the residual in view and the residual occulted correlate with 0.74 at 26-100 keV for the unified model against 0.88 for the trees before 2020-06 (0.57 against 0.79 after), and the scatter of their difference is 0.88 against 0.61 % (1.02 against 0.93 after; 102-258 keV 1.4 against 1.0). The occulted residual of the unified model is a poorer witness of its error in view because the model does not describe the occulted time: the mean difference in view minus occulted is +3.1..+3.5 % at 27-50 keV (the sky the Earth takes away) and what the Earth adds or takes changes with the place on the orbit. A fit that sees the occulted seconds, with the elevation as an input as before, learns the occulted background itself; its occulted residual is then its error, as in view.",
+ "mechanism": "scripts/m2/fit.py --occulted 3 (commit of 2026-12-07): next to the usable seconds in view (5.95 million) the fit takes the seconds with all detectors on, pointing at the target and elevation below -3 deg (2.71 million; the limit of the products for 'the target is behind the solid Earth'). The low-gain mode is not among them: it is off the high-voltage intervals (all_on); the products take 2.0-2.5 % of these seconds as not in the normal mode. Predictions are made without --edge. No input is added: the model reads nothing new of a source (rule of 0031/0032). Checks done before registration, single seed, three folds, options of 0041 (e36/cv/ma_state against e36/cv/occ3; this is the only variant tried): (1) good-time raw output per observation, sd in %, before | after 2020-06: 26-100 keV 1.015 | 0.927 -> 0.910 | 0.886, 27-35 keV 1.429 | 1.296 -> 1.307 | 1.245, 73-102 keV 1.042 | 0.954 -> 0.943 | 0.919, 102-154 keV 1.222 | 1.134 -> 1.078 | 1.103, 64-73 keV 0.788 | 0.859 -> 0.713 | 0.842 (noise of one seed about 0.035); (2) in view minus occulted per observation (e42/cv_inocc.py): mean at 27-35 keV +3.41 -> -0.08 % before, +3.90 -> +0.41 after; sd at 26-100 keV 0.87 -> 0.70 before, 0.93 -> 0.74 after; 102-154 keV 1.39 -> 0.95 | 1.34 -> 0.77; 154-258 keV 1.45 -> 0.88 | 1.46 -> 0.77; (3) proxy of the occultation correction (in view minus slope times occulted, slope from the other half of the observations; e42/transfer.py), sd in % before | after 2020-06: 26-100 keV 0.76 | 0.65 -> 0.66 | 0.64 (trees 0.59 | 0.79), 102-154 keV 1.20 | 0.89 -> 0.94 | 0.74, 154-258 keV 1.30 | 1.08 -> 0.88 | 0.77, 27-35 keV 1.00 | 0.89 -> 0.90 | 0.86; (4) on a source (e42/crab_occ.py): the occulted seconds of the Crab observations, which no fit has seen: mean residual at 27-35 keV -2.84 -> +0.54 % (19 observations to 2020), -4.63 -> -0.43 % (10 late), sd at 26-100 keV 1.16 -> 1.03 and 1.13 -> 0.65, at 154-258 keV 1.12 -> 0.95 and 1.81 -> 0.99. Not checked before registration: the products and calibrations themselves (the occultation monitor is calibrated again by the chain), the four seeds.",
+ "change": "On top of 0042 (E:/NeuBacH/m2_allg1). Fits: 16 new fits (three folds and all, seeds 0-3, 120 epochs, last epoch, 27 monitors, chain states, --monitor-activation csi_b,self_csi,blind_ as 0040) with --occulted 3, on the cache E:/NeuBacH/inputs_v1/cache_all_lcs2 = cache_all_lcs with the repaired SAA timers of 0042 in its inputs (scripts/m2/add_rows.py; 5 observations). Predictions with both --rows files and without --edge; reference and all calibrations made again by scripts/m2/forward_all.sh. New root E:/NeuBacH/m2_allh1, Crab E:/NeuBacH/crab_m2allh1 and crab_new_m2allh1, run D:/NeuBacH/runs/0043-occulted-in-fit, judged against D:/NeuBacH/runs/0042-saa-timers.",
+ "targets": [
+  {
+   "metric": "blank.product.sigma_26-100",
+   "by": 0.04,
+   "note": "0042: 0.744; the proxy (3) gives -0.10 before 2020-06 with one seed; the target asks for less than half"
+  },
+  {
+   "metric": "blank.product.sigma_154-258",
+   "by": 0.08,
+   "note": "0042: 0.964 (0041: 1.036; the pre-card checks were made on the setting of 0041); proxy 1.30 -> 0.88"
+  },
+  {
+   "metric": "blank_new.product.sigma_154-258",
+   "by": 0.08,
+   "note": "0042: 1.010; proxy 1.08 -> 0.77"
+  },
+  {
+   "metric": "blank.raw.earth_step_residual",
+   "by": 0.5,
+   "note": "0042: 0.911 (observed step at the limb 1.43, predicted 0.52): a fit that sees both sides of the limb should predict the step"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.02,
+   "note": "the choice of the seconds of a product does not change"
+  },
+  {
+   "metric": "blank.product.bias_26-100",
+   "within": 0.1,
+   "note": "0042: -0.048; the level in view is still set by the fit in view and the calibrations"
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.04,
+   "note": "0042: 0.721; the proxy gives no change after 2020-06 at 26-100 keV (0.65 -> 0.64); it must not get worse"
+  },
+  {
+   "metric": "crab_tested.product.pair_chi2",
+   "within": 12.0,
+   "note": "0042: 75.8; the net spectra of the Crab against each other, without response and without stated errors: must not get worse; an improvement beyond the limit is reported as such"
+  },
+  {
+   "metric": "crab_after.product.pair_chi2",
+   "within": 15.0,
+   "note": "0042: 106.3; as above"
+  }
+ ],
+ "controls_note": "Readings fixed before the result: (a) raw output: blank.trees.sigma_26-100 falls in both periods (single seed -0.10 | -0.04); (b) the predicted step at the limb on the Crab (crab_tested.raw.earth_step_pred, crab_after.raw.earth_step_pred; 0042: -1.21, -0.61; blank 0.52, -0.22) MOVES BY DESIGN towards the predicted step of the blank sky: the prediction is the same function of the same inputs on a source, and it now knows the Earth; the reading is that the Crab values come to lie within 0.6 of blank.raw.earth_step_pred and blank_new.raw.earth_step_pred of the candidate, not that they stay; (c) the share of observations the occultation monitor takes as outside the training (blank.product.outside, blank_new.product.outside) does not rise by more than 2 points; (d) blank.product.inject_10.pull and the stated error: the calibrations are made again; the pull is reported, no sign predicted; (e) Crab chi2/dof is read together with line_mean and with the stated errors (rule of 0039): it rises when the stated errors shrink; reported in the three ways of 0040 if it rises by more than 0.03; (f) 27-50 keV before 2020-06 (blank.product.sigma_27-35, sigma_35-50; the remaining gap to the trees): expected to fall by 0.03-0.10, not a target because the proxy is weakest there. A trade-off is decided by the agent under the user's delegation of 2026-12-07 and recorded.",
+ "cost": "16 fits about 90 min on the GPU, predictions and calibrations about 60 min, one scorecard about 27 min"
+}
