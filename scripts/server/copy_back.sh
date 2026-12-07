@@ -6,7 +6,7 @@
 # Never logs in by itself: without the shared connection it stops.
 set -u
 LIST=$1; DEST=$2; SUB=${3:-reduced}
-case "$SUB" in reduced|reduced_crab|reduced_1k|reduced_crab_1k) ;; *) echo "not a directory of training data: $SUB"; exit 2 ;; esac
+case "$SUB" in reduced|reduced_crab|reduced_src|reduced_1k|reduced_crab_1k) ;; *) echo "not a directory of training data: $SUB"; exit 2 ;; esac
 H=SERVER_ACCOUNT@SERVER_HOST; SOCK=/tmp/neubach-ihep; R=/hxmtfs/home/SERVER_ACCOUNT/tuoyl/$SUB
 SSH="ssh -n -S $SOCK -o BatchMode=yes -o ControlMaster=no -o PreferredAuthentications=none -o PubkeyAuthentication=no -o GSSAPIAuthentication=no $H"
 up() { ssh -S $SOCK -O check $H >/dev/null 2>&1; }

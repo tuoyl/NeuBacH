@@ -1,6 +1,6 @@
 #!/bin/bash
 # One batch job on the HXMT server: reduces the observations of one line of a list.
-#   hep_sub -g hxmt -wt mid -m 9000 -n <lines> -o "<log>/%{ProcId}.out" -e "<log>/%{ProcId}.err" job.sh -argu <list> "%{ProcId}" <train|sealed|crab>
+#   hep_sub -g hxmt -wt mid -m 9000 -n <lines> -o "<log>/%{ProcId}.out" -e "<log>/%{ProcId}.err" job.sh -argu <list> "%{ProcId}" <train|sealed|crab|source>
 # The list holds one or more ObsIDs per line, separated by blanks; %{ProcId} (from 0) picks the line. "sealed" is the
 # mode --only-sealed of server_reduce.py. The largest blank-sky observation (23 ks) took 8.3 GB and 2 min.
 W=/hxmtfs/home/SERVER_ACCOUNT/tuoyl
@@ -8,7 +8,8 @@ case "$3" in
     train) MODE=() ;;
     sealed) MODE=(--only-sealed) ;;
     crab) MODE=(--out reduced_crab) ;;
-    *) echo "mode train, sealed or crab, got '$3'"; exit 2 ;;
+    source) MODE=(--out reduced_src) ;;
+    *) echo "mode train, sealed, crab or source, got '$3'"; exit 2 ;;
 esac
 source /cvmfs/sft.cern.ch/lcg/views/LCG_107/x86_64-el9-gcc11-opt/setup.sh
 export PYTHONPATH=$W/code/src:$PYTHONPATH OMP_NUM_THREADS=1

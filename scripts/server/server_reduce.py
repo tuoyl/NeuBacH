@@ -92,7 +92,7 @@ def main():
     ap.add_argument("--caldb", type=Path, required=True)
     ap.add_argument("--hxmtsoft", type=Path, required=True)
     ap.add_argument("--sealed", type=Path, required=True, help="ObsIDs of the sealed test set, one per line")
-    ap.add_argument("--out", default="reduced", choices=["reduced", "reduced_crab"], help="directory of the results below the work directory")
+    ap.add_argument("--out", default="reduced", choices=["reduced", "reduced_crab", "reduced_src"], help="directory of the results below the work directory")
     ap.add_argument("--only-sealed", action="store_true", help="reduce sealed ObsIDs, and only those, into <work>/sealed")
     args = ap.parse_args()
     sealed = set(args.sealed.read_text().split())
