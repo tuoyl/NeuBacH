@@ -33,3 +33,4 @@
 {"day": "2026-12-06", "when": "2026-12-06T22:00", "weekly_all_percent": 27, "weekly_fable_percent": 53, "note": "0037 (dose history before 2019 corrected month by month) registered, built, evaluated (reject: level targets met, line shape worse), recorded; server: particle monitor of 2017-07 to 2019-06 from 1L exposures; usage not re-read"}
 {"date":"2026-12-06","note":"0038 evaluated (reject, trade-off); measured dose and 173 d state checks; limit suspended by user"}
 {"date":"2026-12-07","note":"0039 (two-step chain state) chain, evaluated (reject, trade-off), recorded; limit suspended by user"}
+{"date": "2026-12-07", "note": "follow-up checks after 0039: combined calibration root m2_allc1e, quick looks, long-lived states, monitor ablations, light-curve bins"}
