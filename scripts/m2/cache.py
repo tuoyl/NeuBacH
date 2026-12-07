@@ -26,7 +26,7 @@ from neubach.products import exposure as X
 FEATS = json.load(open("D:/NeuBacH/y17_25r_e/models_live/features.json"))["science"]
 S = [f"s_{i:02d}" for i in range(D.N_SPEC)]
 META = ["time", "exp_id", "obsid", "live", "live_blind", "mask_good", "mask_wide", "all_on", "blind_on", "ang_dist"]
-FLAGS = ["box_fault", "box_doubled", "csi_silent", "csi_filled"]          # of a table made by input_table.py
+FLAGS = ["box_fault", "box_doubled", "csi_silent", "csi_filled", "short_state"]          # of a table made by input_table.py
 
 
 def main():

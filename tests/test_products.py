@@ -6,6 +6,7 @@ import pandas as pd
 from neubach.data import dataset as D
 from neubach.models import nuisance as N
 from neubach.products import background as PB
+from neubach.products import exposure as X
 from neubach.products import fit as F
 from neubach.products import response as R
 
@@ -234,3 +235,20 @@ def test_products_leave_out_the_seconds_of_a_faulty_box_and_say_what_was_repaire
     assert any("left out" in f and "100 s" in f for f in b["flags"]) and any("counted once" in f for f in b["flags"])
     ea, eb = (PB.read(tmp_path / d / "P0000000001_he_bkg.pha")["exposure"] for d in ("plain", "flagged"))
     assert abs((ea - eb) - 100 * 0.9) < 1e-6                     # only the faulty seconds are gone
+
+
+def test_products_leave_out_the_seconds_of_the_short_pulse_state(tmp_path):
+    """The state of many short pulses (neubach.products.exposure.short_pulse_state): left out of the spectrum, of the usable time, and named."""
+    root = tmp_path / "root"
+    (root / "models_live").mkdir(parents=True)
+    N.save(toy_model()[1], root / "models_live" / "error_model.npz")
+    json.dump(REFERENCE, open(root / "models_live" / "reference.json", "w"))
+    pred = _seconds(3000)
+    PB.products(pred, root, tmp_path / "plain", None, log=lambda s: None)
+    pred["short_state"] = False
+    pred.loc[100:299, "short_state"] = True
+    PB.products(pred, root, tmp_path / "flagged", None, log=lambda s: None)
+    b = json.loads((tmp_path / "flagged" / "P0000000001_he_check.json").read_text())
+    assert b["short_state_seconds"] == 200 and any("short pulses" in f and "200 s" in f for f in b["flags"])
+    ea, eb = (PB.read(tmp_path / d / "P0000000001_he_bkg.pha")["exposure"] for d in ("plain", "flagged"))
+    assert abs((ea - eb) - 200 * 0.9) < 1e-6

@@ -90,7 +90,7 @@ from neubach.products import tie as T
 
 KEEP = ["time", "exp_id", "obsid", "live", "live_blind", "blind_on", "all_on", "mask_good", "mask_wide",
         "ang_dist", "elv", "cor", "t_saa", "tn_saa", "pm", "veto", "self_csi", "wide_lo",
-        "csi_filled", "box_doubled", "box_fault"]
+        "csi_filled", "box_doubled", "box_fault", "short_state"]
 S = [f"s_{i:02d}" for i in range(D.N_SPEC)]
 P = [f"p_{i:02d}" for i in range(D.N_SPEC)]
 SB = [f"sb_{i:02d}" for i in range(D.N_SPEC)]
@@ -432,9 +432,11 @@ def products(pred: pd.DataFrame, model_root: Path, out_dir: Path, rsp=None, gti:
         stuck_in = stuck & rows_all
     rows_all = rows_all & ~stuck
     # the boxes of detectors (neubach.data.dataset.load_exposure): seconds that could not be repaired are left out
-    box = {c: pred[c].to_numpy().astype(bool) & rows_all for c in ("box_fault", "csi_filled", "box_doubled") if c in pred}
+    box = {c: pred[c].to_numpy().astype(bool) & rows_all for c in ("box_fault", "csi_filled", "box_doubled", "short_state") if c in pred}
     if "box_fault" in box:
         rows_all = rows_all & ~box["box_fault"]
+    if "short_state" in box:
+        rows_all = rows_all & ~box["short_state"]
     summary = []
     for obsid, d in pred.groupby("obsid", sort=True):
         d = d.reset_index(drop=True)
@@ -453,7 +455,8 @@ def products(pred: pd.DataFrame, model_root: Path, out_dir: Path, rsp=None, gti:
             checks["flags"].append(f"the shield rate of the telemetry is a repeated value in {n_stuck} s: left out (inputs and exposure correction are wrong there)")
         for name, text in (("box_fault", "a box of six detectors delivered no events, or not what the other boxes did, in {} s: left out"),
                            ("csi_filled", "a box of six detectors delivered no CsI events in {} s: the CsI monitors were completed from the other boxes"),
-                           ("box_doubled", "a box of six detectors delivered every event twice in {} s: counted once")):
+                           ("box_doubled", "a box of six detectors delivered every event twice in {} s: counted once"),
+                           ("short_state", "the instrument was in its state of many short pulses in {} s: left out (fewer counts below 35 keV, monitors too high)")):
             n_box = int(box[name][pred.obsid.to_numpy() == obsid].sum()) if name in box else 0
             if n_box:
                 checks[f"{name}_seconds"] = n_box

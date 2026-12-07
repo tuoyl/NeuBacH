@@ -400,6 +400,10 @@ def load_exposure(h5_path: Path, gain: pd.DataFrame | None = None, shares: dict[
     # counts or monitors that are wrong and not repaired here: to be left out of fits and products
     df["box_fault"] = (df["box_dead"] | (df["csi_silent"] & ~fill) | ((df["box_doubled"] > 0) & (not single))
                        | (df["box_odd"] & ~df["csi_silent"] & (df["box_doubled"] == 0))).to_numpy()
+    # the state of many short pulses (a setting of the instrument): read from the blind detector, left out of fits and products
+    from neubach.products.exposure import short_pulse_state
+
+    df["short_state"] = short_pulse_state(time, rates["short_pw"][:, H.BLIND_DET])
     self_csi = rates["csi"][:, sci].sum(axis=1)
     if fill.any():
         self_csi = self_csi.astype(float)

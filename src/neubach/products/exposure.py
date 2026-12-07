@@ -126,4 +126,5 @@ def usable(pred: pd.DataFrame) -> np.ndarray:
     wide = pred.mask_wide.to_numpy() & (pred.veto <= V_MAX).to_numpy()
     quiet = ((pred.cor > COR_MIN) & (pred.t_saa > T_SAA_MIN) & (pred.tn_saa > TN_SAA_MIN)).to_numpy()
     steady = ~frozen(pred.time.to_numpy(float), pred.veto.to_numpy(float))
-    return ((good & (pred.veto <= V_MAX).to_numpy()) | (wide & quiet)) & steady
+    normal = ~pred.short_state.to_numpy().astype(bool) if "short_state" in pred else True      # short_pulse_state
+    return ((good & (pred.veto <= V_MAX).to_numpy()) | (wide & quiet)) & steady & normal

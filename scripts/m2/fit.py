@@ -78,7 +78,7 @@ def main():
     ap.add_argument("--no-const", action="store_true", help="no constant term: the long dose states carry what the constant carried (experiment 0033)")
     ap.add_argument("--monitor-activation", default="", help="comma list of prefixes: the monitors that start with one are taken as prompt + activation of their own (sum of the dose states), and only the prompt part enters the prompt term")
     ap.add_argument("--keep-flagged", action="store_true", help="fit also the seconds the cache flags as frozen, faulty or doubled (for a comparison)")
-    ap.add_argument("--keep", default="", help="comma list of the flags frozen, box_fault, box_doubled whose seconds are fitted all the same (for a comparison)")
+    ap.add_argument("--keep", default="", help="comma list of the flags frozen, box_fault, box_doubled, short_state whose seconds are fitted all the same (for a comparison)")
     a = ap.parse_args()
     cache, out = Path(a.cache), Path(a.out) / a.tag
     out.mkdir(parents=True, exist_ok=True)
@@ -120,13 +120,14 @@ def main():
     # fitted on the usable time with every input there; the other seconds of a cache made with --all are only predicted
     use = meta.mask_wide.to_numpy(bool) & (live > 0) & np.isfinite(geo).all(1) & np.isfinite(mon).all(1) & np.isfinite(states).all(1)
     # seconds whose counts or inputs are known to be wrong, or were repaired (kept as a check): a cache of the input table has them
+    FLAGGED = ("frozen", "box_fault", "box_doubled", "short_state")
     flagged = np.zeros(len(meta), bool)
-    for c in ("frozen", "box_fault", "box_doubled"):
+    for c in FLAGGED:
         if c in meta and not a.keep_flagged and c not in a.keep.split(","):
             flagged |= meta[c].to_numpy().astype(bool)
     if flagged.any():
         print(f"left out of the fit and of its scores: {int((flagged & use).sum())} usable s of {meta.obsid[flagged & use].nunique()} observations (" + ", ".join(
-            f"{c} {int((meta[c].to_numpy().astype(bool) & use).sum())}" for c in ("frozen", "box_fault", "box_doubled") if c in meta) + ")", flush=True)
+            f"{c} {int((meta[c].to_numpy().astype(bool) & use).sum())}" for c in FLAGGED if c in meta) + ")", flush=True)
     use &= ~flagged
     left_out = np.zeros(len(meta), bool)
     if a.exclude:

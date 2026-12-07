@@ -107,3 +107,12 @@ def test_the_short_pulse_state_is_read_through_the_counting_noise():
     k = rng.permutation(6000)
     assert (X.short_pulse_state(time[k], rate[k]) == s[k]).all()
     assert not X.short_pulse_state(time[:50], rate[:50]).any()
+
+
+def test_usable_time_leaves_out_the_short_pulse_state():
+    d = frame()
+    u = X.usable(d)
+    d["short_state"] = False
+    d.loc[np.flatnonzero(u)[:200], "short_state"] = True
+    v = X.usable(d)
+    assert int(u.sum() - v.sum()) == 200 and not v[d.short_state.to_numpy()].any()

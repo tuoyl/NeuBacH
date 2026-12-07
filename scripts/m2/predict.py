@@ -71,7 +71,7 @@ def main():
         raise SystemExit(f"{cache} holds the usable time only: make it with cache.py --all")
     feats = names["features"]
     meta = pd.read_parquet(cache / "meta.parquet")
-    flags = [c for c in ("box_fault", "box_doubled", "csi_filled") if c in meta]          # a cache of the input table (input_table.py)
+    flags = [c for c in ("box_fault", "box_doubled", "csi_filled", "short_state") if c in meta]          # a cache of the input table (input_table.py)
     meta = meta[["time", "live", "obsid", "mask_wide"] + flags]
     x, states = np.load(cache / "x.npy", mmap_mode="r"), np.load(cache / "states.npy", mmap_mode="r")
     file = pq.ParquetFile(template)
