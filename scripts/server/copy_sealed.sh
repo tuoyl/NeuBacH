@@ -8,7 +8,9 @@
 set -u
 LIST=$1; DEST=$2; SUB=sealed
 [ "$SUB" = sealed ] || { echo "this script copies the sealed set only"; exit 2; }
-H=SERVER_ACCOUNT@SERVER_HOST; SOCK=/tmp/neubach-ihep; R=/hxmtfs/home/SERVER_ACCOUNT/tuoyl/$SUB
+E="$(dirname "$0")/local.env"; [ -f "$E" ] && . "$E"
+: "${NEUBACH_SERVER_ACCOUNT:?set NEUBACH_SERVER_ACCOUNT and NEUBACH_SERVER_HOST, or write them into scripts/server/local.env (not in the repository)}" "${NEUBACH_SERVER_HOST:?}"
+H=$NEUBACH_SERVER_ACCOUNT@$NEUBACH_SERVER_HOST; SOCK=/tmp/neubach-ihep; R=/hxmtfs/home/$NEUBACH_SERVER_ACCOUNT/tuoyl/$SUB
 SSH="ssh -n -S $SOCK -o BatchMode=yes -o ControlMaster=no -o PreferredAuthentications=none -o PubkeyAuthentication=no -o GSSAPIAuthentication=no $H"
 up() { ssh -S $SOCK -O check $H >/dev/null 2>&1; }
 up || { echo "NO CONNECTION"; exit 3; }

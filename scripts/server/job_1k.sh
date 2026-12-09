@@ -2,7 +2,7 @@
 # One batch job on the HXMT server: rebuilds the observation of one line of a list from the continuous data (1K).
 #   hep_sub -g hxmt -wt mid -m 12000 -n <lines> -o "<log>/%{ProcId}.out" -e "<log>/%{ProcId}.err" job_1k.sh -argu <list> "%{ProcId}" <train|crab|check|check2>
 # The list holds one "ObsID:TSTART:TSTOP" per line (scripts/server/rebuild_list.py); %{ProcId} (from 0) picks the line.
-W=/hxmtfs/home/SERVER_ACCOUNT/tuoyl
+W=/hxmtfs/home/$(id -un)/tuoyl      # runs on the server under the account itself
 case "$3" in
     train) OUT=reduced_1k ;;
     crab) OUT=reduced_crab_1k ;;

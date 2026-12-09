@@ -6,7 +6,9 @@
 set -u
 SUB=$1; SUMS=$2; DEST=$3
 case "$SUB" in hk) ;; *) echo "not a flat table directory: $SUB"; exit 2 ;; esac
-H=SERVER_ACCOUNT@SERVER_HOST; SOCK=/tmp/neubach-ihep; R=/hxmtfs/home/SERVER_ACCOUNT/tuoyl/$SUB
+E="$(dirname "$0")/local.env"; [ -f "$E" ] && . "$E"
+: "${NEUBACH_SERVER_ACCOUNT:?set NEUBACH_SERVER_ACCOUNT and NEUBACH_SERVER_HOST, or write them into scripts/server/local.env (not in the repository)}" "${NEUBACH_SERVER_HOST:?}"
+H=$NEUBACH_SERVER_ACCOUNT@$NEUBACH_SERVER_HOST; SOCK=/tmp/neubach-ihep; R=/hxmtfs/home/$NEUBACH_SERVER_ACCOUNT/tuoyl/$SUB
 SSH="ssh -n -S $SOCK -o BatchMode=yes -o ControlMaster=no -o PreferredAuthentications=none -o PubkeyAuthentication=no -o GSSAPIAuthentication=no $H"
 ssh -S $SOCK -O check $H >/dev/null 2>&1 || { echo "NO CONNECTION"; exit 3; }
 [ -e "$DEST" ] && { echo "$DEST is there already"; exit 1; }

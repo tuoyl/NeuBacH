@@ -3,7 +3,7 @@
 #   hep_sub -g hxmt -wt mid -m 9000 -n <lines> -o "<log>/%{ProcId}.out" -e "<log>/%{ProcId}.err" job.sh -argu <list> "%{ProcId}" <train|sealed|crab|source>
 # The list holds one or more ObsIDs per line, separated by blanks; %{ProcId} (from 0) picks the line. "sealed" is the
 # mode --only-sealed of server_reduce.py. The largest blank-sky observation (23 ks) took 8.3 GB and 2 min.
-W=/hxmtfs/home/SERVER_ACCOUNT/tuoyl
+W=/hxmtfs/home/$(id -un)/tuoyl      # runs on the server under the account itself
 case "$3" in
     train) MODE=() ;;
     sealed) MODE=(--only-sealed) ;;

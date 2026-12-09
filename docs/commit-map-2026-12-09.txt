@@ -1,0 +1,146 @@
+Commit ids before and after the rewrite of 2026-12-09 (account and login host of the server replaced by placeholders, author e-mail changed; docs/decisions.md). Write-ups, evaluator reports and the provenance of runs made before that day quote the ids on the left.
+
+502cdda -> ff36123  0047 evaluated: reject; the blind detector's CsI removes the Crab from the monitors but adds counting noise 
+d823321 -> 0393810  0047 registered: CsI monitors below 125 keV from the blind detector alone 
+b5820f1 -> bf8d0ac  Backlog: size of the bias from the Crab in the CsI monitors (3.5-4 % of the Crab's flux at 154-258 keV, negligible below 100 keV) and what dropping the low CsI bands costs on blank sky; next: the blind detector's own CsI bands as the replacement 
+4ce1e14 -> 9c4cc0c  0046 (forward test of the unified reference, fitted to the end of 2022): rejected by the gate on the line bias, 3 of 4 targets met, 0 worse / 202 better; the level holds forward, the 64-73 keV line does not. Late-Crab shift traced: no single input, a remainder of the re-split between degenerate terms; found on the way that the CsI monitors read the Crab (0.4-1.7 %). Write-up, decision, backlog 
+1123816 -> dcfb83c  Card 0046: forward test of the reference of the unified model (fit to the end of 2022 with the occulted seconds), asked by the skeptic of 0045 before the baseline is replaced 
+5ae41b4 -> c9cc91d  geometry(): a position off the Earth (fill value of the orbit file, 347 s of P0501293039) is a missing input; it made the diverging cross-prediction the skeptic found, not a singular direction of the model 
+637fc38 -> c8c8ef2  Skeptic review of 0043-0045 and the paired reading against the trees (3 worse, 69 better): reference kept, baseline not replaced; what has to be done before (diverging predictions, late Crab shift, forward fit, sealed run) 
+446b290 -> 8e432e2  0043 (occulted seconds in the fit) and 0045 (calibrations without the short-pulse-state seconds): both rejected by the gate, verdicts kept; together better than 0042 on 54 guarded metrics and worse on 5, product scatter 26-100 keV 0.744 -> 0.637 before 2020-06; adopted as reference by the agent under the user's delegation. Write-ups, decision, backlog 
+67e319f -> 20e12f4  0044 not scored and replaced by 0045: two more calibration loaders (good-time error model of calibration_sample.py and product_reference.py) took the seconds of the short-pulse state; repaired, checked on the early-era calibration (level amplitude 0.046 -> 0.011) 
+6c71862 -> 9236c60  0043 evaluated (reject: products better in both periods, but stated errors of the early era too large); cause found: tie_fit.load did not read short_state, so the calibration sample kept the six short-pulse-state observations the products leave out. Loader repaired, card 0044 (calibrations again on the fits of 0043) 
+293fbfb -> 2e5508c  0042 (SAA timers repaired where the level-1 flag missed a passage): rejected by the gate (target in 82% of the resamples, one control moved, towards better), no guarded metric worse, pull within the standard; adopted as reference by the agent under the user's delegation. Card and configuration of 0043 (occulted seconds in the fit) 
+7b2aeab -> 54ccaf0  Backlog: cleaning cards now pair; the outlier P0202041021 is a broken SAA flag of the level-1 EHK (0042); the occulted seconds are not in the fit, which is why the product gains less than that of the trees (pre-card checks of 0043) 
+dc45284 -> 4e0ebf9  add_rows.py: a cache whose seconds of a rows file carry its inputs (the repaired SAA timers for a fit) 
+d5bd2a0 -> b70ec32  fit.py --occulted <deg>: the seconds in which the Earth hides the target may enter the fit (pre-card check of 0043: single seed, three folds; in view 26-100 keV 1.17 -> 1.05 % before 2020-06, in view minus occulted 0.87 -> 0.70 %) 
+d729330 -> 4baac51  root.py --rows: the table of the root takes the repaired SAA timers and good time (the calibrations choose the usable seconds from it; 0042: the first root, made without, is kept as m2_allg1_first, nothing was scored on it) 
+2a4e518 -> a481bbf  crab_probe.py: the seconds without a prediction are taken out before the band sums (a sum over NaN is 0) 
+38c122f -> 082013f  crab_probe.py: seconds without a prediction are not used (0042: a Crab exposure with unknown SAA timers before its first passage); registration of 0042 
+5153ac9 -> 3148ad3  0042 card: the SAA timers counted again where the level-1 flag missed a passage (input repair of two blank-sky observations and one Crab observation, the fits of 0041 unchanged); written before registration 
+6c09219 -> 91e7d3a  predict.py: --rows may be given several times (files that hold different seconds; for the SAA rows next to those of single_rows.py) 
+530f0fd -> f015418  SAA timers repaired where the level-1 flag missed a passage (ehk.repair_saa, load_exposure; saa_rows.py for predict.py --rows) 
+9b316d9 -> 6711ae1  0041: paired reading against the reference without the six observations (regrouped scorecard run ref-0040-without-six-v2): raw output bit-identical, 7 better (stated errors, tilt), 1 worse (Crab chi2/dof), pull 1.164 -> 1.182; harness.md on the order of the groups 
+4073a97 -> c1f1e72  Scorecard: observations named in "without" are dropped from the groups of the products, not before 
+234949f -> 3b452bc  Scorecard: a suite may leave named observations out ("without" in the config), so that the reference of a cleaning card is scored on the candidate's observations and the gate pairs; harness.md; config of 0040 without the six observations of the short-pulse state 
+915c01c -> 481c977  0041: the seconds of the short-pulse state flagged and left out (cleaning): pull 1.242 -> 1.182, 27-50 keV scatter before 2020-06 down, everything after 2020-06 bit-identical; rejected by the gate (unpaired targets, Crab chi2/dof 1.193 -> 1.218 through 3 % smaller errors); adopted as the reference by the agent under the user's delegation 
+024988a -> a1625b6  Decisions: the user leaves trade-offs to the agent's judgement; the reference of the unified model is 0040 as scored, without the 0038 error shapes 
+17bc5bb -> 391c3c9  0041 card: the seconds of the short-pulse state flagged and left out, the fits of 0040 unchanged (cleaning, with the row of the reference without these observations); written before registration 
+4d398b0 -> a10815a  add_short_state.py: a cache with the short-pulse flag in its meta table, arrays linked (131757 s in 6 blank-sky observations, 77305 usable) 
+c18c50c -> b3d42b6  The short-pulse state travels as a flag: per-second table (short_state), cache, fit (left out), predictions, products (left out of spectrum and usable time, named in the check file); tests 
+a421959 -> c27ad29  exposure.short_pulse_state: the instrument state of 2018-03-18/19 and 2019-12-06 read from the blind detector's short-pulse rate (133 ks of blank sky in 10 exposures, no second of 359 Crab exposures); a unit test; the specification of card 0041 in the backlog 
+79cf3bb -> 9bf0772  Backlog: dropping self_csi is worse overall; the episode of 2018-03-18/19 is a state of all 18 detectors (short-pulse events 15-20 times normal, 27-35 keV counts down by about a tenth): to be flagged from the blind detector and kept out of fit and usable time 
+652ccec -> a98a134  Backlog: the excess pull of 0040 sits in an instrument state (2018-03-18/19: self_short twenty times its normal value, self_csi up by half against the veto), where the model over-predicts 27-50 keV by 3-6 %; pre-card refit without self_csi started 
+d5c2b09 -> 78633a5  Backlog: the slow wave of the line region is mostly an energy-scale drift of about 0.1 % of the NaI; correcting it from neighbouring observations gains almost nothing on the scored metrics, so no card 
+a92820c -> 4adb3f6  Backlog: the 0038 error shapes do not transfer to 0040; the line bins against their neighbours carry a wave of about 1 % over the whole mission, not only in the last year 
+094ff0e -> a3d96a6  Reference run of 0040 with the 0038 error model: the activation shapes do not transfer (pull 1.242 -> 1.201, Crab chi2/dof up); the state spectra of 0040 are nearly flat and add no direction to the error model. A trade-off for the user; recommendation: 0040 as scored, errors in a card of their own 
+1055f96 -> 9aaa07f  Decisions: the user adopts 0040 (monitor activation split) as the reference of the unified model, with the error model of 0038; the gate's verdict and the baseline stay 
+821cbf7 -> 7ec0e96  0040 write-up: the line bins are 64-73 keV 
+2beb51d -> 7386659  0040: the control that moved, bin by bin: the candidate removes the late deficit of the continuum and the over-prediction of the line bins that 0039 already had (about 1 % in 2025) shows 
+ea9352f -> df35e37  Gate rules version 3 (user's decision of 2026-12-07, for cards after 0040): a stated error may grow without counting as worse while the pull beside it in the reference is above 1.15; a unit test. Reference run of the unified model: 0039 with the 0038 error model (pull 1.107) 
+e26b55a -> f11236b  0040: taking the monitors' own activation out of the prompt term lowers the level scatter of the default product by about 16 % in both periods (against 0039: 1 guarded metric worse, 80 better); rejected by the gate (a control on the line shape of the raw output moved: a trend of 0.6 % in the last year), a trade-off for the user; reference config for 0039 with the 0038 error model 
+43c2fe9 -> f805b6e  Decisions: the user adopts the error model of 0038; the stated error stops being a guarded smaller-is-better metric while its pull is above 1.15 (rule to be changed after the verdict of 0040, for later cards only); the reference becomes 0039 with the 0038 error model (m2_allc1e), to be scored in full 
+2f95477 -> 70987fc  Decisions: the user adopts 0039 (chain state) as the reference of the unified model from the next card on; the gate's verdict and the baseline (0007 trees) stay; 0040 keeps its registered judgement against 0035 
+4906881 -> 4e9de09  0040 card: the monitors that carry activation of their own enter the prompt term with it taken out (Model act_mon, fit.py --monitor-activation, off by default; a unit test); written before registration 
+4291c14 -> 1e283ff  Backlog: where the unified model is behind the trees (level per observation before 2020-06) is the early wave again: an over-prediction of 1-2 % in the lowest decile of the activation-driven rates 
+3494a7e -> f2f8fea  Backlog: what is left of the late Crab chi2 after the response dip is two observations with a small background share and a feature at 37-40 keV (the iodine K edge) that deepens with time; a second source of 2023 is being reduced to test it 
+15d1668 -> 133197a  0039: with the response dip measured on the second source applied, the Crab chi2/dof of 0039 is no worse than that of 0035 (0.991 against 1.002; 1.861 against 1.905): the reason of the rejection sits in the response 
+feacd48 -> fb9d391  Decisions: complete the entry on the second source (a failed printf had cut it) 
+669daf4 -> 4b2b3eb  Second source (MAXI J1820+070, five observations) settles the Crab dip at 60-72 keV: a fixed share of the source (-1.53 +- 0.06 %), not of the background, so it sits in the response; on the two faint observations the background holds at the line bins 
+8886e26 -> 042c1ae  Server scripts: a mode 'source' (reduced_src) for observations of a second bright source, for the test of the Crab dip at 60-72 keV 
+e98b8e6 -> 4a6ff1c  Backlog: the Crab dip at 60-72 keV is the same in both epochs (-2.5 %), the predicted background does not step with the source at the line bins; telling response from background needs a second source 
+48b6fdd -> 8b84d35  Budget log: follow-up checks of 2026-12-07 
+bdfc5c4 -> 629b8c0  0039: the worse lc_beyond_3 on Crab is four light-curve bins crossing the 3 % line (three of them were within 0.2 % of it) 
+00efb4a -> 3649e2a  Backlog: no sign of a drifting monitor behind the early level wave (ablations and rates at fixed rigidity); the veto rate rises 4 % in the first year, which needs outside data to interpret 
+dfbc586 -> 0781976  Backlog: the early level wave does not follow high voltage, temperature or dead time, and a long-lived state (2.6 y, 10 y) is degenerate with the 1 y state and gives nothing; the combined candidate 0039 + activation error shapes is prepared and looked at with --quick 4 (not scored) 
+60e0cbb -> 8815b99  activation_shapes.py: the names of the states come from the cache of the fit (a root with an eighth state) 
+78f4970 -> 9de4108  Backlog: the remaining scatter per observation is a level common to all bands that changes from day to day, not the field and not geometry; the Crab line residual is not curvature; the inflation fallback does not occur in the unified roots 
+da7639c -> 65381be  Backlog: a second chain state on top of 86d2 gives nothing (four variants, real refits); the energy scale 2017-2020 is stable to 0.2 %, so the early level wave is not a gain drift 
+018ee1a -> 393d4a2  0039: the rise of the Crab chi2/dof is the smaller stated error (new background with the old errors gives 1.073 against 1.136); the common line residual on Crab does not follow the background-to-source ratio 
+7fa2951 -> 60f8301  0039 recorded: the two-step chain state halves the scatter of the 67 keV region before 2020-06 (1.44 to 0.75), rejected by the gate because the Crab chi2/dof rises as the stated line error shrinks; a trade-off for the user 
+d7420c6 -> 10f15d1  Card 0039 registered: a two-step chain state (dose through the 86-day filter twice) for the delayed build-up at 61-76 keV 
+2930392 -> 7da9adf  0038 recorded: activation spectra as error shapes bring the injection pull to 1.14 (from 1.35), rejected by the gate because the stated error rises 10 %; a trade-off for the user 
+be3f474 -> efc5571  Early slow wave: dose before 2017-11 is normal at recorded positions; an extra mid-lived state looked good in an unconstrained linear test but the refit with non-negative weights does not confirm it 
+2ca3796 -> f91aca5  Measured particle monitor before 2019: the dose map is off by about 5 % per month, correcting it does not reduce the early level scatter 
+7b96525 -> 773a010  Card 0038 registered: the spectra of the slow activation components as shapes of the error model 
+c22f6b1 -> bf7a339  0037: check after the verdict, the refit moved line strength from the slow states to the 19-day state 
+b558529 -> 2ec65fb  0037 recorded: the monthly correction of the dose history before 2019 is rejected (level targets met as estimated, line shape and 154-258 keV worse); the dose history stays 
+fce8dc3 -> cd05a36  Server: particle monitor of 2017-07 to 2019-06 from the per-exposure level-1 files (continuous 1T/1K of those years still unreadable) 
+5c42f8c -> 3b91008  Card 0037 registered: the modelled dose history before 2019 corrected month by month from the blank sky, per fold 
+4e2dd74 -> 3cb123f  Decisions: daily usage limit suspended and local resources freed by the user (2026-12-05); budget line 
+2c3196c -> fdcc71b  0035: cheap checks after the verdict on the slow wave before 2020 
+a04343d -> 90c3e12  0035 recorded: unified model v1 against the baseline trees is rejected as foreseen (39 guarded metrics worse, all but 8 in the level scatter before 2020-06) 
+9136dea -> ee040ba  Card 0035 registered: unified model v1 (input table from the launch, 27 monitors, four seeds) against the baseline trees 
+3fdae70 -> 6f4d288  Backlog: the input table must reach back to the launch before the unified model can be judged against the baseline 
+59339e4 -> 2ae1a57  0034 recorded: the replication of 0033 at the cut of end 2023 is rejected; phi leaves the unified model 
+9bf3cd4 -> fa1636f  Decisions: the user confirms that 0033 is not adopted 
+80633f6 -> f01697f  Card 0034 registered: replication of 0033 at the cut of end 2023 (27 monitors, phi 0 against phi 0.11) 
+d47e2d5 -> c684819  Backlog: cheap checks for card 0034 at the cut of end 2023 (27 monitors) 
+50793dd -> 1fc085d  0033 recorded: accepted by the gate, holds with conditions, not adopted 
+e8128d5 -> 77a8f87  Decisions: the user excludes the two source-reading monitors from the unified model 
+f0cb607 -> c5eed17  Card 0033 registered: a share 0.11 of the constant term follows the one-year dose state 
+feb74bf -> 7935e91  Structured model: a fixed share of the constant term follows the longest dose state (fit.py --const-follow) 
+3a525c2 -> 9cd106d  fit.py --no-const and the diagnosis for the next card: without the constant the drift after the cut changes sign 
+076c314 -> 1f33abd  Error model: warn when the inflation lies outside its bracket and is left at 1.0 (backlog 14) 
+f5104e5 -> 2b4f12e  After 0032: the cliff of the early-era error model is one observation with the short-pulse monitor 17 times high 
+bd26fdc -> 90e973a  Budget reading after 0032 (25% of the week, +13 points today) 
+96d2157 -> 9ed9c2e  0032 rejected by the gate: the two source-reading monitors left out; size reached, significance not 
+3b1de58 -> c1a51e2  Card 0032 registered: the two monitors that read a source left out of the model 
+b1d2c76 -> 1677517  Scorecard: the step of prediction and counts at the limb of the Earth (<suite>.raw.earth_step_*) 
+81fa2d3 -> 855d9cd  0031 accepted by the gate, holds with conditions: one input table with both box repairs, booked as a cleaning 
+5d87613 -> d07f08e  Backlog 14: the inflation of the error model falls back to 1.0 beyond its bracket (era before 2020-08); budget reading 
+6253e5c -> 910e017  Card 0031 registered: one input table with both repairs of the boxes, the reference fits made again on it 
+24d29b3 -> 3032934  One input table with both repairs of the boxes, and their flags through cache, fit, predictions and products 
+7e822ae -> a12bae1  Budget reading after 0030 (22% of the week, +10 points today) 
+fb61f31 -> aeb0153  0030 accepted by the gate and held by the skeptic: duplicated events of a box counted once 
+1d59a10 -> 7b1a8aa  0029 reviewed by the skeptic after the user's decision to adopt: holds, with seven conditions; one explanation of mine withdrawn 
+a4c1da2 -> bc9c29d  Decisions: the user takes the box fill of 0029 into the inputs of the unified model, after a review by the skeptic 
+f2609ed -> b9e1973  Card 0030 registered: events a box delivers twice counted once, on the reference fits of 0025 
+8560f8e -> dbbdaef  Duplicated events of a box recognised by parity and removed: doubled_boxes, halve_doubled, load_exposure(single=True), single_rows.py, predict.py --rows 
+d7b790b -> 0fa1074  Backlog: the doubled box is duplicated events, shown by parity; the unexplained observation of 2024-08-13 is the same with all three boxes 
+c5305ba -> 5e22bb1  Experiment 0029: CsI monitors completed from the working boxes; rejected by the gate on a control that moved towards better 
+7c7eb13 -> 600eea6  Card 0029 registered: CsI monitors completed from the boxes that work, on the reference fits of 0025 
+2806681 -> b2900d4  CsI monitors completed from the boxes that work: recognition of a silent box, the fill, a script and predict.py --csi-fill 
+479d6e1 -> b5d8751  Experiment 0028: one residual state per kind of second; accepted by the gate, doubted by the skeptic, form not taken 
+e320288 -> ffa76ea  Backlog: census of the CsI event rate per detector (a whole box of six is silent; only the CsI-silent, NaI-normal case reaches the model: three episodes, always detectors 12-17) 
+3fba12e -> f7d933e  Experiment 0027: CsI step recognised by nine bands, at prediction only; accepted by the gate, doubted by the skeptic, form not taken 
+85da847 -> 7c7838b  Backlog: diagnostics before 0028 (the forward residual differs between good and added time; prompt and delayed parts drift in opposite directions) 
+8d7418d -> 7abb20d  Experiment 0026: residual state after the cut; accepted, stands as a trade-off, form to be changed 
+e656b63 -> 7415142  Experiment 0025: fixed-length fits with and without the CsI step; accepted by the gate, not taken in this form 
+992ef0a -> 2bea7f7  Experiment 0024: four-seed averages with and without the CsI step; rejected, and why chi2/dof misled 
+c3fab2c -> e339ea5  Experiment 0023: CsI scale applied only as a step; rejected by 0.009 on a Crab control; the fit's own seed noise 
+a733b62 -> 3163809  Experiment 0022: CsI rates self-calibrated per observation; accepted by the gate, not taken in this form 
+534c645 -> b3dadbb  Experiment 0021: CsI bands as colours, rejected; the absolute CsI rate carries the fast variation 
+95df805 -> 010a08e  Experiment 0020: replication of the rolling correction at the 2024 cut, rejected; the August 2024 failure is the CsI 
+9fe90a6 -> 0b33609  Decisions: the final deliverable is one unified model; the two-regime scheme stays an intermediate finding 
+80fbf3f -> 6143bfd  Decisions: the user sets the direction (structured model with rolling correction after the training); order of milestones 
+6d5a3b7 -> 9665884  Sealed run 2: structured model with the rolling shape correction on the sealed blank sky 
+407c0f5 -> c6705a9  Sealed run 2: the user's yes, the rule for neighbours and the prediction, written before the run 
+217673a -> fd3df7b  Budget log: the reading after 0019 
+ba548d3 -> 7766d89  Experiment 0019: shape-only rolling recalibration of the forward structured model; accepted, reviewed 
+54a9a57 -> f2c8a91  Experiment 0018: rolling recalibration of the forward structured model by earlier blank sky; accepted, with the skeptic's findings 
+a3f66e8 -> 2594d4b  Budget log after experiments 0010-0017 
+11a27ed -> 7774ecb  Experiments 0016 and 0017: the 67 keV line from the structured model; 0017 accepted by the gate, not adopted 
+dc3d99c -> 793a0c5  Experiment 0015: trees with the narrow structure of the structured model in good-time conditions; rejected, a trade-off 
+7032397 -> a13fad1  Experiment 0014: hybrid of trees and structured model, rejected; card 0015 registered 
+1f45a76 -> f86ba2f  Experiment 0013: structured model on all data with neighbour correction, rejected against the baseline 
+c109799 -> 7873dc4  Experiment 0012: CsI band rates as monitors of the structured model; rejected because a control improved 
+56aed85 -> f6230e7  Experiment 0011 and the diagnosis of the product layer on the Crab 
+acc584d -> dd5391a  Experiment 0010: structured model through the pipeline, rejected by the gate; shape gained, level did not 
+4eb04fd -> 51bf119  Sealed run 1: the baseline on 92 sealed blank-sky observations; the tree stage is closed 
+1c17474 -> 0102607  Structured model, first version: per second on the GPU, forward shape better than the trees 
+776f13f -> 9bef75b  Budget log: reading after experiment 0008 and step 0 of M2 
+6983ce4 -> e24bf3e  Step 0 of the structured model: dose states predict half a year, not two 
+d784954 -> b8ebfe5  Experiment 0008: ratio trees rejected by the gate; the level follows, the shape does not 
+c66d12b -> 7e8cea2  retrain.py: one LightGBM thread per physical core 
+2702420 -> d7b8813  Experiment 0008 registered: ratio trees, and a correction of the forward test 
+5cc8120 -> 45097fa  Forward test: trees trained to the end of 2022 on the observations of 2023-2025 
+49e2cdc -> 6958ddc  Rules version 2: guard the blank sky after 2020; record the wider delegation 
+d472f78 -> 320116d  Adopt the retrained model of experiment 0007 as the baseline (decision of the user) 
+5b55063 -> 12622e2  Experiment 0007: calibrations by era; rejected by the gate, adoption left to the user 
+5b7c395 -> fb42a31  Plan 8.32: when the tree stage ends and what comes next 
+b35dda9 -> 35acf4b  Update the plan with the results of sections 8.1-8.30, the README and the status report 
+0edd557 -> fdd6933  Add the evaluation harness and the record of experiments 0000-0007 
+5a991ad -> de8a485  Add the pipeline scripts: preparation, retraining, calibration, checks on the Crab 
+f5ff9c9 -> 3c9c26c  Add the background model of HXMT/HE: per-second tables, trees per bin, monitors, products 
+4b87a0c -> df406ad  Extend the plan to cover real use on new source observations 
