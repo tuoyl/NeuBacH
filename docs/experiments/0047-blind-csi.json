@@ -1,0 +1,48 @@
+{
+ "id": "0047",
+ "title": "The CsI monitors below 125 keV from the blind detector alone, which no source reaches (in place of self_csi and csi_b0..b4 of the science detectors)",
+ "hypothesis": "The CsI monitors of the model are sums over the science detectors, and a hard source shines through the NaI into their CsI. Measured on the Crab (each CsI band predicted from monitors no source reaches plus the geometry, fitted on blank sky; per observation the residual in view minus the residual with the target behind the Earth; 29 Crab against 575 blank-sky observations): csi_b0 +1.66 +- 0.39 %, csi_b1 +1.28 +- 0.32 %, csi_b2 +0.89 +- 0.29 %, csi_b3 +0.69 +- 0.30 %, csi_b4 +0.41 +- 0.27 %, csi_b5..b8 within 0.1 %, self_csi +0.45 +- 0.19 %. With these shares taken out of the monitors the prediction of the reference (0045) on the Crab falls by 0.13 % of the background at 26-100 keV (0.05-0.07 % of the Crab's net rate: negligible), 0.31 % at 102-154 keV (0.35-0.44 % of the Crab) and 0.37-0.38 % at 154-258 keV, which is 3.5-3.9 % of the Crab's own rate there; the fits of 0042 give the same (3.9-4.2 %). It is a bias proportional to the hard flux of the source, against the rule that an input of the model must not read the source. The blind detector has a covered collimator and sits in the same particle environment; its own CsI bands show no source by the same measurement (total -0.44 +- 0.35 %, bands -1.1 to +0.2 % with errors 0.4-0.8 %). If the bands below 125 keV and the total are taken from it, the bias goes and, by the trial, the blank sky loses nothing.",
+ "mechanism": "New inputs bcsi_s256 and bcsi_b0..b8_s256 (scripts/m2/blind_csi.py: CsI events of the blind detector per live second, in the bands of the common energy scale, running mean of 256 s; scripts/m2/add_columns.py appends them to a cache). Seconds in which the blind detector gives no valid value are completed from the science detectors by the ratio of the exposure, so that no second and no observation is lost: blank sky 68001 of 5947159 usable seconds (1.1 %, most of them in P0601293117-122, P0202041079 and P0101293067, the observations with a failing box), early Crab 1264 of 910090, late Crab 4962 of 525063 (0.9 %: P0702840006 2046, P0602122004 1218, P0702840001 1032, P0702840013 666); no usable second is left without a value. In the completed seconds a source is read as before. Monitors of the fit: the 27 of the reference without self_csi_s256 and csi_b0..b4_s256, with bcsi_s256 and bcsi_b0..b4_s256 (27 again); csi_b5..b8 of the science detectors stay (their measured share of the Crab is 0.07-0.10 +- 0.2-0.26 %, not different from zero). The new monitors are taken as prompt + activation like the others (--monitor-activation csi_b,self_csi,blind_,bcsi). Nothing else changes. Every variant tried before registration (single seed, three fold fits with --occulted 3 on left-out observations, scatter per observation of the direct output in view | of in view minus occulted, 26-100 keV, before 2020-06; after; reference 0.96 | 0.69; 0.84 | 0.74 and 154-258 keV 1.57 | 0.82; 1.31 | 0.77): A, dropping self_csi and csi_b0..b4: 1.02 | 0.72; 0.87 | 0.79, 154-258 keV 1.90 | 0.89; 1.51 | 0.89, remaining bias 0.7-0.8 % of the Crab at 154-258 keV. B, dropping self_csi and all csi_b: 1.53 | 1.32; 1.46 | 1.21, not usable. C, dropping self_csi and csi_b0..b2: 0.97 | 0.73; 0.84 | 0.77, but the bias stays (4.8-5.3 %): it comes in through csi_b3 and b4. D, this card (blind-detector total and b0..b4 in their place, bad seconds set missing in the trial instead of completed): 0.86 | 0.67; 0.79 | 0.65, 102-154 keV 1.13 | 0.84; 1.00 | 0.82 (reference 1.23 | 0.89; 1.02 | 0.77), 154-258 keV 1.59 | 0.80; 1.35 | 0.79; remaining bias 0.6-0.7 % of the Crab at 154-258 keV, 0.02-0.03 % at 26-100 keV. By the robust scatter (MAD) of in view minus occulted D is worse before 2020-06 (0.52 -> 0.70 at 26-100 keV) and equal after (0.69 -> 0.67). E, only the blind-detector total in their place: 0.99 | 0.78; 0.87 | 0.79, worse than D. A first run of D and E was made with the raw values and is void: in the seconds in which the box of the blind detector delivers no CsI events the monitor is zero and the fit broke (level of the left-out observations -50 %); it was stopped and its fits removed. Why the direct output gets better with D is not established (the blind detector's CsI is one detector, noisier, but free of what comes through the collimators); the card claims no loss and reports the gain as measured.",
+ "change": "Inputs: E:/NeuBacH/bcsi2/{blank,crab,crab_new_v2}.parquet (blind_csi.py) and the caches E:/NeuBacH/bcsi2/cache_blank, cache_crab, cache_crab_new_v2 (add_columns.py on the caches of the reference: the same seconds and inputs with ten columns appended; the config of the scorecard differs from that of the reference only in the names of the roots). E:/NeuBacH/bcsi2/crab_new.parquet and cache_crab_new are a first build that read only one of two reductions of 26 late-Crab exposures (86608 usable seconds completed from the science detectors); they are superseded by crab_new_v2 and not used. New root E:/NeuBacH/m2_alli1 (Crab E:/NeuBacH/crab_m2alli1, crab_new_m2alli1) by scripts/m2/forward_all.sh with the settings of the reference (--epochs 120 --last --occulted 3, seeds 0-3, PREDICT_OPTS with the two rows files) and the monitors above. src/ is not touched. Run D:/NeuBacH/runs/0047-blind-csi, judged against the reference D:/NeuBacH/runs/0045-calibration-without-short-state.",
+ "targets": [
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "by": 0.02,
+   "note": "reference 0.872; trial (single seed, sd) -0.10"
+  },
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "by": 0.02,
+   "note": "reference 0.871; trial -0.05"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.03,
+   "note": "reference 0.637"
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.03,
+   "note": "reference 0.673"
+  },
+  {
+   "metric": "blank.product.sigma_154-258",
+   "within": 0.05,
+   "note": "reference 0.840"
+  },
+  {
+   "metric": "blank_new.product.sigma_154-258",
+   "within": 0.05,
+   "note": "reference 0.894"
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.01,
+   "note": "reference 2.135: no second may be lost to the new inputs"
+  }
+ ],
+ "controls_note": "Readings fixed before the result: (a) the bias itself, by the measurement of the hypothesis repeated on the fits of the new root (prediction with the monitors as measured against the monitors with the Crab's share taken out): at 154-258 keV below 1 % of the Crab's rate, at 26-100 keV below 0.05 %; this is the purpose of the card and it is not a metric of the scorecard, so it cannot be a target; (b) the background on the Crab at 154-258 keV falls by 0.3-0.4 % against 0045 while the blank sky does not move (bias_154-258 of both blank suites within 0.1): read from the products of the two runs; (c) the Crab metrics are reported, not guarded by a control: a lower background at high energy changes chi2/dof in a direction the response decides (rule: chi2_dof together with line_mean and the three ways of reporting); pair_chi2 of both Crab suites uses no response and must not rise by more than 5; (d) the observations with completed seconds (P0601293117-122) per observation against 0045; (e) the robust scatter: the trial was worse by MAD before 2020-06, so blank.product.sigma_26-100 (a control) and the per-observation residuals are read with MAD next to the scorecard's value; (f) pull and the error ratios (lc_z_good, chi2_dof of the blank sky) stay within the standards they meet now (rule: compare the calibration logs with those of the reference before scoring). A gain of the targets without (a) is not the gain this card is for; (a) without the targets, with the controls held, is a trade-off the agent decides and records.",
+ "cost": "no fit; reference and calibrations about 55 min, one scorecard about 27 min"
+}
