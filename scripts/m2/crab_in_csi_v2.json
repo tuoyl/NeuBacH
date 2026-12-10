@@ -1,0 +1,29 @@
+{
+ "what": "Step of the Crab at the Earth limb in the CsI of the 17 science detectors, counts per live second, with the step of three particle monitors at the same passage (CsI in coincidence with the shield, shield counters, large events) regressed out (coefficients from 1300 passages of blank sky); on-axis observations only; errors by leaving one observation out. Crab set: crab_new; 116 passages of 8 observations: P0302290005, P0602122004, P0602122007, P0602122012, P0602122014, P0602122017, P0702840001, P0702840013. unit_102-154: the same passages' step in the NaI at 102-154 keV. Measured 2026-12-10, docs/decisions.md",
+ "counts": {
+  "self_csi_s256": 97.851,
+  "csi_b0_s256": 16.186,
+  "csi_b1_s256": 19.581,
+  "csi_b2_s256": 18.604,
+  "csi_b3_s256": 10.868,
+  "csi_b4_s256": 7.862,
+  "csi_b5_s256": 3.562,
+  "csi_b6_s256": 1.456,
+  "csi_b7_s256": 1.798,
+  "csi_b8_s256": 1.216
+ },
+ "errors": {
+  "self_csi_s256": 2.882,
+  "csi_b0_s256": 0.82,
+  "csi_b1_s256": 0.762,
+  "csi_b2_s256": 0.727,
+  "csi_b3_s256": 0.895,
+  "csi_b4_s256": 0.417,
+  "csi_b5_s256": 0.701,
+  "csi_b6_s256": 0.595,
+  "csi_b7_s256": 0.656,
+  "csi_b8_s256": 0.587
+ },
+ "unit_102-154": 41.455,
+ "unit_error": 0.35
+}

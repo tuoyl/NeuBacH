@@ -2,6 +2,8 @@
 
     python -I scripts/m2/source_in_csi.py <cache> <out rows.parquet> --strength <Crab units>
     python -I scripts/m2/source_in_csi.py <cache> <out rows.parquet> --strength-from <predictions.parquet of a first pass>
+  option --table <json>: another table of counts (default scripts/m2/crab_in_csi.json, the table of experiment 0049;
+         crab_in_csi_v2.json is measured by scripts/m2/limb/limb_table.py with the background's own step regressed out).
 
 The CsI monitors of the model (self_csi_s256, csi_b0_s256 .. csi_b8_s256) are sums over the 17 science detectors.
 A hard source shines through the NaI into their CsI; the model reads that as particles and predicts a background that
@@ -64,7 +66,7 @@ def main():
     cache, out = Path(sys.argv[1]), Path(sys.argv[2])
     if out.exists():
         raise SystemExit(f"{out} exists")
-    table = json.load(open(Path(__file__).with_name("crab_in_csi.json")))
+    table = json.load(open(sys.argv[sys.argv.index("--table") + 1] if "--table" in sys.argv else Path(__file__).with_name("crab_in_csi.json")))
     counts = table["counts"]
     feats = json.load(open(cache / "names.json"))["features"]
     meta = pd.read_parquet(cache / "meta.parquet", columns=["time", "exp_id", "obsid", "all_on"])
