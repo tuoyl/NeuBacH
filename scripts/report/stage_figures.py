@@ -204,7 +204,7 @@ def server(a):
     m = pd.concat(rows, ignore_index=True)
     m = m[m.obsid.isin(spec) & np.isfinite(m.ours)]
     year = (EPOCH + pd.to_timedelta([r["start"] for r in spec.values()], unit="s")).year
-    a.sample = {"source_of_official": "server", "software": "hxmtsoft v2.07 with its CALDB, as deployed on the server (scripts/server/official_job.sh)",
+    a.sample = {"source_of_official": "server", "software": "hxmtsoft v2.07 with its CALDB, as deployed on the server, run by its hpipeline (scripts/server/hpipeline_job.sh)",
                 "observations": len(spec), "years": [int(year.min()), int(year.max())], "official_good_ks": float(sum(r["gti"] for r in spec.values()) / 1e3),
                 "ours": f"the default product (tie on the changes, corrected by the occultations) made inside the official good time: {a.product}" if a.product
                 else f"the direct output of the model: {a.predictions}",
@@ -426,6 +426,8 @@ def assess(a):
             P[k, band] = L[k, band] / E[k, band]
             num[f"{k}_{band}"] = {"mean": float(L[k, band].mean()), "error_of_mean": float(L[k, band].std(ddof=1) / np.sqrt(len(ids))), "sd": float(L[k, band].std(ddof=1)),
                                   "rms": float(np.sqrt(np.mean(L[k, band] ** 2))), "largest": float(np.abs(L[k, band]).max()),
+                                  "median_abs": float(np.median(np.abs(L[k, band]))), "p90_abs": float(np.percentile(np.abs(L[k, band]), 90)),
+                                  "share_beyond_1": float((np.abs(L[k, band]) > 1.0).mean()),
                                   "stated_error_median": float(np.median(E[k, band])), "pull_rms": float(np.sqrt(np.mean(P[k, band] ** 2))),
                                   "stated_error_if_common_median": float(np.median(full)), "pull_rms_if_common": float(np.sqrt(np.mean((L[k, band] / full) ** 2)))}
         w = np.array([spec[o]["obs"] for o in ids])
@@ -443,6 +445,16 @@ def assess(a):
         num["ours_by_occultation"] = {name: {"observations": int(s_.sum()), "mean": float(L["ours", "low"][s_].mean()) if s_.any() else None,
                                              "sd": float(L["ours", "low"][s_].std(ddof=1)) if s_.sum() > 1 else None, "rms": float(np.sqrt(np.mean(L["ours", "low"][s_] ** 2))) if s_.any() else None}
                                       for name, s_ in (("corrected by its occultations", occ), ("no occulted seconds", ~occ))}
+    start = np.array([spec[o].get("start", 0.0) for o in ids])
+    batch = np.cumsum(np.r_[0, np.diff(start) > 86400.0])                                 # ids are in order of start
+    num["batches"] = {"count": int(batch.max() + 1), "rule": "observations that follow each other within one day",
+                      **{f"{k}_sd_of_batch_means": float(np.std([L[k, "low"][batch == b].mean() for b in range(batch.max() + 1)], ddof=1)) for k in ("official", "ours")}}
+    num["frozen"] = ("quantities to be quoted from the full sample, fixed in a commit before the observations beyond the first 41 were read: for each background the "
+                     "26-100 keV level per observation (mean and its error, sd, median and 90th percentile of the absolute value, share beyond 1 %, largest), the number of "
+                     "observations in which ours is nearer, the scatter of a bin with the level taken out against counting, the number of batches. Examples for figures: "
+                     "the observation at the median and the one at the maximum of our absolute level.")
+    order = np.argsort(np.abs(L["ours", "low"]))
+    num["examples"] = {"median_of_ours": ids[order[len(ids) // 2]], "worst_of_ours": ids[order[-1]], "worst_of_official": ids[int(np.argmax(np.abs(L["official", "low"])))]}
     num["by_year"] = {int(y): {"observations": int((date.year == y).sum()), **{f"{k}_{band}_mean": float(L[k, band][date.year == y].mean()) for k in ("official", "ours") for band in ("low", "high")},
                                **{f"{k}_low_sd": float(L[k, "low"][date.year == y].std(ddof=1)) if (date.year == y).sum() > 1 else None for k in ("official", "ours")}} for y in sorted(set(date.year))}
     num["per_observation"] = {o: {"date": str(date[i].date()), "official_low": float(L["official", "low"][i]), "ours_low": float(L["ours", "low"][i]),
@@ -464,7 +476,7 @@ def assess(a):
     ax[0, 0].set_xticks(x[::step], [str(d.date())[:7] for d in date[::step]], fontsize=8.5)
     ax[0, 0].set_ylabel("26–100 keV 实测/模型 − 1 (%)"); ax[0, 0].set_title(f"(a) 每次观测的整体水平（{len(ids)} 次，按时间排序）", fontsize=10.5, loc="left")
     ax[0, 1].set_xscale("log"); ax[0, 1].set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"]); ax[0, 1].xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-    ax[0, 1].set_xlabel("能量 (keV)"); ax[0, 1].set_ylabel("全部观测合并后 实测/模型 − 1 (%)"); ax[0, 1].set_title("(b) 平均之后留下的能谱结构（系统偏差）", fontsize=10.5, loc="left")
+    ax[0, 1].set_xlabel("能量 (keV)"); ax[0, 1].set_ylabel("全部观测合并后 实测/模型 − 1 (%)"); ax[0, 1].set_title("(b) 全部观测合并后的残差（误差棒：各次观测之间弥散给出的均值误差）", fontsize=10.5, loc="left")
     ax[1, 0].set_xscale("log"); ax[1, 0].set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"]); ax[1, 0].xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax[1, 0].set_xlabel("能量 (keV)"); ax[1, 0].set_ylabel("各道残差在观测之间的弥散 (%)"); ax[1, 0].set_title("(c) 扣掉每次观测的整体水平后，谱形的涨落", fontsize=10.5, loc="left")
     ax[1, 1].set_xlabel("26–100 keV 水平残差 / 误差"); ax[1, 1].set_ylabel("观测数"); ax[1, 1].set_title("(d) 水平残差与各自给出的误差是否相符（相符时均方根为 1）", fontsize=10.5, loc="left")
