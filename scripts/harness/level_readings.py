@@ -19,6 +19,16 @@ Acceptance of an observation set (user, 2026-12-10: "每次观测 ... 上都有�
 
 R-a  the share of the variance of the level that is common to a batch (observations following each other within
      GAP days). At SHARE_DAY or more the level belongs to the day rather than to the observation.
+
+R-c  the occulted seconds of the same observation as an anchor that needs nothing from the source: the scatter over
+     observations of (residual in view before the correction) - (residual of the occulted seconds), at 154-258 keV
+     and at 26-100 keV, for observations with at least OCC_SECONDS occulted seconds. From the check files of the case
+     ``product`` (``occulted_residual``, ``change_of_the_background``); the residual in view before the correction is
+     taken to first order as the product's residual plus the change the correction made. On a source the same
+     difference at 154-258 keV is the source's rate there, so its scatter on blank sky is the error with which the
+     occultations could supply the source term of the level tie. Useful at STEP_HIGH or less at 154-258 keV (one half
+     of it reaches the low band) and at STEP_LOW or less at 26-100 keV. (Thresholds added and committed before R-c
+     was run; R-a and the acceptance above had been run on the baseline by then.)
 """
 
 from __future__ import annotations
@@ -32,6 +42,7 @@ import numpy as np
 P90, BEYOND, SHARE, WORST = 0.7, 1.0, 0.05, 1.5          # per cent, per cent, fraction, per cent
 GAP, SHARE_DAY = 1.0, 0.5                                # days; fraction of the variance
 BAND, HIGH = "26-100", "154-258"
+OCC_SECONDS, STEP_HIGH, STEP_LOW = 1000, 0.8, 0.4        # s; per cent; per cent
 
 
 def batches(start: np.ndarray) -> np.ndarray:
@@ -74,6 +85,25 @@ def main() -> None:
                 r["correlation_with_154-258"] = float(np.corrcoef(lev, hi)[0, 1])
             out["suites"][name][case] = r
             print(name, case, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
+        rows = {r["obsid"]: r for r in suites[name]["cases"]["product"]["observations"] if not r["flags"]}
+        step = {BAND: [], HIGH: []}
+        seconds = []
+        for o, r in rows.items():
+            f = a.run / name / "product" / f"{o}_he_check.json"
+            occ = json.loads(f.read_text(encoding="utf-8"))["occultation"] if f.exists() else {}
+            if not occ.get("applied") or occ.get("occulted_seconds", 0) < OCC_SECONDS:
+                continue
+            seconds.append(occ["occulted_seconds"])
+            for b in (BAND, HIGH):
+                step[b].append(100 * (r["residual"][b] + occ["change_of_the_background"][f"{b} keV"] - occ["occulted_residual"][f"{b} keV"]))
+        rc = {"observations": len(seconds), "of": len(rows), "occulted_seconds_median": float(np.median(seconds)) if seconds else None}
+        for b, limit in ((HIGH, STEP_HIGH), (BAND, STEP_LOW)):
+            v = np.array(step[b])
+            rc[b] = {"mean": float(v.mean()), "sd": float(v.std(ddof=1)), "p90_abs": float(np.percentile(np.abs(v - v.mean()), 90)), "limit": limit, "useful": bool(v.std(ddof=1) <= limit)}
+            few, many = v[np.array(seconds) < np.median(seconds)], v[np.array(seconds) >= np.median(seconds)]
+            rc[b]["sd_fewer_seconds"], rc[b]["sd_more_seconds"] = float(few.std(ddof=1)), float(many.std(ddof=1))
+        out["suites"][name]["occultation_step"] = rc
+        print(name, "R-c", json.dumps(rc)[:600])
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "level_readings.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     print("written", a.out / "level_readings.json")
