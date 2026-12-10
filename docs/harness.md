@@ -80,6 +80,8 @@
 
 **这四条在登记时检查（H12，2026-12-10）。** 从 0053 起，`gate register` 拒绝缺下面几项的卡（`gate.card_faults`）：`mentor_conditions`（导师对这次登记提的每一条条件，原文加 `status`：`met` / `not met` / `deviated`；不是 `met` 的要有 `asked`，指向回答它的那次复核，`docs/reviews/` 下的文件；导师没提条件就写空表）；`runs_before_registration`（登记前每一次给出被评分指标数值的运行，坏的也算，各有 `what`、`when`，用产品或评分卡代码在被评分观测上跑的标 `emulation: true`；没有就写空表）；有仿真时的 `thresholds_commit`（写有门槛和宽度的那次提交，必须早于第一次仿真）；`readings`（评分卡之外“过 / 不过”的读数，各有 `threshold` 和同一读数在参照上的误差 `error`，门槛不小于误差的两倍）；至少一个对照量；标了 `emulated` 的目标必须配一个读数。检查不了的部分（条件引得对不对、对照量是否放在风险处、宽度是否取自参照的噪声）仍由复核代理和导师看。
 
+**登记前的运行由文件定时刻（H15，2026-12-10，从 0054 起）。** `runs_before_registration` 的每一项写这次运行留下的文件（`files`），登记时取其中最新的修改时刻作为它的时刻（`gate.run_time`），并记进 `harness/register.jsonl`；手写的 `when` 与文件相差超过十分钟、文件不存在、或文件比登记还新，登记被拒。没有留下文件的运行写 `no_file`（原因）和手写的 `when`。起因：0051、0052、0053 三张卡的这一栏都有凭印象写错的时刻。
+
 ## 5. 封存检验集
 
 划分只用存档列表里的开始时间，在新数据下载之前定下（`scripts/harness/make_split.py` → `harness/split_v1.csv`）：

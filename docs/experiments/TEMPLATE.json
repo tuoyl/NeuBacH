@@ -28,7 +28,8 @@
  "runs_before_registration": [
   {
    "what": "every run that gave a number for a scored metric, broken ones too",
-   "when": "2026-01-01T00:00:00",
+   "files": ["the files the run left: the registration dates the run by the newest of them"],
+   "no_file": "only for a run that left no file: why; then 'when' is written by hand",
    "emulation": false
   }
  ],

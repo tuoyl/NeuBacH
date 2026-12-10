@@ -324,6 +324,37 @@ def test_register_checks_the_rules_written_after_0051(tmp_path, monkeypatch):
     assert G.register(f)["id"] == "0052"                                               # older cards register as before
 
 
+def test_runs_before_a_registration_are_dated_by_their_files(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr(G, "REGISTER", tmp_path / "register.jsonl")
+    left = tmp_path / "scorecard.json"
+    left.write_text("{}")
+    then = G.clock.time() - 3600
+    os.utime(left, (then, then))
+    full = dict(CARD, id="0054", controls=[{"metric": "blank.product.sigma_26-100", "within": 0.03}], mentor_conditions=[], readings=[],
+                runs_before_registration=[{"what": "reference scorecard", "files": [str(left)]}])
+    assert G.card_faults(full) == []
+    assert abs(G.run_time(full["runs_before_registration"][0])[0] - then) < 2
+    written = G.clock.strftime("%Y-%m-%dT%H:%M:%S", G.clock.localtime(then + 1800))                    # half an hour off, from memory
+    assert any("not that of its files" in f for f in G.card_faults(dict(full, runs_before_registration=[{"what": "x", "files": [str(left)], "when": written}])))
+    assert any("names the files" in f for f in G.card_faults(dict(full, runs_before_registration=[{"what": "x", "when": written}])))
+    assert any("not there" in f for f in G.card_faults(dict(full, runs_before_registration=[{"what": "x", "files": [str(tmp_path / "gone.json")]}])))
+    assert G.card_faults(dict(full, runs_before_registration=[{"what": "a look at a figure", "when": written, "no_file": "nothing was written"}])) == []
+    late = G.clock.time() + 7200
+    os.utime(left, (late, late))
+    assert any("newer than the registration" in f for f in G.card_faults(full))
+    os.utime(left, (then, then))
+    # an emulation is dated by its files too: thresholds committed after it are refused
+    emulated = dict(full, runs_before_registration=[{"what": "emulation", "files": [str(left)], "emulation": True}], thresholds_commit="abc")
+    assert G.card_faults(emulated, commit_time=lambda c: then - 60) == []
+    assert any("after the first emulation" in f for f in G.card_faults(emulated, commit_time=lambda c: then + 60))
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(full))
+    rec = G.register(f)
+    assert rec["runs"][0]["when"] == G.clock.strftime("%Y-%m-%dT%H:%M:%S", G.clock.localtime(left.stat().st_mtime))
+
+
 def test_a_one_sided_control_fails_only_when_the_row_is_worse(tmp_path, monkeypatch):
     # the bias is a target-type row: from -0.5 to +0.2 it crosses zero and is better, at +0.9 it is worse by 0.4
     card = dict(CARD, id="0002", controls=[{"metric": "blank.product.bias", "within": 0.1, "side": "worse"},

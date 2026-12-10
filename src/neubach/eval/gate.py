@@ -203,7 +203,35 @@ def card_hash(path: Path) -> str:
 
 
 CARD_RULES_FROM = 53              # cards from this number on are checked by ``card_faults`` (the rules after 0051)
+RUN_FILES_FROM = 54               # from this card on a run before the registration is dated by its files, not by hand
 STATUS = ("met", "not met", "deviated")
+
+
+def run_time(run: dict, now: float | None = None) -> tuple[float | None, list[str]]:
+    """When a run before the registration was made, read from the files it left (``files``: the newest of them), and
+    what is wrong with the entry. A run that left no file says why (``no_file``) and keeps its written ``when``.
+    Three cards in a row (0051-0053) carried times written from memory, one of them later than the registration."""
+    now = clock.time() if now is None else now
+    written = clock.mktime(clock.strptime(run["when"][:19], "%Y-%m-%dT%H:%M:%S")) if run.get("when") else None
+    files = run.get("files")
+    what = str(run.get("what", ""))[:50]
+    if not files:
+        if not run.get("no_file"):
+            return written, [f"a run before the registration names the files it left ('files') or says why there is none ('no_file'): {what}"]
+        if written is None:
+            return None, [f"a run without files needs its 'when': {what}"]
+        return written, [f"a run is dated after the registration: {what}"] if written > now + 60 else []
+    paths = [Path(f) if Path(f).is_absolute() else REPO / f for f in files]
+    gone = [str(q) for q in paths if not q.exists()]
+    if gone:
+        return written, [f"a file of a run before the registration is not there: {gone[0]}"]
+    t = max(q.stat().st_mtime for q in paths)
+    faults = []
+    if t > now + 60:
+        faults.append(f"a file of a run before the registration is newer than the registration: {what}")
+    if written is not None and abs(written - t) > 600:
+        faults.append(f"the written time of a run is not that of its files ({clock.strftime('%Y-%m-%dT%H:%M:%S', clock.localtime(t))}): {what}")
+    return t, faults
 
 
 def commit_time(commit: str) -> float | None:
@@ -224,7 +252,9 @@ def card_faults(card: dict, commit_time=commit_time) -> list[str]:
       An empty list says the mentor set none.
     - ``runs_before_registration``: every run before the registration that gave a number for a scored metric, the
       broken ones too (``what``, ``when``; ``emulation`` true when it ran product or scorecard code on scored
-      observations). An empty list says there was none.
+      observations). An empty list says there was none. From card 0054 on (H15) an entry names the ``files`` the run
+      left and is dated by the newest of them (``run_time``); a written ``when`` must agree with it, and a run without
+      a file says why (``no_file``).
     - ``thresholds_commit``: the commit that holds the thresholds and the widths of the controls. Needed with an
       emulation, and older than the first of them.
     - ``readings``: the pass / fail readings outside the scorecard, each with its ``threshold`` and the error the same
@@ -241,9 +271,20 @@ def card_faults(card: dict, commit_time=commit_time) -> list[str]:
         elif c["status"] != "met" and not (c.get("asked") and (REPO / c["asked"]).is_file()):
             faults.append(f"a condition that is {c['status']} goes back to the mentor before the registration ('asked': the review): {c['condition'][:60]}")
     runs = card.get("runs_before_registration") or []
-    if any(not r.get("what") or not r.get("when") for r in runs):
-        faults.append("a run before the registration needs 'what' and 'when'")
-    first = min((clock.mktime(clock.strptime(r["when"][:19], "%Y-%m-%dT%H:%M:%S")) for r in runs if r.get("emulation") and r.get("when")), default=None)
+    number = "".join(ch for ch in str(card.get("id", ""))[:4] if ch.isdigit())
+    if number and int(number) >= RUN_FILES_FROM:
+        if any(not r.get("what") for r in runs):
+            faults.append("a run before the registration needs 'what'")
+        times = []
+        for r in runs:
+            t, wrong = run_time(r)
+            faults += wrong
+            times.append(t)
+    else:
+        if any(not r.get("what") or not r.get("when") for r in runs):
+            faults.append("a run before the registration needs 'what' and 'when'")
+        times = [clock.mktime(clock.strptime(r["when"][:19], "%Y-%m-%dT%H:%M:%S")) if r.get("when") else None for r in runs]
+    first = min((t for r, t in zip(runs, times) if r.get("emulation") and t is not None), default=None)
     if first is not None:
         t = commit_time(card["thresholds_commit"]) if card.get("thresholds_commit") else None
         if t is None:
@@ -276,6 +317,9 @@ def register(path: Path) -> dict:
         if faults:
             raise SystemExit("the card cannot be registered:" + "".join(f"\n  - {f}" for f in faults))
     rec = {"id": card["id"], "sha256": card_hash(path), "when": clock.strftime("%Y-%m-%dT%H:%M:%S"), "file": str(path), "code": SC.tree_hash(REPO / "src", "*.py")}
+    if number and int(number) >= RUN_FILES_FROM:                # the times the files gave, on record with the registration
+        rec["runs"] = [{"what": str(r.get("what", ""))[:80], "when": None if (t := run_time(r)[0]) is None else clock.strftime("%Y-%m-%dT%H:%M:%S", clock.localtime(t))}
+                       for r in card.get("runs_before_registration") or []]
     REGISTER.parent.mkdir(exist_ok=True)
     with open(REGISTER, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec) + "\n")
