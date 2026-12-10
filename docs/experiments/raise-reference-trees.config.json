@@ -1,0 +1,20 @@
+{
+ "name": "the released forward set (2025-03 to 08, after the orbit raise), T: the trees of 0007 (D:/NeuBacH/y17_25r, calibrations by era), inputs rebuilt by new_observations.sh",
+ "model_root": "D:/NeuBacH/y17_25r_e",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_raise": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/fwd25/work/trees.parquet",
+   "table": "E:/NeuBacH/fwd25/work/root/table.parquet",
+   "wide_band": "E:/NeuBacH/fwd25/work/root/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ]
+  }
+ }
+}
