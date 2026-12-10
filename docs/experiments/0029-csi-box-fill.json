@@ -1,0 +1,65 @@
+{
+ "id": "0029",
+ "title": "Unified model, step 1 once more: the CsI monitors of the seconds in which a box of six detectors delivers no CsI events are completed from the other two boxes, at the input, on the reference fits of 0025",
+ "hypothesis": "The five blank-sky observations of 2024-08-29/30 that every model under-predicts by 15% are not in another particle environment and the CsI is not in another state as a whole: the box of detectors 12-17 delivers its NaI events but no CsI events (1.6% of its usual CsI rate), so the CsI monitors, sums over the 17 science detectors, read 29% low (33% in the highest band) and the model takes it for a quieter environment. Completing the sums from the two boxes that work, band by band, by the share the silent box had in the five exposures before, gives the model the inputs it would have had; the prediction then needs no scale, no threshold on a drifting expectation and no decision per observation, and works second by second.",
+ "mechanism": "Found by the skeptic of 0027 (docs/experiments/0027-csi-step-coherent.skeptic.md) and confirmed by a census of the event rates per detector on the 983 development exposures (docs/backlog.md, item 6): silent detectors always come as a whole box of six; a box without any events (12 episodes of 4-60 minutes, 2018-2023) is already excluded by the event good time; a box that delivers NaI but no CsI events reaches the model: the five observations P0601293118, 119, 120, 121, 122 for their whole length, and the last minutes of P0501293008 (2022-11-04, 344 s with all detectors on, 137 of them in the good time) and of P0501293081 (2023-06-09, 434 s, 136 good), always box 12-17. Recognition (neubach.data.dataset.csi_silent_boxes): all detectors of the box on and its ratio of CsI to other events, over 16 s, below half the median ratio of the three boxes; on the 729 blank-sky exposures it finds these seven and no other (a box that delivers every event twice, 2024-07-25 and 2024-08-03, is not taken for one: backlog item 3). Fill (fill_silent): working boxes summed and divided by their share, the shares (box_shares) per band from the five exposures before in which every box works and the boxes deliver alike (box 12-17: 0.292 of the total, 0.290-0.294 in eight bands, 0.332 in the highest; the common scale of 0027 could not give the highest band its own factor). Checks before this card, with the existing fits (scratch, read-only): (1) injection on eight ordinary blank-sky observations of 2022-2025, a box declared silent and filled: prediction at 26-100 keV against the intact one, box 12-17: -0.10 +- 0.09% (largest 0.25%), shape rms over 21 bins 0.08%, sd of 256 s light-curve bins 0.15%; without the fill -15.6% and 1.28%; the other two boxes +0.09 +- 0.26 and +0.03 +- 0.25%. (2) the five observations with the fill, raw stage, good time: residual at 26-100 keV +14.35..+15.63% -> -1.37, -1.23, -0.98, -1.91, -1.35%; their eight neighbours (P0601293114-116, P0701293006-010) stand at -0.95..-4.23, mean -2.67; band residuals relative to the level like the neighbours' (50-64 keV +0.2..+1.2 above the level, where the common scale of 0027 left -1.3..-2.6). Known and not treated here: in these five the NaI counts of detectors 12-17 are 6-12% above the neighbours' relative to detectors 0-11 (skeptic of 0027), i.e. about 2-3% of the summed science counts, so the five are expected to sit 1-2 points above their neighbours; whether those detectors' NaI data are usable in that state is a question for the product (a flag), not for the background model. Expected against the reference (same fits, CsI as delivered): the far level scatter falls as in 0027 (3.31 -> about 1.33 raw; product 1.74 -> about 1.02); the mean far residual moves from -0.55 to about -1.05 because five observations at +15% no longer hide the over-prediction of the other 133 (-1.093): control with allowance 0.75; unlike 0027 the tilt of the far quarters must not get worse (0027: blank_far.trees.shape_tilt 1.131 -> 1.241, blank_far.product.shape_tilt 0.965 -> 0.995): controls within 0.04 and 0.02, which the common scale would fail. (A control is two-sided: the tilt is expected to change by less than 0.02 either way, five observations of 138 whose tilt was within the range of the others; an improvement beyond the allowance would be reported as a moved control and not as a gain.) The two exposures with a few silent minutes change 137 and 136 good seconds (their raw residual at 26-100 keV by about -0.15 and -0.2); P0501293008 lies before the cut, so the cross-predictions of the training period and with them the calibrations change in the last digits: the near and Crab controls are allowances for that, not identities. No Crab observation is acted on (the scan of the Crab directories is part of the build and is to be confirmed by the evaluator). To be reported from the per-observation records: the five against their eight neighbours at 26-100 keV and in the bands relative to the level, trees and product; their product chi2 against the reference and against 0027 (0027: 355.4, 230.2, 222.4, 267.9, 347.0; expected lower for each); which observations change at all (expected: the seven named, plus last-digit changes through the calibrations); flags and outside_training of the five. Not claimed: that the detector would recognise a single silent detector (none has occurred in 744 observations; the criterion is per box).",
+ "change": "src/neubach/data/dataset.py (csi_silent_boxes, box_odd, by_box, box_shares, fill_silent, csi_box_counts, exposure_box_sums; load_exposure with shares; committed 2806681 before this card), scripts/m2/csi_fill.py (new), scripts/m2/predict.py (--csi-fill). No fit. New data: E:/NeuBacH/m2_f22y4L (fits copied from m2_f22w4L; csi_fill.parquet from D:/NeuBacH/reduced3, reduced_crab, reduced_crab_server with the gains D:/NeuBacH/y17_25r/csi_gain.parquet), E:/NeuBacH/crab_m2f22y4L, E:/NeuBacH/crab_new_m2f22y4L, through forward_all.sh with PREDICT_OPTS=\"--edge --csi-fill E:/NeuBacH/m2_f22y4L/csi_fill.parquet\"; run D:/NeuBacH/runs/0029-csi-box-fill, config docs/experiments/0029-csi-box-fill.config.json; baseline of the gate: D:/NeuBacH/runs/0025-fixed-length-reference (the same fits with the CsI as delivered); 0027 (D:/NeuBacH/runs/0027-csi-step-coherent) for comparison. Documentation: docs/experiments/0029-csi-box-fill.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.7
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "by": 0.4
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.trees.shape_tilt",
+   "within": 0.04
+  },
+  {
+   "metric": "blank_far.product.shape_tilt",
+   "within": 0.02
+  },
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "within": 0.75
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.02
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.02
+  },
+  {
+   "metric": "blank_near.trees.shape_tilt",
+   "within": 0.02
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 0.5
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 2.0
+  },
+  {
+   "metric": "crab_forward.product.pair_chi2",
+   "within": 3.0
+  },
+  {
+   "metric": "crab_new_forward.trees.index_scatter",
+   "within": 0.0002
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.01
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fits; the fill table (scan of 983 exposures and seven rebuilt, about 6 minutes), predictions and calibrations of one root (about 25 minutes), one scorecard (about 13 minutes)"
+}

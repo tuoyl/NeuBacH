@@ -1,0 +1,246 @@
+"""The scorecard's bookkeeping and the gate's verdicts, on made-up scorecards."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from neubach.eval import gate as G
+from neubach.eval import scorecard as SC
+
+RULES = {"share_worse": 0.99, "share_better": 0.975, "z_worse": 2.5, "z_better": 2.0, "slack": {"%": 0.03, "": 0.02, "default": 0.02}, "slack_relative": 0.02,
+         "guards": ["blank.*", "tests.failed"], "absolute": {"blank.product.sigma": [None, 0.7]}}
+
+
+def card_of(shift: float = 0.0, scale: float = 1.0, n: int = 60, tests_failed: int = 0, seed: int = 1) -> SC.Card:
+    """Residuals of n observations with an error beyond counting noise of ``scale`` per cent and a mean of ``shift``."""
+    rng = np.random.default_rng(seed)
+    x = shift + scale * rng.normal(size=n)
+    obs = [f"P{k:03d}" for k in range(n)]
+    c = SC.Card()
+    c.add("blank.product.sigma", lambda i: x[i].std(), obs, unit="%", better="lower", criterion="level", label="scatter")
+    c.add("blank.product.bias", lambda i: x[i].mean(), obs, unit="%", better="target", target=0.0, criterion="level", label="bias")
+    c.add("blank.product.time_ratio", lambda i: 2.0 + 0 * len(i), obs, unit="x", better="higher", criterion="time", label="time")
+    c.add("blank.product.flagged", lambda i: 10.0, obs, unit="%", better="info", criterion="errors", label="flagged")
+    c.plain("tests.failed", tests_failed, unit="", better="target", target=0.0, criterion="code", label="tests")
+    return c
+
+
+def write(tmp_path, name: str, card: SC.Card, created: str = "2026-11-27T12:00:00", quick: int = 1):
+    run = tmp_path / name
+    run.mkdir()
+    (run / "scorecard.json").write_text(json.dumps({"schema": SC.SCHEMA, "name": name, "created": created, "quick": quick, "metrics": card.metrics,
+                                                    "suites": {"blank": {"kind": "blank", "sealed": False}, "tests": {}}}))
+    np.savez(run / "boot.npz", **card.boot)
+    return run
+
+
+def test_the_bootstrap_draws_the_same_observations_for_every_card():
+    a, b = card_of(seed=1), card_of(seed=1)
+    assert np.array_equal(a.boot["blank.product.sigma"], b.boot["blank.product.sigma"])
+    assert a.metrics["blank.product.sigma"]["observations"] == b.metrics["blank.product.sigma"]["observations"]
+    assert 0.05 < a.metrics["blank.product.sigma"]["se"] < 0.2            # about scale / sqrt(2 n)
+
+
+def test_badness_follows_the_kind_of_metric():
+    assert G.badness(2.0, {"better": "lower"}) == 2.0
+    assert G.badness(2.0, {"better": "higher"}) == -2.0
+    assert G.badness(0.8, {"better": "target", "target": 1.0}) == pytest.approx(0.2)
+    assert G.badness(5.0, {"better": "info"}) is None
+
+
+def test_the_same_scorecard_twice_is_no_change(tmp_path):
+    base, cand = write(tmp_path, "base", card_of()), write(tmp_path, "cand", card_of())
+    v = G.judge(cand, base, RULES, check_files=False)
+    assert v["worse"] == [] and v["better"] == []
+    assert v["verdict"] == "reject" and "no experiment card" in v["reasons"][0]      # nothing is accepted without a card
+
+
+def test_a_small_change_of_every_observation_counts_when_paired(tmp_path):
+    # 15% more scatter in the same observations: far below the noise of either scorecard alone, clear pair by pair
+    base, cand = write(tmp_path, "base", card_of(scale=1.0)), write(tmp_path, "cand", card_of(scale=1.15))
+    v = G.judge(cand, base, RULES, check_files=False)
+    r = v["metrics"]["blank.product.sigma"]
+    assert r["paired"] and r["z"] > 5 and "blank.product.sigma" in v["worse"]
+    alone = np.hypot(card_of(scale=1.0).metrics["blank.product.sigma"]["se"], card_of(scale=1.15).metrics["blank.product.sigma"]["se"])
+    assert r["worse_by"] / alone < 2.5
+
+
+def test_a_change_inside_the_slack_does_not_count(tmp_path):
+    base, cand = write(tmp_path, "base", card_of(scale=1.0)), write(tmp_path, "cand", card_of(scale=1.01))
+    v = G.judge(cand, base, RULES, check_files=False)
+    assert v["worse"] == []
+
+
+def register(tmp_path, monkeypatch, card: dict, when: str | None = None):
+    monkeypatch.setattr(G, "REGISTER", tmp_path / "register.jsonl")
+    f = tmp_path / f"card_{card['id']}.json"
+    f.write_text(json.dumps(card))
+    rec = G.register(f)
+    if when:                                                            # put the registration at a chosen time
+        rec["when"] = when
+        (tmp_path / "register.jsonl").write_text(json.dumps(rec) + "\n")
+    return f
+
+
+CARD = {"id": "0001", "title": "less scatter", "hypothesis": "h", "mechanism": "m", "targets": [{"metric": "blank.product.sigma", "by": 0.1}],
+        "controls": [{"metric": "blank.product.time_ratio", "within": 0.01}]}
+
+
+def test_accept_needs_the_target_met_and_the_card_registered_before(tmp_path, monkeypatch):
+    base, cand = write(tmp_path, "base", card_of(scale=1.0)), write(tmp_path, "cand", card_of(scale=0.7))
+    f = register(tmp_path, monkeypatch, CARD, when="2026-11-27T09:00:00")
+    v = G.judge(cand, base, RULES, f, check_files=False)
+    assert v["verdict"] == "accept" and v["targets"][0]["met"] and v["controls"][0]["ok"]
+    assert v["absolute"][0]["ok"]
+    late = register(tmp_path, monkeypatch, CARD, when="2026-11-27T13:00:00")       # after the candidate was computed
+    assert G.judge(cand, base, RULES, late, check_files=False)["verdict"] == "reject"
+
+
+def test_reject_when_the_target_is_missed_or_the_card_was_edited(tmp_path, monkeypatch):
+    base, cand = write(tmp_path, "base", card_of(scale=1.0)), write(tmp_path, "cand", card_of(scale=0.97))
+    f = register(tmp_path, monkeypatch, CARD, when="2026-11-27T09:00:00")
+    v = G.judge(cand, base, RULES, f, check_files=False)
+    assert v["verdict"] == "reject" and not v["targets"][0]["met"]
+    good = write(tmp_path, "good", card_of(scale=0.7))
+    f.write_text(json.dumps(CARD | {"targets": [{"metric": "blank.product.sigma", "by": 0.01}]}))   # the bar lowered afterwards
+    v = G.judge(good, base, RULES, f, check_files=False)
+    assert v["verdict"] == "reject" and any("not registered" in r for r in v["reasons"])
+
+
+def test_reject_on_failing_tests_a_worse_guard_or_a_moved_control(tmp_path, monkeypatch):
+    base = write(tmp_path, "base", card_of(scale=1.0))
+    f = register(tmp_path, monkeypatch, CARD, when="2026-11-27T09:00:00")
+    broken = write(tmp_path, "broken", card_of(scale=0.7, tests_failed=2))
+    assert any("unit tests fail" in r for r in G.judge(broken, base, RULES, f, check_files=False)["reasons"])
+    shifted = write(tmp_path, "shifted", card_of(scale=0.7, shift=0.5))       # the target is met, the bias (guarded) is worse
+    v = G.judge(shifted, base, RULES, f, check_files=False)
+    assert v["verdict"] == "reject" and "blank.product.bias" in v["worse"]
+    c = card_of(scale=0.7)
+    c.metrics["blank.product.time_ratio"]["value"] = 2.2                      # better, but declared as a control: it must not move
+    v = G.judge(write(tmp_path, "moved", c), base, RULES, f, check_files=False)
+    assert v["verdict"] == "reject" and not v["controls"][0]["ok"]
+
+
+def test_cannot_judge_other_observations_or_a_quick_scorecard(tmp_path):
+    base = write(tmp_path, "base", card_of(n=60))
+    fewer = write(tmp_path, "fewer", card_of(n=50))                           # the candidate dropped observations
+    v = G.judge(fewer, base, RULES, check_files=False)
+    assert v["verdict"] == "cannot judge" and "other observations" in v["errors"][0]
+    quick = write(tmp_path, "quick", card_of(), quick=4)
+    assert G.judge(quick, base, RULES, check_files=False)["verdict"] == "cannot judge"
+
+
+def test_register_refuses_a_card_without_what_is_expected(tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "REGISTER", tmp_path / "register.jsonl")
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps({"id": "0002", "title": "t", "hypothesis": "h", "mechanism": "", "targets": []}))
+    with pytest.raises(SystemExit):
+        G.register(f)
+
+
+def test_chi2_of_counts_and_file_hash(tmp_path):
+    b = np.full(SC.NB, 1e4)
+    assert SC.chi2_counts(b + 100.0, b, np.zeros((SC.NB, SC.NB))) == pytest.approx(SC.NB)        # 1 sigma in every bin
+    assert SC.chi2_counts(b * 1.01, b, np.full((SC.NB, SC.NB), 1e-4)) < 1.01                     # a common 1% shift with a 1% common error
+    f = tmp_path / "x.bin"
+    f.write_bytes(b"abc")
+    h = SC.file_hash(f)
+    f.write_bytes(b"abd")
+    assert SC.file_hash(f)["sha256"] != h["sha256"] and h["bytes"] == 3
+
+
+def test_blank_metrics_recover_a_known_error_of_level_and_true_errors():
+    rng = np.random.default_rng(3)
+    n, level = 80, 0.01                                                      # 1% error of the level per observation
+    b = np.tile(np.linspace(4e5, 5e4, SC.NB), (n, 1))
+    o = rng.poisson(b * (1 + level * rng.normal(size=(n, 1)))).astype(float)
+    cov = np.full((SC.NB, SC.NB), level ** 2)                                # the covariance that is true for it
+    lc = []
+    for _ in range(n):
+        bkg = np.full(40, 2.5e4)
+        counts = rng.poisson(bkg * (1 + 0.005 * rng.normal(size=40))).astype(float)
+        lc.append({"COUNTS": counts, "BKG": bkg, "BKG_SYS": 0.005 * bkg, "GOOD": np.r_[np.ones(20), np.zeros(20)], "AFTER": np.zeros(40)})
+    r = {"o": o, "b": b, "chi2": np.array([SC.chi2_counts(oi, bi, cov) for oi, bi in zip(o, b)]), "exposure": np.full(n, 6000.0), "good": np.full(n, 3000.0),
+         "flags": np.zeros(n), "applied": np.ones(n), "outside": np.zeros(n), "lc": lc}
+    card = SC.Card()
+    SC.blank_metrics(card, "blank.product", [f"P{k}" for k in range(n)], r, usable=True)
+    m = {k.split(".", 2)[2]: v["value"] for k, v in card.metrics.items()}
+    assert m["sigma_26-100"] == pytest.approx(1.0, abs=0.25) and abs(m["bias_26-100"]) < 0.4
+    assert m["shape_line"] < 0.1 and m["shape_tilt"] < 0.1                   # a pure level error has no shape
+    assert m["chi2_dof"] == pytest.approx(1.0, abs=0.1)
+    assert m["lc_z_good"] == pytest.approx(1.0, abs=0.1) and m["lc_z_added"] == pytest.approx(1.0, abs=0.1)
+    assert m["lc_sigma_good"] == pytest.approx(0.5, abs=0.1) and m["time_ratio"] == pytest.approx(2.0)
+    assert "blank.product.lc_z_after" not in card.metrics                    # no bins of that kind
+
+
+def test_thin_keeps_every_kth_observation_in_time():
+    import pandas as pd
+
+    p = pd.DataFrame({"obsid": np.repeat(["c", "a", "b", "d"], 3), "time": np.r_[20:23, 0:3, 10:13, 30:33]})
+    assert sorted(SC.thin(p, 2).obsid.unique()) == ["a", "c"] and len(SC.thin(p, None)) == 12
+
+
+def test_a_change_carried_by_two_observations_of_nine_is_caught(tmp_path):
+    # chi2 of nine observations; two of them get much worse, the others stay exactly as they are
+    obs = [f"C{k}" for k in range(9)]
+    chi = np.array([40.0, 35, 50, 45, 38, 60, 55, 180, 340])
+    worse = chi + np.r_[np.zeros(7), 200.0, 900.0]
+    cards = []
+    for x in (chi, worse):
+        c = SC.Card()
+        c.add("blank.product.chi2_dof", lambda i, x=x: x[i].sum() / (37 * len(i)), obs, unit="", better="target", target=1.0, criterion="sources", label="chi2")
+        c.plain("tests.failed", 0, unit="", better="target", target=0.0, criterion="code", label="tests")
+        cards.append(c)
+    base, cand = write(tmp_path, "base", cards[0]), write(tmp_path, "cand", cards[1])
+    v = G.judge(cand, base, RULES, check_files=False)
+    r = v["metrics"]["blank.product.chi2_dof"]
+    assert r["z"] < 2.5                                    # the scatter of the resamples is as large as the change
+    assert r["share_worse"] == 1.0 and "blank.product.chi2_dof" in v["worse"]
+    back = G.judge(base, cand, RULES, check_files=False)   # and the other way round it is better, not worse
+    assert back["worse"] == [] and "blank.product.chi2_dof" in back["better"]
+
+
+def test_a_suite_with_starts_takes_the_observations_by_fixed_times():
+    import pandas as pd
+
+    pred = pd.DataFrame({"obsid": ["a"] * 3 + ["b"] * 3 + ["c"] * 2, "time": [10, 11, 12, 100, 101, 102, 200, 201]})
+    assert list(SC.by_start(pred, [10, None]).obsid.unique()) == ["b", "c"]          # after 10: an observation starting at 10 is out
+    assert list(SC.by_start(pred, [None, 100]).obsid.unique()) == ["a", "b"]         # until 100: one starting at 100 is in
+    assert list(SC.by_start(pred, [10, 100]).obsid.unique()) == ["b"] and len(SC.by_start(pred, [None, None])) == 8
+
+
+def test_a_stated_error_may_grow_only_while_the_pull_of_the_baseline_is_too_high(tmp_path):
+    def with_error(error: float, pull: float) -> SC.Card:
+        c = card_of()
+        obs = [f"P{k:03d}" for k in range(60)]
+        e = error * (1 + 0.01 * np.random.default_rng(3).normal(size=60))
+        c.add("blank.product.inject_10.error", lambda i: e[i].mean(), obs, unit="mCrab", better="lower", criterion="errors", label="stated error")
+        c.plain("blank.product.inject_10.pull", pull, unit="", better="target", target=1.0, criterion="errors", label="pull")
+        return c
+
+    rules = dict(RULES, slack=dict(RULES["slack"], mCrab=0.03))
+    low, true = write(tmp_path, "low", with_error(1.5, 1.35)), write(tmp_path, "true", with_error(1.5, 1.05))
+    grown = write(tmp_path, "grown", with_error(1.7, 1.1))
+    assert "blank.product.inject_10.error" in G.judge(grown, low, rules, check_files=False)["worse"]            # without the rule
+    rules["error_guarded_while_pull"] = [0.85, 1.15]
+    assert "blank.product.inject_10.error" not in G.judge(grown, low, rules, check_files=False)["worse"]        # the error was too small: it may grow
+    assert "blank.product.inject_10.error" in G.judge(grown, true, rules, check_files=False)["worse"]           # the error was true: growing is worse
+
+
+def test_observations_left_out_keep_the_order_of_the_others(monkeypatch, tmp_path):
+    # the products give their rows in the order of the names within a group of CHUNK observations, and the names do not
+    # follow the times: an observation taken out before the grouping would move others between groups
+    names = [f"P{(7 * k) % 40:03d}" for k in range(40)]
+    pred = pd.DataFrame({"obsid": np.repeat(names, 3), "time": np.arange(120.0)})
+    gone = [names[5], names[20]]
+
+    def products(d, *a, **k):
+        return pd.DataFrame({"obsid": sorted(o for o in d.obsid.unique() if o not in gone)})   # as if they gave no spectrum
+
+    monkeypatch.setattr(SC.PB, "products", products)
+    candidate = list(SC.run_products(pred, tmp_path, tmp_path, None, ("usable", True, True, True)).obsid)
+    reference = list(SC.run_products(pred, tmp_path, tmp_path, None, ("usable", True, True, True), without=gone).obsid)
+    before = list(SC.run_products(pred[~pred.obsid.isin(gone)], tmp_path, tmp_path, None, ("usable", True, True, True)).obsid)
+    assert reference == candidate and before != candidate and len(candidate) == 38

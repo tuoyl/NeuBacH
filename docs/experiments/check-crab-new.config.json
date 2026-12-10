@@ -1,0 +1,14 @@
+{
+ "name": "check (no card): the baseline on ten Crab observations of 2020-10 to 2025-01 that were not on disk before",
+ "model_root": "D:/NeuBacH/y123r_lc2",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "crab_new": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_new/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet"
+  }
+ }
+}

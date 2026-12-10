@@ -1,0 +1,33 @@
+{
+ "id": "0014",
+ "title": "Hybrid: the spectral shape of the structured model (0013) with the level and the time variation of the baseline trees, second by second",
+ "hypothesis": "0013 showed a clean division: against the baseline the structured model with the neighbour correction is better by a third in the shape at the lines (shape_line 1.14% -> 0.80% and 1.05% -> 0.73%, sigma_64-73 1.32% -> 0.77%, line scatter of the Crab 1.4% -> 0.6%) and worse in the level per observation and in the variation within an observation (55 guarded metrics). The trees have every measured input and interpolate inside their range, which is what level and fast variation need; the structured model lets every activation component follow its own history, which is what the shape needs. Prediction of second t and bin i: structured_i(t) * sum_j trees_j(t) / sum_j structured_j(t), one factor for all 39 bins. Then every sum over the bins, and with it the level and the light curve of the whole band, is that of the trees, and the distribution over the bins is that of the structured model.",
+ "mechanism": "Emulation before this card (docs/experiments/0013-structured-neighbours.md; per observation, good time, cross-predictions of both models on the same 633 observations, counting noise only; before / after 2020-06): median chi2 over 39 bins with the level free 104 / 99 (trees 113 / 113, structured 104 / 99), scatter of the level per observation 1.19% / 1.35% (that of the trees by construction), scatter of the 64-73 keV bins against their neighbours 0.88% / 0.82% (trees 1.21% / 1.12%). With the factor per band (two or five bands) the gain is smaller (117 / 105 and 119 / 107), so one band. The emulation is per observation: it does not see the time direction, which is where 0013 failed; here the time variation of the total is that of the trees by construction, and what could still differ is the variation of the shape within an observation (the structured model moves the lines after an SAA passage with its short states; the trees do too). Expected: shape_line of the raw stage better by at least 0.15 (blank, 1.144%) and 0.12 (blank_new, 1.052%), about half of what 0013 reached to leave room for the unknown; the level of 26-100 keV per observation at the raw stage unchanged within the control (the 21 bins below 100 keV hold most of the counts, so their sum follows the total); the light-curve metrics, which use 26-100 keV, the same as the baseline. The product stage is calibrated on the hybrid's own cross-predictions as for any root. Crab: the factor uses predictions only, no counts of the science detectors, so a source cannot enter; expected pair_chi2 and line_scatter better, chi2/dof of the fits not worse. If a guarded metric gets worse the gate rejects. Not decided here: replacing the baseline needs the skeptic and a forward card for the hybrid (trees and structured model both fitted to the end of 2022).",
+ "change": "scripts/m2/hybrid.py (new: the p_## of a file of tree predictions replaced by the hybrid of it and the file of the structured model for the same seconds; seconds without a structured prediction keep the trees), scripts/m2/hybrid_all.sh (new: hybrid of the blank cross-predictions and of the two Crab sets, crab_probe.py, product_reference.py, calibrate.sh), scripts/m2/README.md, src/neubach/models/structured.py (function hybrid), tests/test_structured.py (one test). New data: model root D:/NeuBacH/m2_hyb (table, wide band, CsI tables and blind trees of the tree root D:/NeuBacH/y17_25r; cross-predictions = hybrid of D:/NeuBacH/y17_25r/predictions_any_elevation.parquet and D:/NeuBacH/m2_all/predictions_any_elevation.parquet), Crab predictions D:/NeuBacH/crab_m2hyb (hybrid of D:/NeuBacH/crab_r5 and D:/NeuBacH/crab_m2all), D:/NeuBacH/crab_new_m2hyb. No fit. Baseline run: D:/NeuBacH/runs/0007-calibration-by-era. Candidate config docs/experiments/0014-hybrid.config.json, run D:/NeuBacH/runs/0014-hybrid. Documentation: docs/experiments/0014-hybrid.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, docs/plan.md, docs/state.md and harness/baseline.json only if accepted and adopted, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank.trees.shape_line",
+   "by": 0.15
+  },
+  {
+   "metric": "blank_new.trees.shape_line",
+   "by": 0.12
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fit; hybrid predictions and calibrations (about 45 minutes), scorecard (about 22 minutes)"
+}

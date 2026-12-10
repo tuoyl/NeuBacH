@@ -1,0 +1,68 @@
+{
+ "id": "0032",
+ "title": "Unified model, inputs: the two monitors that read a source (self_acd_s32, self_short_s256, made of the science detectors' own events) are left out of the model; the fits of 0031 made again with 27 monitors",
+ "hypothesis": "A monitor of the background must not respond to a source in the aperture. Two of the 29 monitors of the structured model are counts of events of the science detectors themselves (veto-tagged NaI events; short pulses); they contain source photons, so on a source the model predicts more background while the source is in view. Without them the predicted background on the Crab no longer steps up when the Crab rises above the Earth, and the blank sky, where they carried little that the other monitors (shield rate, particle monitor, CsI bands, blind detector) do not carry, is predicted as before within the noise of a refit.",
+ "mechanism": "(1) Found by the skeptic of 0031 (docs/experiments/0031-input-table.skeptic.md): the Crab prediction moved by -0.83% with the Crab in view and +0.04% with it behind the Earth when the exponent of self_acd_s32 fell from 0.27 to 0.11. (2) Which inputs read the source (scratch e32/monstep_rel.py; step in view / occulted at Earth crossings relative to the step of the shield rate, means of observations): self_acd +6.0 +- 0.3% (19 Crab observations of the old set), +5.9 +- 1.8% (10 new), blank sky -0.1 +- 0.4%; self_short +6.3 +- 1.5%, +7.4 +- 3.7%, blank +1.2 +- 0.7%; csia_b0/b1 +1.2 +- 0.25% (old set only, blank +0.4); all CsI, blind-detector and particle monitors compatible with no response. large_evt: +5.7 +- 5.7% (new), -0.1 +- 6.5% (old): not established. (3) The measure is now a metric of the scorecard, <suite>.raw.earth_step_pred (commit b1d2c76; unit tests), computed on the per-second predictions. Baseline (D:/NeuBacH/runs/0031-input-table-steps, the root of 0031 scored again with it; its 301 older metrics are unchanged): crab_new_forward +1.41 +- 0.92% (9 observations, 270 crossings), crab_forward +0.21 +- 1.28 (3), blank_forward -0.81 +- 0.31 (prediction) and +0.93 +- 0.45 (observed). (4) Single fits of seed 0 on the cache of 0031 (cheap checks; no chain, no scorecard, as the rule of 2026-12-04 asks): without the two monitors the step on the nine Crab-new observations goes +1.65 -> +0.91%, paired difference -0.74 +- 0.14, every observation lower; the scores of the fit on the blank sky of the next two quarters stay (level -0.26 -> -0.19%, profile rms 1.00 -> 1.01%, median chi2 260 -> 270, scatter of the level 1.07 -> 1.05%). Variant tried and not taken: large_evt_s32 left out as well gives a further -0.44 +- 0.37, carried by one observation (P0702840001 5.43 -> 2.10): no evidence in (2), so it stays in. (5) What remains after the change (+0.9 against -0.8 on blank sky, each +-1) is not explained by this card; the orbits of Crab and blank-sky observations differ. Tolerances of the controls are not predictions: they are about twice the noise between two refits of four seeds as seen in 0031 (biases 0.05-0.24% per band on untouched observations; paired bootstrap errors of 0031) and say what counts as 'the blank sky is predicted as before'.",
+ "change": "No code. New root E:/NeuBacH/m2_f22in2 by forward_all.sh as for 0031 (cache E:/NeuBacH/inputs_v1/cache_all, SEEDS='1 2 3', PREDICT_OPTS='--edge --rows E:/NeuBacH/inputs_v1/rows.parquet', --epochs 120 --last) with the monitors of E:/NeuBacH/m2_f22in1/fits/all/log.json less self_acd_s32 and self_short_s256 (27): 16 fits, predictions, Crab sets crab_m2f22in2 and crab_new_m2f22in2, calibrations. Scorecard config docs/experiments/0032-source-blind-monitors.config.json: that of 0031 with the new root. Gate baseline D:/NeuBacH/runs/0031-input-table-steps. Run directory D:/NeuBacH/runs/0032-source-blind-monitors.",
+ "targets": [
+  {
+   "metric": "crab_new_forward.raw.earth_step_pred",
+   "by": 0.4,
+   "expected": "single fit: -0.74 +- 0.14; baseline +1.41, the nearer to 0 the better"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_forward.raw.earth_step_pred",
+   "within": 0.3,
+   "note": "blank sky: no source to remove; bootstrap error of the value 0.31"
+  },
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "within": 0.25
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.25
+  },
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.06
+  },
+  {
+   "metric": "blank_far.trees.shape_tilt",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_far.product.bias_26-100",
+   "within": 0.25
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.01
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 5.0
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 5.0
+  },
+  {
+   "metric": "crab_new_forward.product.index_scatter",
+   "within": 0.0004
+  }
+ ],
+ "controls_note": "A control is the absolute movement of the metric. None of these was predicted by a run of the chain; the tolerances are set from the noise of a refit and were fixed before any fit of the candidate root existed.",
+ "observations_change": false,
+ "cost": "16 fits about 17 min, predictions and calibrations about 25 min, scorecard about 15 min"
+}

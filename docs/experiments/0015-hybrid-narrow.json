@@ -1,0 +1,25 @@
+{
+ "id": "0015",
+ "title": "Hybrid restricted: on top of the baseline trees only the narrow spectral structure of the structured model, and only in the conditions of the good time and in the occulted seconds",
+ "hypothesis": "0014 (the whole shape of the structured model, every second) improved the lines and the Crab fits and lost 35 guarded metrics. Two causes were found after the verdict (docs/experiments/0014-hybrid.md): outside the conditions of the good time the shape of the structured model is wrong by 0.5-1.1% (rigidity below 8 GV; in sample, not cured by longer training or a wider network), and a single factor for all bins lets the broad shape of the structured model in, which is worse than that of the trees at 73-154 keV. Taking from the structured model only what it does better - the narrow structure, where it is valid - should keep the gain at the lines and give back the rest.",
+ "mechanism": "Prediction of second t and bin i: trees_i(t) * exp(r_i(t) - q_i(t)), r = ln(structured / trees), q the quadratic in ln E fitted to r over the 39 bins of that second (unweighted); in seconds outside the rule below, and where the structured model has no prediction, the trees unchanged. Rule (fixed before any run of the change): mask_good, or the conditions of the occulted seconds the occultation monitor uses (rigidity above 8 GV, more than 300 s after and before the SAA, elevation below -3 degrees). Evidence, all from 0014 and its diagnosis: (1) by cells of time since the SAA and rigidity, the stacked profile of the hybrid of 0014 in the good time is as good as or better than the trees (rms over the bins 0.11-0.33% against 0.11-0.39%, line residual smaller), outside it worse (0.47-1.14% against 0.10-0.23% below 8 GV); every sixth blank-sky observation through the product steps: good time 37.8 per spectrum (baseline 36.9), with the occultation correction 36.5 (38.5), usable time 88.0 (33.2). (2) Per observation in the good time, removing the quadratic keeps the line (scatter of 64-73 keV against its neighbours 0.88% / 0.82% before / after 2020-06; trees 1.21% / 1.12%) and brings the scatter of 73-102 keV to 1.05% / 1.17% (trees 1.02% / 1.08%; 0014: 1.18% / 1.34%) and of 102-154 keV to 1.33% / 1.49% (trees 1.31% / 1.44%). Expected: at the raw stage (good time) shape_line as in 0014 (about 0.81% and 0.73%; asked 0.15 and 0.12 as before); band levels within the slack of the gate but possibly not: 73-102 keV after 2020-06 is the weakest point (1.17% against 1.08% in the emulation) and may be listed worse - then the gate rejects and the remaining question is whether that is a trade worth taking to the user. At the product stage the usable time is about half good time and half added time: the line gain is diluted to about half there, chi2/dof and the injection pull should come back near 1 because the added seconds are the trees. Crab: the gain of 0014 in the good time (trees case) should stay; in the product about half of it. The quadratic cannot follow the edge of the band at the lowest bins exactly; if 27-35 keV gets worse that is its signature.",
+ "change": "src/neubach/models/structured.py (narrow: the hybrid with the smooth part of the ratio removed), scripts/m2/hybrid.py (--narrow <degree>, --where good: the rule above from the columns of the tree predictions), scripts/m2/hybrid_all.sh (HYBRID_OPTS), tests/test_structured.py (one test), scripts/m2/fit.py and structured.py (--width, written for the diagnosis of 0014), scripts/physics_study/blank_stages.py (diagnosis of 0014), scripts/m2/README.md, scripts/physics_study/README.md. New data: model root D:/NeuBacH/m2_hyb2 (as m2_hyb, with HYBRID_OPTS='--narrow 2 --where good'), Crab D:/NeuBacH/crab_m2hyb2, D:/NeuBacH/crab_new_m2hyb2. No fit. Baseline run: D:/NeuBacH/runs/0007-calibration-by-era. Candidate config docs/experiments/0015-hybrid-narrow.config.json, run D:/NeuBacH/runs/0015-hybrid-narrow. Documentation: docs/experiments/0015-hybrid-narrow.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, docs/plan.md, docs/state.md and harness/baseline.json only if accepted and adopted, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank.trees.shape_line",
+   "by": 0.15
+  },
+  {
+   "metric": "blank_new.trees.shape_line",
+   "by": 0.12
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fit; hybrid predictions and calibrations (about 45 minutes), scorecard (about 22 minutes)"
+}

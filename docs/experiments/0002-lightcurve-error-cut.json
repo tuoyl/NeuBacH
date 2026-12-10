@@ -1,0 +1,24 @@
+{
+ "id": "0002",
+ "title": "Light-curve BKG_SYS calibrated on the seconds the products keep (occultation correction and aperture cut)",
+ "hypothesis": "Experiment 0001 made the stated light-curve errors true in the good time (0.83 -> 1.00) and left the added time at 0.91. The rest is the aperture monitor: the products leave out the stretches it flags, the calibration of tie_fit.py does not. Calibrating on the seconds the products keep, with and without the occultation correction, brings residual / stated error to 1 in all three kinds of time.",
+ "mechanism": "Diagnosis before this card (scratch scripts diag_added.py, diag_aperture.py, on the files of run 0001 and on a run of the default product without wide-field counts): for observations with an occultation correction the added time scatters 0.96% in the products and 1.10% when the aperture monitor is off; the calibration says 1.11%. The monitor leaves out 18.6 ks of 1006 ks of added time, in 48 of 297 observations: stretches where electrons come down the collimators, the largest excursions of the added time. For observations without a correction the products scatter 1.21% against 1.30% stated. What follows: (1) only stated errors change, no residual, spectrum, fit or time selection moves; (2) the trees case (good time, no monitor, no cut) keeps its errors; (3) the good time of the default product ends where 0001 put it (1.00), the added time moves from 0.83 to about 1.0, the time after the SAA stays near 1.0; (4) the Crab chi2 per bin about the mean rises as in 0001 or a little more (0.55 -> 0.75-0.8), not to 1; (5) crab_after.product.lc_chi2_bin, pooled and dominated by the 2025 observation, moves away from 1 as in 0001 (1.45 -> about 1.65) and may be counted as worse.",
+ "change": "scripts/cross_year/tie_fit.py: the step --occulted-lightcurve becomes --product-lightcurve and writes two blocks into tie.json, lightcurve_error_cut (predictions as they are) and lightcurve_error_occulted (predictions with the occultation correction, observations corrected and not outside the training), both on the usable seconds less those the aperture monitor flags (aperture.json and wide_band.parquet, called as the products call it). src/neubach/products/background.py: lightcurve_sys takes the cut block for an observation whose usable time went through the aperture monitor, the occulted block as in 0001. src/neubach/products/lightcurve.py: module text (keyword SYSCUT). tests/test_products.py: the test of lightcurve_sys. scripts/cross_year/retrain_all.sh: the commented step renamed, still commented until an accept. New model root D:/NeuBacH/y123r_lc2 (copy of the model files of y123r, tie.json with the two blocks).",
+ "targets": [
+  {"metric": "blank.product.lc_z_good", "by": 0.1},
+  {"metric": "blank.product.lc_z_added", "by": 0.1},
+  {"metric": "crab_tested.product.lc_chi2_bin", "by": 0.1}
+ ],
+ "controls": [
+  {"metric": "blank.product.sigma_26-100", "within": 0.002},
+  {"metric": "blank.product.lc_sigma_good", "within": 0.002},
+  {"metric": "blank.product.lc_sigma_added", "within": 0.002},
+  {"metric": "blank.product.chi2_dof", "within": 0.002},
+  {"metric": "blank.product.time_ratio", "within": 0.002},
+  {"metric": "blank.trees.lc_z_good", "within": 0.002},
+  {"metric": "crab_tested.product.chi2_dof", "within": 0.002},
+  {"metric": "crab_after.product.chi2_dof", "within": 0.005}
+ ],
+ "observations_change": false,
+ "cost": "one calibration step (minutes) and the scorecard; no retraining"
+}

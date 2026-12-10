@@ -1,0 +1,35 @@
+{
+ "name": "sealed run 2: structured model fitted on all development blank sky (m2_all fits), rolling shape-only correction by blank sky 5 to 30 days earlier (development and earlier sealed), calibrations of m2_all_s",
+ "model_root": "D:/NeuBacH/m2_all_s",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_forward": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/m2/predictions_rolling.parquet",
+   "table": "D:/NeuBacH/sealed/_root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ]
+  },
+  "sealed_interleaved": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/m2/predictions_rolling.parquet",
+   "table": "D:/NeuBacH/sealed/_root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    null,
+    415411200.0
+   ]
+  }
+ }
+}

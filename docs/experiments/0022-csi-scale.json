@@ -1,0 +1,41 @@
+{
+ "id": "0022",
+ "title": "Unified model, step 1 again: the CsI rates self-calibrated per observation (observed over expected from other hardware), their variation in time kept",
+ "hypothesis": "0021 showed both sides of the CsI monitors: as ratios (colours) the instrumental failure of August 2024 disappears, and the light curves, the near-quarter level and the Crab fits get worse, because the absolute CsI rate is the best tracer of the fast variation inside an observation. An instrumental change of the CsI is one factor for a whole observation; the fast variation is inside it. Dividing the CsI rates of an observation by one number, the median over the observation of observed / expected CsI rate, where the expectation comes from hardware that is not the CsI (shield, particle monitor, three blind-detector bands) and from the position, removes the first and keeps the second.",
+ "mechanism": "Expected log total CsI rate: linear in the 13 inputs of position and pointing and in the logarithms of veto_s32, pm_s32, blind_30-50_s256, blind_50-80_s256, blind_100-150_s256, fitted by least squares on the usable seconds before the cut. Scale of an observation: exp(median of the residual over its usable seconds); every CsI monitor (total and the 18 bands) is divided by it before it enters the power laws; the fit and the prediction do the same, from the observation's own seconds only. Emulation before this card (prototype in scripts/m2/fit.py --csi-scale, fit 'n2' in D:/NeuBacH/m2_forward/fits2, cut 2022; per observation in the good time, now with the variation inside an observation: 26-100 keV in bins of 128 s, scatter beyond counting noise about the observation's own level). Scale per observation: sd 2.6% before the cut (range 0.92-1.29); after it exactly five observations are beyond 10%, the campaign of 2024-08-29/30 at 0.69-0.72. Absolute rates (0012) -> colours (0021) -> self-calibrated: the campaign, observed / predicted 1.14-1.16 -> 0.98-1.00 -> 0.99-1.01; scatter of the level on the far quarters 3.54% -> 2.03% -> 1.61%, near 1.11% -> 1.13% -> 1.01%; inside an observation, held-out block 0.48% -> 0.71% -> 0.55%, near 0.65% -> 0.78% -> 0.65%, far 0.64% -> 0.87% -> 0.65%; median chi2 with the level free, held-out 96 -> 91 -> 102, near 199 -> 167 -> 187, far 468 -> 407 -> 433. A first prototype that divided by the median of CsI / shield alone (no expectation from the position) lost the light curves like the colours did (0.75%, 0.85%, 0.83%) and is not used: the median of that ratio varies between observations with the orbit they sample. Expected in the scorecard against 0012: blank_far.trees.sigma_26-100 (3.32%) lower by at least 1.0; blank_far.trees.chi2_dof (3.91) lower by at least 0.15; the near quarters and the light curves unchanged within the controls; the Crab at the raw stage unchanged within its control (the CsI may see a little of a hard source; the scale then takes that out of the monitors, which is not expected to hurt). No rolling correction, so that the step is judged alone.",
+ "change": "src/neubach/models/structured.py (csi_design, csi_fit, csi_log_scale; Saved keeps the coefficients and rate() takes the scale), scripts/m2/fit.py (--csi-scale through these functions; the light-curve measure inside an observation in its scores, written for the emulation), scripts/m2/predict.py (the scale of every observation from its own usable seconds when the model has the coefficients), tests/test_structured.py, scripts/m2/README.md. New data: model root D:/NeuBacH/m2_f22k (four new fits; forward_all.sh with PREDICT_OPTS=--edge and --csi-scale), Crab D:/NeuBacH/crab_m2f22k, D:/NeuBacH/crab_new_m2f22k. Baseline run for the gate: D:/NeuBacH/runs/0012-csi-monitors. Candidate config docs/experiments/0022-csi-scale.config.json, run D:/NeuBacH/runs/0022-csi-scale. Documentation: docs/experiments/0022-csi-scale.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "by": 1.0
+  },
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "by": 0.15
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_near.product.lc_beyond_3",
+   "within": 0.6
+  },
+  {
+   "metric": "blank_near.trees.lc_sigma_good",
+   "within": 0.08
+  },
+  {
+   "metric": "crab_new_forward.trees.chi2_dof",
+   "within": 1.0
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "four fits on the GPU (minutes), predictions and calibrations (about 25 minutes), scorecard (about 10 minutes)"
+}

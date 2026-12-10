@@ -1,0 +1,51 @@
+{
+ "id": "0038",
+ "title": "Unified model, errors: the spectra of the three slow activation components of the fit (19 d, 86 d, 1 y) enter the error model as shapes; the calibrations of 0035 made again with them, nothing else changed",
+ "hypothesis": "The unified model states errors that are too small for a source (0035: blank.product.inject_10.pull 1.354, trees 1.034) although chi2/dof of the whole spectrum is right (0.970). The scatter the error model does not describe is not the level (its amplitude is fitted as 1.27 %, the scatter is 1.27 %) but a spectral pattern: the activation continuum and lines at 35-50 and 67-76 keV, whose strength follows the dose history (modelled before 2019, 0037). The error model has level, slope, gain and seven lines; that pattern is none of them, lands in the remainder per bin as if it were independent between bins, and a power-law source overlaps with it. With the spectra of the model's own slow activation components as shapes, the error in that direction is stated and a source is fitted with them as nuisances.",
+ "mechanism": "neubach.models.nuisance.shapes takes further shapes from the file named by NEUBACH_ERROR_SHAPES (scripts/m2/activation_shapes.py: softplus of the activation weights of the fit on everything, mean of four seeds, as a fraction of the mean rate, scaled to mean one). Every error model of the calibrations (good time, tied, occulted, per era) is built by the same function, so calibrate.sh run with the variable gives them all. Seen before registration (all of it; scratch e38/, read-only on run directories, no chain and no scorecard): (1) the injection pull recomputed per observation without injected noise from the product files of the runs: 0007 trees stage 1.023, product 1.040, product_level 1.049; 0035 trees stage 1.265, product 1.366, product_level 1.407; stated error 0.167 -> 0.193 % of the background (product) while the scatter of the fitted flux goes 0.174 -> 0.266. (2) By period the pull of 0035 is 1.09-1.34 within every half year (1.96 in 2018 Q1), 1.306 about the period means: not the slow wave alone. (3) Residuals whitened with the written covariance (trees stage, 289 spectra): leading eigenvalue 3.46 (Marchenko-Pastur edge 1.87), its pattern +1.1 to +1.3 % in 35-50 keV and up to +1.9 % at 73 keV, about zero elsewhere. The baseline trees also have a leading eigenvalue 3.69, with a pattern at 27-35 and above 150 keV that a power law does not overlap. (4) The error model of the good time rebuilt (N.build, 8 blocks, all 289 spectra of blank in one era) with extra shapes, pull at the trees stage: none 1.263 (stated error 0.244, chi2/dof 0.961); 86 d 1.255; 1 y 1.242; 19 d 1.125; 19 d + 1 y 1.123; 19 d + 86 d + 1 y 1.063 (0.261, 0.950); 6 d + 19 d + 86 d + 1 y 1.085 (0.259). The registered choice is 19 d, 86 d, 1 y: the three states whose history reaches back months. Through the patched source the same number (1.063). Not seen: anything at the product stage (tie, occultation monitor), the Crab fits, the light curves.",
+ "change": "src/neubach/models/nuisance.py: shapes() appends the components of the file in NEUBACH_ERROR_SHAPES (unset: unchanged, as for every root of trees); tests/test_nuisance.py one test; new scripts/m2/activation_shapes.py. File E:/NeuBacH/dose_scale/activation_shapes_allin2.npz (from E:/NeuBacH/m2_allin2/fits, written before registration). New root E:/NeuBacH/m2_allin2e: models_live, csi_gain.parquet, csi_peaks.parquet copied from E:/NeuBacH/m2_allin2, then sh scripts/cross_year/calibrate.sh E:/NeuBacH/m2_allin2 E:/NeuBacH/m2_allin2e E:/NeuBacH/crab_m2allin2 with the variable set (all calibrations again: sample, tie, occultation, aperture, per era). Fits and predictions are those of 0035, untouched. Config docs/experiments/0038-activation-shapes.config.json: that of 0035 with model_root E:/NeuBacH/m2_allin2e. Judged against D:/NeuBacH/runs/0035-unified-v1-status; run directory D:/NeuBacH/runs/0038-activation-shapes.",
+ "targets": [
+  {
+   "metric": "blank.product.inject_10.pull",
+   "by": 0.15,
+   "note": "0035: 1.354; the trees stage went 1.263 -> 1.063 in the check; the product stage was not checked"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "within": 0.01
+  },
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.05
+  },
+  {
+   "metric": "blank.product.shape_line",
+   "within": 0.05
+  },
+  {
+   "metric": "blank_new.product.shape_line",
+   "within": 0.05
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  },
+  {
+   "metric": "crab_tested.product.pair_chi2",
+   "within": 8.0
+  },
+  {
+   "metric": "crab_after.product.pair_chi2",
+   "within": 8.0
+  }
+ ],
+ "controls_note": "Controls are quantities of the background itself, which the error model touches only through the occultation monitor (its probability of 'outside the training' and its correction use the shapes): they should stay. Quantities expected to move are read by rules fixed here and reported whatever the gate says: (a) blank.product.inject_0.pull (1.363) and inject_100.pull (1.307) must each come closer to 1 by at least 0.10; (b) the price: blank.product.inject_10.error (1.740 mCrab) must not rise by more than 12 %, and |inject_10.bias| (0.061 sigma) must stay below 0.2; (c) chi2/dof of blank at the three stages and of blank_new at the three stages must stay inside 0.85-1.15; blank.product.lc_z_good (1.016) inside 0.85-1.15; (d) Crab, where the source is fitted with the new nuisances: crab_tested.product.chi2_dof (1.136) and crab_after.product.chi2_dof (1.957) must not rise by more than 0.05; crab_tested.product.index_scatter (0.0065) and crab_after.product.index_scatter (0.0071) must not rise by more than 0.0005; crab_tested.product.flux_scatter (0.753) must not rise by more than 0.05. If the gate accepts and (a)-(d) hold, the activation shapes become part of the unified model's error model after the skeptic. If the gate accepts and one of them fails, it goes to the user as a trade-off. If it rejects, the error model stays as it is.",
+ "observations_change": false,
+ "cost": "calibrations about 50 min, one scorecard about 25 min; no fit"
+}

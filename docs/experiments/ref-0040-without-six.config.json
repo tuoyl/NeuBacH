@@ -1,0 +1,63 @@
+{
+ "name": "reference 0040 without the six observations of the short-pulse state: the row to compare 0041 with",
+ "model_root": "E:/NeuBacH/m2_alle1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_alle1/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": true,
+   "calibration_in_sample": true,
+   "starts": [
+    null,
+    266262359.0
+   ],
+   "without": [
+    "P0101293064",
+    "P0101293065",
+    "P0101293066",
+    "P0101293067",
+    "P0101293068",
+    "P0202041079"
+   ]
+  },
+  "blank_new": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_alle1/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": true,
+   "starts": [
+    266262359.0,
+    null
+   ]
+  },
+  "crab_tested": {
+   "kind": "source",
+   "epoch": "tested",
+   "predictions": "E:/NeuBacH/crab_m2alle1/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2alle1/wide_band.parquet",
+   "starts": [
+    184222859.0,
+    297798359.0
+   ]
+  },
+  "crab_after": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "E:/NeuBacH/crab_m2alle1/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2alle1/wide_band.parquet",
+   "starts": [
+    266262359.0,
+    null
+   ]
+  }
+ }
+}

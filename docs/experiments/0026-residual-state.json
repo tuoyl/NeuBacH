@@ -1,0 +1,41 @@
+{
+ "id": "0026",
+ "title": "Unified model, step 2: the residual of the fit as a state measured by the blank sky taken after the cut (step at the cut, random walk, likelihood-weighted filters, causal), on top of the candidate of 0025",
+ "hypothesis": "What the structured model gets wrong after its training is slow: a level that drifts (blank_far.trees.bias_26-100 -1.44% in 0025) and a distribution over the bins that is off from the first campaign after the cut (the 67 keV line 1.7% low on the far quarters; blank_far.trees.bias_64-73 -3.90%). Blank-sky campaigns taken after the cut measure it. A filter with a gain, instead of the median of the neighbours of 0019, follows it without adding the scatter of single campaigns (the failure of 0020), and can follow the level as well.",
+ "mechanism": "neubach.models.structured.state_factors: the state is the logarithm of observed / predicted of blank-sky campaigns (observations less than 2 days apart are one measurement), 39 components for the distribution over the bins and one for the level; zero inside the training period, a step at the cut for the bins, then a random walk; step, variance per day and the scatter per campaign are not chosen but averaged over a grid of filters weighted with the likelihood of their one-step predictions; the level takes no step, starts after three campaigns and counts a campaign beyond 3 sigma as one at 3 sigma; a target uses campaigns that ended at least 5 days before it starts. predict.py --state <cut> applies it to observations after the cut (--model only): blank sky forward and the Crab. Nothing is refitted: the 16 fits of E:/NeuBacH/m2_f22t4L are copied; the cross-predictions inside the training period are the same (factor 1), so the error model is that of 0025. Emulation before this card (scratch scripts, per-observation sums over the good time of the fit's per_observation.parquet, not the scorecard), on the fits of the 0025 candidate: first two quarters, level 26-100 keV -0.25% sd 0.87% -> -0.04% sd 0.85%, median chi2 of 39 bins with the level free 188 -> 98 (median of neighbours as in 0019: 119), line against its sides -0.44% sd 0.82% -> -0.30% sd 0.81%; third quarter on (139 observations): level -1.48% sd 1.25% -> -0.35% sd 1.14%, chi2 with the level free 421 -> 86 (0019: 96), line -1.66% sd 1.07% -> -0.06% sd 1.10% (0019: sd 1.19%), tilt sd 1.14% -> 1.02%. The form was developed on these observations (start of the level, step at the cut, clipping): the card is confirmatory for cut 2022 and the test of the form is the replication at the cut of 2024 with new fits (experiment 0027), where the emulation on the old single-seed fit (D:/NeuBacH/m2_f23p) gave: first two quarters 193 -> 115 (0019: 86), later 324 -> 140 (0019: 135). Inside the training period no correction is applied because none helps: two-sided estimates from the other folds, 2 days away or more, raise the chi2 with the level free from 97 to 111. Targets: the two biases the state is made for, on the far quarters at the raw stage, asked at about 60% of the emulated change. Controls: what a per-observation factor that follows slow changes must leave alone: the level scatter and the light curve inside observations on the near quarters (0.87 -> 0.85 emulated), the scatter of the line strength per observation on the far quarters (the noise the median of 0019 added: 1.07 -> 1.19 there, 1.10 emulated here), the level scatter on the far quarters (emulated 1.25 -> 1.14, so the allowance is 0.2), the usable time. Reported and not judged: the product stage, the Crab (crab_forward, crab_new_forward: pair_chi2, chi2_dof; the state changes each Crab observation by a factor per bin, and the emulation does not cover sources), chi2_dof.",
+ "change": "src/neubach/models/structured.py (state_factors, _campaigns, STATE_STEP, STATE_Q, STATE_S), tests/test_structured.py (three tests), scripts/m2/predict.py (--state, --state-shape, --state-delay), scripts/m2/README.md. New data: E:/NeuBacH/m2_f22u4L (fits copied from m2_f22t4L), E:/NeuBacH/crab_m2f22u4L, E:/NeuBacH/crab_new_m2f22u4L, through forward_all.sh with PREDICT_OPTS=\"--edge --state 347155200\"; run D:/NeuBacH/runs/0026-residual-state, config docs/experiments/0026-residual-state.config.json; baseline of the gate: D:/NeuBacH/runs/0025-fixed-length-csi-step. Documentation: docs/experiments/0026-residual-state.md, .evaluator.md (and .skeptic.md on accept), LEDGER.md, docs/backlog.md, docs/decisions.md.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.bias_64-73",
+   "by": 2.0
+  },
+  {
+   "metric": "blank_far.trees.bias_26-100",
+   "by": 0.6
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.trees.sigma_26-100",
+   "within": 0.06
+  },
+  {
+   "metric": "blank_near.trees.lc_sigma_good",
+   "within": 0.06
+  },
+  {
+   "metric": "blank_far.trees.shape_line",
+   "within": 0.1
+  },
+  {
+   "metric": "blank_far.trees.sigma_26-100",
+   "within": 0.2
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fits; predictions and calibrations of one root (about 35 minutes), one scorecard (about 13 minutes)"
+}

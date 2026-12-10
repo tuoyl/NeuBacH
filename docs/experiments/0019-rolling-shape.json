@@ -1,0 +1,45 @@
+{
+ "id": "0019",
+ "title": "Forward rolling recalibration of the structured model, shape only: the factor leaves the level unchanged, uses blank sky at least 5 days old, and is the median over the neighbours",
+ "hypothesis": "0018 (factor = observed / predicted of the blank sky of the 30 days before, level included, neighbours from half a day on, weighted mean) brought the far quarters close to the quality inside the training and was accepted, and its skeptic found three defects (docs/experiments/0018-rolling-forward.skeptic.md): the factor carries the level noise of the neighbours (near quarters: product scatter 0.709% -> 0.855%, light curves worse); one campaign the model gets wrong by 15% sets the factor of what follows (a Crab with a factor of 1.14); a quarter of the targets use blank sky of the same campaign half a day earlier, which operations will not have. The shape of the residual is what the neighbours measure well and what changes slowly; the level is set better by the model and the product layer. A factor normalised per neighbour to its own level, taken as the median over neighbours that are at least 5 days old, should keep the gain in shape and remove the three defects.",
+ "mechanism": "neighbour_factors(before=True, nearest=5, shape_only=True, robust=True, days=30): every neighbour's prediction is first scaled to its own total counts, then per bin the median over the neighbours of observed / predicted; fewer than three neighbours between 5 and 30 days before: 120 days; still fewer: no correction. Emulation before this card (per observation, good time, counting noise only, fit 'all' of D:/NeuBacH/m2_f22w; median chi2 over 39 bins, 90th percentile in brackets; then the same with the level free; scatter of the level): near quarters, as fitted 323 (809), 199, 1.11%; 0018 138 (1103), 97, 1.44%; this card 168 (506), 113, 1.11%. Far quarters, as fitted 668 (1811), 468, 3.54%; 0018 175 (1799), 88, 3.22%; this card 239 (1002), 102, 3.56%. So against 0018 the median chi2 gives back a part (the mean level offset of the far quarters is real and is now left to the product layer), the tail is halved, the level is exactly the model's. A window of 60 days was also emulated (155 and 224) and not taken: 30 is the value used since 0013. Expected in the scorecard against 0012 (the same fits, no correction): raw chi2/dof lower on far (3.91) and near quarters (1.36), default product on the far quarters lower (3.46), its 64-73 keV bias (-2.82%) towards zero; the level per observation and the light curves on the near quarters unchanged (controls, with the tolerance of a recalibrated product: the calibrations are refitted on the corrected cross-predictions); the pairs of the new Crab at the raw stage not blown up (control; 112.9 in 0012, 904.9 in 0018). For the fair comparison the same correction is applied to the reference trees (scripts/m2/recalibrate.py on D:/NeuBacH/y17_22r forward and Crab predictions, calibrations of y17_22r unchanged) and scored as a comparison run, not as the gate baseline: D:/NeuBacH/runs/0019-trees-rolling.",
+ "change": "src/neubach/models/structured.py (neighbour_factors: nearest, shape_only, robust), scripts/m2/predict.py (--neighbours-nearest, --neighbours-shape, --neighbours-robust), scripts/m2/recalibrate.py (new: the same correction on existing predictions), tests/test_structured.py (one test), scripts/m2/README.md. New data: model root D:/NeuBacH/m2_f22s (fits copied from D:/NeuBacH/m2_f22w/fits; forward_all.sh with PREDICT_OPTS='--edge --neighbours 30 --neighbours-before --neighbours-nearest 5 --neighbours-shape --neighbours-robust'), Crab D:/NeuBacH/crab_m2f22s, D:/NeuBacH/crab_new_m2f22s; comparison: D:/NeuBacH/y17_22r_rolling (forward and Crab predictions of the reference trees with the same correction; config docs/experiments/0019-trees-rolling.config.json). Baseline run for the gate: D:/NeuBacH/runs/0012-csi-monitors. Candidate config docs/experiments/0019-rolling-shape.config.json, run D:/NeuBacH/runs/0019-rolling-shape. Documentation: docs/experiments/0019-rolling-shape.md, .evaluator.md and .skeptic.md, LEDGER.md, docs/backlog.md, docs/decisions.md, docs/plan.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "by": 1.0
+  },
+  {
+   "metric": "blank_near.trees.chi2_dof",
+   "by": 0.1
+  },
+  {
+   "metric": "blank_far.product.chi2_dof",
+   "by": 0.8
+  },
+  {
+   "metric": "blank_far.product.bias_64-73",
+   "by": 1.4
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.08
+  },
+  {
+   "metric": "blank_near.product.lc_beyond_3",
+   "within": 0.6
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 60.0
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fit; predictions and calibrations (about 25 minutes), two scorecards (about 13 minutes each)"
+}

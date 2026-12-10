@@ -1,0 +1,68 @@
+{
+ "name": "0046: the reference of the unified model (0045) fitted to the end of 2022, on the blank sky and the Crab from 2023 on",
+ "model_root": "E:/NeuBacH/m2_f22h",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_forward": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_f22h/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    347155200.0,
+    null
+   ]
+  },
+  "blank_near": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_f22h/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    347155200.0,
+    370823400.0
+   ]
+  },
+  "blank_far": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_f22h/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    370823400.0,
+    null
+   ]
+  },
+  "crab_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "E:/NeuBacH/crab_m2f22h/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2f22h/wide_band.parquet",
+   "starts": [
+    347155200.0,
+    null
+   ]
+  },
+  "crab_new_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "E:/NeuBacH/crab_new_m2f22h/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet",
+   "starts": [
+    347155200.0,
+    null
+   ]
+  }
+ }
+}

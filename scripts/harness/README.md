@@ -1,0 +1,17 @@
+# Harness scripts (docs/harness.md)
+
+The scorecard and the gate are in the package (`python -I -m neubach.eval.scorecard`, `python -I -m neubach.eval.gate`).
+Here is what goes around them:
+
+| Script | What it does |
+| --- | --- |
+| `page.py` | one page of a scorecard (`<run>/scorecard.png`), next to the baseline when one is given |
+| `state.py` | rewrites `docs/state.md` from the scorecard of the baseline |
+| `make_split.py` | which observations are sealed (`harness/split_v1.csv`), from the archive's list alone |
+| `forward_ladder.py` | the forward test in one figure: the observations from 2023 on under three sets of trees (`docs/harness.md` section 9) |
+| `forward_compare.py` | a candidate of the forward test against its reference and the baseline in period, quarter by quarter |
+| `crab_by_date.py` | chi2 per degree of freedom of the power-law fit of every Crab observation against its date, from scorecards |
+
+Files in `harness/`: `baseline.json` (configuration of the scorecard: model root and the tables of every suite),
+`rules.json` (tolerances, guarded metrics, standards), `split_v1.csv` (the sealed split), `register.jsonl` (experiment
+cards registered before their runs), `sealed_log.jsonl` (every run that read the sealed data).

@@ -1,0 +1,15 @@
+{
+ "id": "0000",
+ "title": "one line: what is changed",
+ "hypothesis": "what is wrong now and what the change should do",
+ "mechanism": "the physical or instrumental reason, and what it implies besides the target (what must not change)",
+ "change": "files and steps",
+ "targets": [
+  {"metric": "crab_after.product.chi2_dof", "by": 0.3}
+ ],
+ "controls": [
+  {"metric": "blank.product.sigma_26-100", "within": 0.03}
+ ],
+ "observations_change": false,
+ "cost": "scorecard only | retraining (hours)"
+}

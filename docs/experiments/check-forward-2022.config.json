@@ -1,0 +1,33 @@
+{
+ "name": "check (no card): forward test, trees trained on the blank sky before 2023 (y17_22r), on the blank sky and the Crab from 2023 on",
+ "model_root": "D:/NeuBacH/y17_22r",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_forward": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/y17_22r/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [347155200.0, null]
+  },
+  "crab_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_f22/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_f22/wide_band.parquet",
+   "starts": [347155200.0, null]
+  },
+  "crab_new_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_new_f22/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet",
+   "starts": [347155200.0, null]
+  }
+ }
+}

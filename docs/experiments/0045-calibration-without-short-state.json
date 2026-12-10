@@ -1,0 +1,53 @@
+{
+ "id": "0045",
+ "title": "The calibrations leave out the seconds of the short-pulse state in all three places that read them (complete repair of the calibration sample; fits and predictions of 0043 unchanged; replaces 0044, which was not scored)",
+ "hypothesis": "0043 was rejected with 13 guarded metrics worse, eight of them ratios of scatter to stated error that fell below 1 (blank.trees.lc_z_good 0.975 -> 0.347, blank.trees.chi2_dof 0.955 -> 0.783, crab_tested.trees.lc_chi2_bin 0.694 -> 0.295, blank.product.lc_z_good 0.988 -> 0.868, lc_z_added, lc_z_after 0.897 -> 0.805). The stated errors of the era before 2020-08 are too large because the calibration sample holds seconds the products leave out: scripts/cross_year/tie_fit.py (load, the path for a root with one predictions file) read only time, obsid, mask_good, mask_wide before calling exposure.usable, so the flag short_state (0041) was not seen and the six observations in the short-pulse state (P0101293064-068, P0202041079) stayed in the samples of calibration_sample.py and tie_fit.py. In 0041 and 0042 the model was off by 2-4 % there and the damage was small; the fit of 0043, which has never seen these seconds, extrapolates to -17..-21 % on them (good time, 26-100 keV; e43/out1.py), and the calibrations took that as error of the model.",
+ "mechanism": "Three loaders took seconds of the short-pulse state: tie_fit.load (repaired for 0044), and the good-time error model of calibration_sample.py and of product_reference.py (error_model.npz, the base of error_model_tied.npz and of the occultation error models), which read mask_good alone. 0044 repaired the first only; its calibrations were made (E:/NeuBacH/m2_allh2) and their logs showed the error model of the era before unchanged (289 spectra, level amplitude 0.046, chi2 of the good-time spectra against it 30.6 for 39 bins), so 0044 was not scored and is replaced by this card; no scorecard of it exists. Now all three leave the flagged seconds out when the predictions have the column. Checked before registration at the resolution of the fix, on a copy of eras/before/models_live (e44/mb; calibration_sample.py and tie_fit.py --until alone, no chain, no scorecard): error model 289 -> 283 spectra, covariance x1.59 -> x1.30, 1 sigma per bin median 2.44 -> 1.27 %, level amplitude 0.046 -> 0.011 (0042: x1.32, 1.35 %, 0.014); good time without tie 26-100 keV 2.76 -> 0.87 % per observation, chi2 of its spectra against the error model 34.1 -> 38.2; light curve without tie, good time, 26-100 keV 3.41 -> 1.06 %. The era after 2020-08 holds none of the six observations. Not repaired here: the occulted seconds of occult_fit.py do not look at the flag (the six observations give no product, so no product takes a correction from such seconds).",
+ "change": "On top of 0043: fits, cross-predictions and Crab predictions of E:/NeuBacH/m2_allh1 copied as they are into the new root E:/NeuBacH/m2_allh3 (Crab E:/NeuBacH/crab_m2allh3, crab_new_m2allh3); reference and all calibrations made again by scripts/m2/forward_all.sh with the three repaired loaders. Run D:/NeuBacH/runs/0045-calibration-without-short-state, judged against D:/NeuBacH/runs/0043-occulted-in-fit. The verdict of 0043 stays as given.",
+ "targets": [
+  {
+   "metric": "blank.trees.lc_z_good",
+   "by": 0.4,
+   "note": "0043: 0.347 (target 1); the light-curve error without tie falls by a factor 3.2 in the era before"
+  },
+  {
+   "metric": "blank.trees.chi2_dof",
+   "by": 0.1,
+   "note": "0043: 0.783 (0042: 0.955)"
+  },
+  {
+   "metric": "crab_tested.trees.lc_chi2_bin",
+   "by": 0.2,
+   "note": "0043: 0.295 (0042: 0.694)"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "within": 0.001,
+   "note": "raw output: the predictions are the same files"
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.001,
+   "note": "the era after holds none of the six observations: its calibrations must come out the same"
+  },
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "within": 0.005,
+   "note": "as above"
+  },
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.015,
+   "note": "0043: 0.657; the slopes of the tie and the occultation fit of the era before are fitted again on a sample without the six, small changes allowed"
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.005,
+   "note": "the choice of seconds does not change"
+  }
+ ],
+ "controls_note": "Readings fixed before the result: (a) the product-level ratios blank.product.lc_z_good, lc_z_added, lc_z_after (0043: 0.868, 0.859, 0.805) and blank.product.chi2_dof (0.920) move towards 1 or stay; how far is not predicted (observations corrected by the occultation monitor take errors measured on corrected predictions, which did not hold the six); lc_z_after back inside 0.85-1.15 would restore the standard 0043 lost; (b) blank.product.inject_10.pull (0043: 1.097) and the stated error are reported; the pull may rise as stated errors of uncorrected observations shrink; it should stay within 0.85-1.15; (c) crab_tested.product.chi2_dof (0043: 1.164) may rise for the same reason; read with line_mean (rule of 0039); (d) what this card does not touch and remains of the reasons of 0043: blank.trees.bias_64-73, blank_new.trees.bias_26-100, bias_27-35, blank_new.trees.shape_line (0.788 -> 0.879), crab_after.product.chi2_dof (2.076 -> 2.156). After the verdict a record reading against the reference 0042 (D:/NeuBacH/runs/0042-saa-timers) decides, by the agent under the user's delegation of 2026-12-07, whether 0043 with this repair becomes the reference.",
+ "cost": "no fit; reference and calibrations about 55 min, one scorecard about 27 min"
+}

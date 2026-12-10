@@ -1,0 +1,33 @@
+{
+ "id": "0012",
+ "title": "Structured model with the rates of the CsI crystals in nine bands (two groups, smoothed over 256 s) as additional monitors of the prompt part",
+ "hypothesis": "The structured model of 0010 and 0011 is less exact than trees inside the range of the training: its prompt part knows position, pointing and eleven measured rates, the trees also see the spectrum of the CsI anticoincidence crystals (18 rates), which follows the particle environment second by second. Given the same rates as power-law monitors the prompt part should describe the fast variation better, and, because a power law of a measured rate extrapolates where a tree stops at its edge, the gain should hold after the cut.",
+ "mechanism": "Emulations before this card (backlog item 6; scripts/m2/fit.py on D:/NeuBacH/m2_forward/cache_all, fits in D:/NeuBacH/m2_forward/fits2, fitted before 2023). Two settings were fitted: 'w1' (the monitors of 0010 plus csi_b0..8_s256 and csia_b0..8_s256) and 'w2' (also the 32 s versions). Chosen on the held-out block inside the training period (median chi2 per observation, 31 observations: 0010 setting 344, w1 172, w2 155; with the level free 198, 96, 98): w1, the smaller one, since the two do not differ where it counts. The same block stops the fit early, so its number is slightly optimistic. After the cut (seen when choosing, not used to choose; a second setting was not preferred for them): near quarters 413 -> 323, far quarters 1123 -> 668, from 2024 Q4 1424 -> 909; the scatter of the level per observation does not change (near 1.12% -> 1.11%, far 3.55% -> 3.54%). Trees fitted on top of the model with all 69 inputs do better on the held-out block only (223) and worse after the cut (far 1610), which is the argument for monitors as power laws. Expected in the scorecard against 0011 (the same pipeline with the eleven monitors): chi2/dof of the raw stage lower on the far quarters (5.64; emulation ratio 0.6) and on the near quarters (1.93; ratio 0.8), the default product on the far quarters lower (4.84). The level per observation is not expected to move: blank_near.product.sigma_26-100 (1.19%) is a control. The CsI rates are inputs of the trees already and are used on the Crab there; a bright hard source can add counts to the CsI through the collimator walls only weakly, and the Crab metrics are the check: crab_new_forward.trees.chi2_dof (10.73) must not get worse by more than the slack, and is expected to fall. Everything else as in 0011 (--edge; calibrations on 2019-07 to 2022).",
+ "change": "No code changes: scripts/m2/forward_all.sh with PREDICT_OPTS=--edge and the option --monitors of fit.py. New data: model root D:/NeuBacH/m2_f22w (four new fits, 120 epochs, seed 0), Crab predictions D:/NeuBacH/crab_m2f22w, D:/NeuBacH/crab_new_m2f22w. Baseline run for the gate: D:/NeuBacH/runs/0011-elevation-edge. Candidate config docs/experiments/0012-csi-monitors.config.json, run D:/NeuBacH/runs/0012-csi-monitors. Documentation: docs/experiments/0012-csi-monitors.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, scripts/m2/README.md, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.trees.chi2_dof",
+   "by": 1.0
+  },
+  {
+   "metric": "blank_near.trees.chi2_dof",
+   "by": 0.15
+  },
+  {
+   "metric": "blank_far.product.chi2_dof",
+   "by": 0.6
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_near.product.sigma_26-100",
+   "within": 0.15
+  },
+  {
+   "metric": "blank_forward.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "four fits on the GPU (minutes), predictions and calibrations (about 25 minutes), scorecard (about 15 minutes)"
+}

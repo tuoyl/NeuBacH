@@ -1,0 +1,41 @@
+{
+ "id": "0006",
+ "title": "Calibrations of the retrained trees (0005) on the sample the products stand for: observations the blind detector does not flag, occultation offset on the seconds the default product keeps",
+ "hypothesis": "0005 was rejected because 18 guarded metrics of the blank sky of 2017-2020 and of the Crab of the tested period got worse although the trees got better there. Two causes, both in the calibration and not in the trees: (a) the error models and the light-curve errors were fitted on all observations, nine of which (eight of 2024-07/08, one of 2023) the products themselves flag with 'blind detector off its prediction' (residuals of 2-6%, blind detector 8-12% off); they inflate the one Gaussian error model, so the written errors of the unflagged observations are about 1.2 times too large (blank.product.chi2_dof 0.953 -> 0.896, inject_10.error 1.52 -> 1.76 mCrab, crab_tested.product.lc_chi2_bin 0.799 -> 0.743). (b) the offset of the occultation monitor is fitted on the official good time, but the default product uses the usable time with the tie; on those seconds the same fit leaves -0.07% to -0.12% in its own sample (both in the baseline and in 0005), and the flagged observations move the offset by a further 0.08%. Fitting the calibrations without the flagged observations, and the offset on the seconds the product keeps, brings the written errors and the bias of the blank sky back to the baseline while the gains of the retraining on the Crab after 2020 stay.",
+ "mechanism": "A calibration describes the population it is fitted on. (a) The products mark an observation whose blind detector is off its prediction by more than 3 sigma (rule of neubach.products.background.check, unchanged, fixed before this experiment and independent of the science detectors); a user is told not to trust that background. The error model is the error of the unmarked products, so the marked observations do not belong in its fit. Check: without the nine, the scatter of the blank sky after 2020-10 is 0.74% instead of 0.90% (2017-2020: 0.69%), so the pooled error model is that of the baseline again. Predicted: blank.product.chi2_dof returns to within 0.05 of the baseline (0.953), blank.product.inject_10.error to within 0.08 mCrab of 1.52, crab_tested.product.lc_chi2_bin rises from 0.743 towards 0.80. (b) The principle of experiment 0002 (calibrate on the seconds the product keeps) applied to the occultation offset: the mean residual over the usable time with the tie weighs the observations by another exposure than the good time does. Check (diagnostic on the saved per-observation counts of 0005, in sample): offset fitted on the good time leaves -0.12% on usable time with the tie (all 490 observations), -0.09% without the flagged; fitted on the product's seconds it is zero by construction over the whole sample, and the 2017-2020 part sits about 0.05% below the whole. Predicted: blank.product.bias_26-100 between -0.10% and 0.00% (baseline -0.068%, 0005 -0.165%). What must not change: the trees and their predictions are those of 0005 (D:/NeuBacH/y17_25r, D:/NeuBacH/crab_r5; nothing is retrained), so crab_after.trees.chi2_dof stays at 2.30 exactly and blank.trees.* move only through the light-curve errors; the usable time does not depend on the calibration. Named in advance as not explained by this mechanism and likely to stay worse than the baseline: crab_tested.product.lc_beyond_3 (three light-curve bins beyond 3% instead of one of 3125: the trees), blank.product_level.sigma_50-64 and sigma_73-102 (level tie on the first three years), crab_tested.product.index_scatter (0.0033 -> 0.0040 in 0005, not in its list of worse metrics). The flagged observations stay in the scorecard (suite blank_new, not judged): their chi2 against the smaller error model will be worse than in 0005, which is the intended reading (flagged means not described). Limits: every calibration is in sample for the blank suites as in the baseline (calibration_in_sample); the comparison of an in-sample bias on a part of the calibration sample with the baseline's on its whole sample is not like for like (backlog 13).",
+ "change": "src/neubach/products/background.py: blind_flagged(pred, reference) lists the observations the check marks (tests/test_products.py). scripts/cross_year/calibration_sample.py (new): writes <models>/calibration_sample.json (the flagged observations of the cross-predicted blank sky on usable seconds) and rebuilds error_model.npz from the good time without them (the lines of product_reference.py). scripts/cross_year/tie_fit.py and occult_fit.py: when <models>/calibration_sample.json exists its observations take no part (tie slopes, light-curve errors, error_model_tied.npz, occultation fit, error_model_occult*.npz); occult_fit.py --product-seconds fits offset and slope with the counts in view taken over the usable seconds with the tie in changes mode instead of the good time. Without the file and the option both scripts do what they did (the baseline root has neither). New model root D:/NeuBacH/y17_25r_c: models_live copied from D:/NeuBacH/y17_25r (trees, features.json, reference.json, exposure_loss.json), then calibration_sample.py, tie_fit.py, occult_fit.py --product-seconds, aperture_fit.py, tie_fit.py --product-lightcurve, all reading the cross-predictions and the table of D:/NeuBacH/y17_25r and the Crab of D:/NeuBacH/crab_r5; retrain_all.sh is not changed unless the candidate is adopted. Config docs/experiments/0006-product-sample.config.json: that of 0005 with the new model root. Documentation: docs/experiments/0006-product-sample.md, docs/backlog.md, docs/decisions.md.",
+ "targets": [
+  {
+   "metric": "crab_after.trees.chi2_dof",
+   "by": 8.0
+  },
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "by": 0.8
+  },
+  {
+   "metric": "blank.product.sigma_27-35",
+   "by": 0.05
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.02
+  },
+  {
+   "metric": "blank.product.chi2_dof",
+   "within": 0.05
+  },
+  {
+   "metric": "blank.product.inject_10.error",
+   "within": 0.08
+  },
+  {
+   "metric": "blank.product.bias_26-100",
+   "within": 0.07
+  }
+ ],
+ "observations_change": false,
+ "cost": "calibration (about 40 minutes), no retraining"
+}

@@ -1,32 +1,43 @@
 # NeuBacH
-Neu (new/neural network) BAckground model for Hxmt
 
-You can download the fine-tuned model and the testing dataset from Zenodo (record 17476734): https://zenodo.org/records/17476734
+**Neu**ral **Bac**kground model for Insight-**H**XMT: a physics-informed, data-driven
+background model that produces background spectra and light curves for pointed
+observations of the HE, ME and LE telescopes.
 
-NeuBacH is a novel project aimed at enhancing the accuracy of background modeling for the Hard X-ray Modulation Telescope (HXMT). Leveraging the power of neural networks, specifically the BERT architecture, NeuBacH is designed to train the background model for each telescope on board HXMT and produce a more precise background spectra. The training process incorporates all available information provided on board HXMT, including the status of the telescope (high-voltage settings, particle monitor count rate), the geomagnetic environment (South Atlantic Anomaly (SAA) presence, elevation angle, satellite position, cosmic ray background, etc.), and the spectrum of the blind detector. This new model capitalizes on the state-of-the-art transformer architecture to significantly improve the accuracy and reliability of background noise characterization in X-ray astronomy.
+This repository is being rebuilt as version 2. The design and the literature it
+rests on are documented (in Chinese) in:
 
-# NeuBacH - Roadmap
+- [docs/plan.md](docs/plan.md) — technical plan, milestones and open questions
+- [docs/literature.md](docs/literature.md) — survey of the HXMT instruments and
+  background, background models of other missions, and machine-learning methods
 
-This document outlines the current status and the upcoming milestones of the project.
+## Status
 
-*Updated: Thu, 15 Aug 2024*
+| Component | State |
+| --- | --- |
+| Evaluation in the convention of the official background papers (`neubach.eval`) | implemented, tested |
+| Activation-state features from the irradiation history (`neubach.physics`) | implemented (fixed time constants), tested |
+| Level-1 download and reduction to HE PI count cubes, GTI masks, live time and 1 s parameter tables, following the HXMTDAS v2.07 HE tasks (`neubach.io`, `neubach.data`) | implemented, tested on one ObsID |
+| Level-1 download and reduction: first year of blank sky reprocessed with per-detector CsI channel spectra | 123 observations, see `docs/plan.md` 8.3 |
+| M1 baseline: band-wise Poisson boosted trees with feature-group ablation (`neubach.models.baseline`) | trained and evaluated on the first year of blank-sky data; see `docs/plan.md` 8.1 |
+| Relative gain of the CsI crystals from their own spectral peaks, and CsI counts in bands of a common channel scale (`neubach.data.csi_gain`) | gain table of the first year, tested; `docs/plan.md` 8.3 |
+| Background spectrum of each held-out observation in 39 bins, 26-258 keV, with tables and figures of observed spectrum, background and residual (`neubach.models.spectrum`) | first year; `docs/plan.md` 8.4 |
+| Slow rise of the background (long-lived activation) taken from the blind detector; the science detectors are modelled as a ratio to it (`neubach.models.slow`) | first year; `docs/plan.md` 8.5 |
+| Irradiation history between observations from a fitted orbit and a dose map, folded with nuclear mean lives (`neubach.physics.history`) | tested; the 19 h state follows the measured 191 keV line (I-123) with a correlation of 0.89; `docs/plan.md` 8.6 |
+| Line inventory of the first year and background components built from it (`scripts/physics_study/`) | the physical picture holds (I-125, I-123, Ta fluorescence, rising production rate); no robust gain in the spectral fit over 8.5; `docs/plan.md` 8.6 |
+| Cross-year test: trained on the first year, tested on the second (`scripts/cross_year/`); a component of known size added to the trees (`fit_band(additive=...)`) | plain count-rate trees extrapolate best (0.96 % per observation, 26-100 keV); I-125 as an additive component helps in its line bins; `docs/plan.md` 8.7 |
+| Third-year test: trained on the first two years, tested on 64 observations of the third (`NEUBACH_CROSS=3`) | count-rate trees: bias +0.05 %, 0.84 % per observation (26-100 keV), no bias above 100 keV; the blind-level model is worse (1.36 %) and drifts |
+| Datasets, models, product tools | planned, see the milestones in the plan |
 
-## NeuBacH
+## Install and test
 
-#### Milestone Summary
+```bash
+pip install -e ".[dev]"
+pytest
+```
 
-| Status | Milestone | Goals | ETA |
-| :---: | :--- | :---: | :---: |
-| ❌ | **[Implement BERT-based Background Model for LE](#implement-LE-background-model)** | 2 / 5 | Aug 16 2024 |
-| ❌ | **[Implement BERT-based Background Model for ME](#implement-ME-background-model)** | 2 / 5 | Aug 17 2024 |
-| ✅ | **[Implement BERT-based Background Model for HE](#implement-HE-background-model)** | x / x | TBD |
-| 🚀 | **[Data Preprocessing Pipeline](#data-preprocessing-pipeline)** | 0 / 2 | Late Sep 2024 |
-| 🚀 | **[Model Validation for Scientific Observations](#model-vaidation-for-scientific-observaations)** | 0 / 3 | Early Oct 2024 |
-| 🚀 | **[Integration with HXMT Data Analysis Framework](#integration-hxmt-data-analysis)** | 0 / 3 | TBD |
-| 🚀 | **[Final Evaluation and Publishing](#final-evaluation-model-publishing)** | 0 / 2 | Dec 2024 |
+## Version 1
 
-#### Implement BERT-based Background Model for LE
-
-> This milestone focuses on developing and implementing a BERT-based model to accurately predict background spectra for the Low Energy (LE) detector on HXMT.
-
-🚀 &nbsp;**OPEN** &nbsp;&nbsp;📉 &nbsp;&nbsp;**2 / 5** goals completed **(40%)** &nbsp;&nbsp;📅 &nbsp;&nbsp;**Tue Sep 30 2024**
+The first attempt, a transformer regressor over 32 s windows for HE, is kept
+unchanged in [`legacy/`](legacy/) for reference. Its fine-tuned model and test
+set are on Zenodo: https://zenodo.org/records/17476734

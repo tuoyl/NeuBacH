@@ -1,0 +1,54 @@
+{
+ "id": "0041",
+ "title": "Input cleaning: the seconds in which the instrument is in its state of many short pulses (2018-03-18/19, 2019-12-06) are flagged from the blind detector and left out of predictions' use, calibrations and products; the fits of 0040 unchanged",
+ "hypothesis": "The excess of the pull of 0040 over the trees sits in few observations. Five of them (P0101293064-068, 2018-03-18 19 h to 03-19) and P0202041079 (2019-12-06) are in an instrument state common to all 18 detectors: short-pulse events 15-20 times normal, all events +26..+55 %, CsI +19..+39 %, NaI counts below 35 keV down by 7-12 %. The monitor self_csi reads it as a stronger particle environment and the model over-predicts 27-50 keV by 3.0-6.3 % (raw output; trees -1.1..+0.6 %); the counts at 27-35 keV are themselves low by about a tenth, so no monitor choice repairs it (refit without self_csi: 35-154 keV repaired, 27-35 keV -8..-12 %, overall worse). These seconds are not a background the model should describe: they are to be flagged and left out.",
+ "mechanism": "neubach.products.exposure.short_pulse_state: running median over 301 s of the short-pulse rate of the blind detector at or above 8 / s (normal 1 / s; state 27-55 / s). The blind detector does not see the source: 0 s flagged in 359 Crab exposures and 7 of MAXI J1820+070; 133369 s in 10 of 729 blank-sky exposures. The flag short_state travels like box_fault: per-second table, cache meta, fit (left out), predictions, products (left out of spectrum and usable time, named in the check file). Independent check of the mechanism, done before registration: per-detector rates (all 18 alike), and the refit without self_csi.",
+ "change": "Code written and committed before registration (c18c50c and the commit of add_short_state.py): exposure.short_pulse_state and usable(); dataset.load_exposure column short_state; cache.py FLAGS; fit.py and predict.py; background.py (left out, flag text); tests (173 pass). For this card the flag is added to the blank-sky cache without making the input table again (scripts/m2/add_short_state.py -> E:/NeuBacH/inputs_v1/cache_all_lcs: 131757 s in 6 observations, 77305 usable, 29987 good). The 16 fits of 0040 (E:/NeuBacH/m2_alle1/fits) are copied unchanged into the new root E:/NeuBacH/m2_allf1; cross-predictions, Crab predictions, reference and all calibrations are made again with scripts/m2/forward_all.sh (same options as 0040). No refit: a seed-0 three-fold refit with the flagged seconds left out (e36/cv/ma_state) differs from the plain removal of the six observations by less than the seed noise (26-100 keV before | after 2020-06: 1.015 | 0.927 against 1.050 | 0.892 with them and 0.996 | 0.892 with the six removed; the observations after 2020-06 are untouched by the change, so 0.927 against 0.892 is the noise of one seed).",
+ "targets": [
+  {
+   "metric": "blank.product.inject_10.pull",
+   "by": 0.03,
+   "note": "0040: 1.242. Estimate without injection, per observation (e38/pull.py): 1.248 -> 1.172 with the six observations removed entirely; in the candidate only their flagged seconds go, and the calibration is made again, so the target asks for less than half of that. Not computed at the level of the product before registration."
+  },
+  {
+   "metric": "blank.trees.sigma_27-35",
+   "by": 0.06,
+   "note": "0040: 1.479 (scorecard). Seed-0 cross-validation of the 0040 setting: 1.560 -> 1.426 with the six removed (-0.13); the target asks for half."
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "within": 0.005,
+   "note": "same fits, same inputs, no flagged second after 2020-06: the raw output is the same"
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.01,
+   "note": "the calibrations of the era after 2020-06 see no flagged second"
+  },
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "within": 0.01,
+   "note": "as above; no Crab second is flagged"
+  },
+  {
+   "metric": "crab_tested.product.chi2_dof",
+   "within": 0.03,
+   "note": "the calibrations of the era before 2020-06 are made again without the flagged seconds: a small change of the stated errors is expected, predicted sign: none"
+  },
+  {
+   "metric": "crab_tested.raw.earth_step_pred",
+   "within": 0.01,
+   "note": "same fit, same Crab inputs"
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03,
+   "note": "77 ks of 2.1 Ms of usable time before 2020-06 leave together with 30 ks of good time"
+  }
+ ],
+ "controls_note": "THIS IS CLEANING, NOT AN IMPROVEMENT OF THE MODEL (rule of 2026-12-04 for cards that take observations or seconds out). The row to compare with is 'the reference with these observations removed', computed before registration at the level of the seed-0 cross-validated raw output of the 0040 setting (e41/cmp.py; sd of the level per observation, %, before 2020-06): 26-100 keV 1.050 -> 0.996, 27-35 keV 1.560 -> 1.426, 35-50 keV 1.256 -> 1.187, 73-102 keV 1.112 -> 1.048, 64-73 keV 0.744 -> 0.736, 50-64 and 102-258 keV unchanged within 0.003; after 2020-06 nothing changes. A candidate that does as much as this row and no more is what is expected; the write-up states it as cleaning. Readings fixed before the result: (a) every blank.* level scatter (trees, product, product_level) moves by no more than the cleaning row predicts plus 0.03, in the same direction; (b) all blank_new.* metrics move by less than 0.01; (c) the Crab chi2_dof is read as in 0040 only if it moves by more than 0.03; (d) the number of observations of the suite blank falls by at most 2 (P0101293067 is flagged for its whole length; the others keep part of their time) and of no other suite; (e) second gate reading against D:/NeuBacH/runs/0007-calibration-by-era for the record. Judged against D:/NeuBacH/runs/0040-monitor-activation (0040 as scored, the same error model as the candidate: like for like). The user's choice between 0040 as scored and 0040 with the 0038 error shapes as the reference is still open (docs/decisions.md, 2026-12-07); this card does not touch the error model and applies to either.",
+ "observations_change": true,
+ "cost": "no fit; predictions and calibrations about 60 min, one scorecard about 27 min"
+}

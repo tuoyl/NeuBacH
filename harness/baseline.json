@@ -1,0 +1,43 @@
+{
+ "name": "0007: the trees of 0005 with calibrations by era (before and after the gap of 2020)",
+ "model_root": "D:/NeuBacH/y17_25r_e",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/y17_25r/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": true,
+   "calibration_in_sample": true,
+   "starts": [null, 266262359.0]
+  },
+  "blank_new": {
+   "kind": "blank",
+   "predictions": "D:/NeuBacH/y17_25r/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "D:/NeuBacH/y17_25r/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": true,
+   "starts": [266262359.0, null]
+  },
+  "crab_tested": {
+   "kind": "source",
+   "epoch": "tested",
+   "predictions": "D:/NeuBacH/crab_r5/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_r5/wide_band.parquet",
+   "starts": [184222859.0, 297798359.0]
+  },
+  "crab_after": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "D:/NeuBacH/crab_r5/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_r5/wide_band.parquet",
+   "starts": [266262359.0, null]
+  }
+ }
+}

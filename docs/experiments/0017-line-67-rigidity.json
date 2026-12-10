@@ -1,0 +1,37 @@
+{
+ "id": "0017",
+ "title": "Baseline trees with the 67 keV line of the structured model wherever the cut-off rigidity is at least 5 GV (instead of the good time only)",
+ "hypothesis": "0016 was rejected for one guarded metric: blank.product.sigma_64-73 0.881% -> 0.946% (blank sky before 2020-06, default product), with 13 metrics better and none other worse. The cause is an inconsistency inside an observation: the line was replaced in the seconds of the good time and in the occulted seconds, and left as the trees have it in the added time; the occultation correction, measured on occulted seconds whose line is already corrected, then no longer carries the correction the added seconds still need. Replacing the line in all seconds where the structured model has it right removes the inconsistency.",
+ "mechanism": "Diagnosis after 0016 (every third blank-sky observation before 2020-06 through the product steps, scripts/physics_study/blank_stages.py, D:/NeuBacH/m2_forward/blank_stages3; scatter of 64-73 keV beyond counting noise, baseline | 0016): good time 1.38% | 1.16%; good time with the occultation correction 0.89% | 0.89%; usable time 1.36% | 1.28%; usable time with the occultation correction 0.81% | 0.99%. So the loss appears only where good and added seconds are mixed and the occultation correction is applied. Where is the line of the structured model right? Per observation and cell of rigidity (cross-predictions, usable time; line = 64-73 keV against 58-64 and 73-84 keV; scatter beyond counting noise, trees | line from the structured model): 0-5 GV 0.78% | 1.14% (mean -0.15% | -0.77%); 5-8 GV 0.88% | 0.66%; 8-12 GV outside the good time 1.21% | 0.74%, inside 0.81% | 0.46%; above 12 GV outside 1.44% | 0.93%, inside 0.86% | 0.56%. The line of the structured model is better everywhere except below 5 GV, where its prompt spectrum is known to be wrong (0014). Rule of this card: every second with rigidity of at least 5 GV, at any elevation; below, the trees. Seconds below 5 GV are about a quarter of the added time, so a remainder of the inconsistency stays. Expected against the baseline: the raw stage as in 0016 (shape_line 1.144% -> about 0.89%, 1.052% -> about 0.72%; the good time lies above 8 GV, so the 'trees' metrics equal those of 0016 exactly); blank.product.sigma_64-73 no longer worse than the baseline (0.881%), and the 64-73 keV metrics of the product after 2020-06 at least as good as in 0016 (0.977%). The Crab: line_scatter and pair_chi2 of the product somewhat better than the baseline. Selection: fifth variant on the development suites; an accept still needs the skeptic and a forward test before the baseline is replaced.",
+ "change": "scripts/m2/hybrid.py (--where cor5: rigidity of at least 5 GV), scripts/physics_study/blank_stages.py (64-73 keV in the output; diagnosis of 0016), scripts/m2/README.md. New data: model root D:/NeuBacH/m2_hyb4 (hybrid_all.sh with HYBRID_OPTS='--window 13 15 --where cor5'), Crab D:/NeuBacH/crab_m2hyb4, D:/NeuBacH/crab_new_m2hyb4. No fit. Baseline run: D:/NeuBacH/runs/0007-calibration-by-era. Candidate config docs/experiments/0017-line-67-rigidity.config.json, run D:/NeuBacH/runs/0017-line-67-rigidity. Documentation: docs/experiments/0016-line-67.md, 0017-line-67-rigidity.md and .evaluator.md, LEDGER.md, docs/backlog.md, docs/decisions.md, docs/plan.md, docs/state.md and harness/baseline.json only if accepted and adopted, harness/budget.jsonl.",
+ "targets": [
+  {
+   "metric": "blank.trees.shape_line",
+   "by": 0.12
+  },
+  {
+   "metric": "blank_new.trees.shape_line",
+   "by": 0.15
+  },
+  {
+   "metric": "blank_new.product.sigma_64-73",
+   "by": 0.08
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.trees.sigma_73-102",
+   "within": 0.005
+  },
+  {
+   "metric": "blank_new.trees.sigma_73-102",
+   "within": 0.005
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.03
+  }
+ ],
+ "observations_change": false,
+ "cost": "no fit; hybrid predictions and calibrations (about 45 minutes), scorecard (about 23 minutes)"
+}
