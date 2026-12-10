@@ -1,0 +1,69 @@
+{
+ "id": "0051",
+ "line": "L3",
+ "title": "Forward test: what a fit does not carry of the 64-73 keV lines after its last observation, as an additive term in counts per second on every second of an observation",
+ "hypothesis": "The forward reference 0046 (the unified model fitted to the end of 2022) leaves the 64-73 keV bins 1.8 % too high in the default product and 2.8 % in the direct output from 2023-10 on (blank_far.product.bias_64-73 -1.794, blank_far.trees.bias_64-73 -2.774), growing with the time since the cut. The lines come from activation inside the detector, whose history after the cut is not exactly the sum of the dose states the fit learned. If that is what is missing, it is a number of counts per second that does not depend on where the telescope looks, and one term measured on the blank sky as it comes in repairs the good time, the time the products add and the occulted seconds alike. 0026 and 0028 repaired the same residual with a factor on the seconds above the horizon; the occultation monitor of the products then corrected the line a second time from occulted seconds that had not been touched, and neither was adopted.",
+ "mechanism": "Checked before the card, at the resolution of the fix (scratch e51/classes.py, classes_abs.py; out/harness/0051/precard_numbers.json, precard_classes.json and out/harness/0051-precard-classes.png): the deficit of the line bins 13-15 against their neighbours (bins 3-7 and 17-20 fix the level of every observation), from 2023-10 on, is -1.075 +- 0.045 counts per second of live time in the good time (138 observations), -1.097 +- 0.047 in the time the products add (137) and -0.950 +- 0.103 in the seconds with the Earth in front (124): the three agree within 1.3 sigma (errors: jackknife over observations), quarter by quarter as well (largest difference good - occulted 2.7 sigma in 2024Q2, 5 observations). In per cent of the prediction they are -3.09, -2.87 and -2.35: good and occulted 2.5 sigma apart, because the prediction of the line bins differs between the classes (34.8, 38.2 and 40.4 counts/s). The form of the term (additive, not a factor) was chosen from this reading, which is made on the observations the targets are scored on; it is the one choice made on them. The term: neubach.models.structured.line_state, the filter bank of 0026 with its constants unchanged (STATE_STEP, STATE_Q, STATE_S, campaigns 2 days apart, clip 3 sigma, delay 5 days) on the deficit per campaign in units of the predicted line rate of the training period, per line bin; measured on the usable seconds of blank sky after the cut; an observation takes what the campaigns that ended at least 5 days before its start say (what is known when it is taken); 0 inside the training, so the fit, the cross-predictions and every calibration of the root stay as they are. It is added to the three line bins of every second of an observation, the occulted ones included, before the product is made: the occultation monitor then reads occulted seconds that carry the term already and has nothing of it left to correct. No variant was tried: one form, one set of constants, one run of the emulation. Emulation through the product code itself (scratch e51/emul_prod.py: the scorecard's blank_table and run_products on the predictions with the term, cases trees and product, read against the stored products of 0046 with the gate's draws; out/harness/0051/emulation_products.json): see the notes of the targets and controls. The term never sees occulted seconds; applied to them it takes the deficit there from -0.950 +- 0.103 to -0.100 +- 0.091 counts/s (out/harness/0051/emulation_occulted.json).",
+ "change": "src/neubach/models/structured.py: line_deficit and line_state (new functions; nothing existing is changed), with a unit test. scripts/m2/line_state.py (new): sums of the usable seconds per blank-sky observation, the term per observation, and copies of the predictions with the term added. src/neubach/eval/scorecard.py: two new metrics per blank-sky case, batch_26-100 and batch_64-73 (scatter of the residual from one campaign to the next beyond counting noise; the metric docs/harness.md asked for), with a unit test; no existing metric is changed. src/neubach/eval/gate.py: a note in the row when a source chi2 could not be read at the baseline's covariance. All of this is in place before the registration. New directory E:/NeuBacH/m2_f22l by: python -I scripts/m2/line_state.py 347155200 E:/NeuBacH/m2_f22l --inside E:/NeuBacH/m2_f22h/cross_live/test_predictions.parquet --veto D:/NeuBacH/y17_25r/table.parquet --blank E:/NeuBacH/m2_f22h/forward/test_predictions.parquet --source crab=E:/NeuBacH/crab_m2f22h/predictions.parquet --source crab_new=E:/NeuBacH/crab_new_m2f22h/predictions.parquet. No fit, no calibration: the model root of the scorecard stays E:/NeuBacH/m2_f22h; the config docs/experiments/0051-forward-line-term.config.json differs from the reference's only in the three files of predictions. Run D:/NeuBacH/runs/0051-forward-line-term, judged against D:/NeuBacH/runs/0046-forward-unified-b: the scorecard of the forward reference 0046 made again on 2026-12-10 with the present code, so that both runs hold the new metrics (its other metrics are checked against the run of 2026-12-08 before the registration). The Crab predictions of the forward reference do not carry the source correction of 0050 (that correction changes the CsI monitors; at 64-73 keV its effect on the Crab's background is far below the term). Files: the three source files and two test files above, scripts/m2/line_state.py, docs/experiments/0051-forward-line-term.{json,config.json,md,evaluator.md}, docs/harness.md, docs/roadmap.md, docs/backlog.md, docs/decisions.md, docs/experiments/LEDGER.md, harness/budget.jsonl, harness/register.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_far.product.bias_64-73",
+   "by": 1.3,
+   "note": "reference -1.794 (trees forward reference 0008: -1.825); asked: |value| <= 0.5. Emulation through the product code: -0.113, better in 100.0 % of the gate's draws"
+  },
+  {
+   "metric": "blank_far.trees.bias_64-73",
+   "by": 2.0,
+   "note": "reference -2.774. Emulation: -0.135, better in 100.0 % of the draws"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.product.bias_50-64",
+   "within": 0.03,
+   "note": "reference -0.179, emulation -0.186: the double correction through the occultation monitor would show here (0026: 0.4 %)"
+  },
+  {
+   "metric": "blank_far.product.bias_35-50",
+   "within": 0.04,
+   "note": "reference -0.134, emulation -0.155 (moves 0.021 through the product layer, which reads the 26-100 keV total the line bins are part of)"
+  },
+  {
+   "metric": "blank_far.product.bias_73-102",
+   "within": 0.03,
+   "note": "reference +0.621, emulation +0.612"
+  },
+  {
+   "metric": "blank_far.product.outside",
+   "within": 0.01,
+   "note": "reference 0.725 (one observation of 138 beyond the switch); emulation: unchanged, no observation flips"
+  },
+  {
+   "metric": "blank_near.product.sigma_64-73",
+   "within": 0.05,
+   "note": "reference 0.4955, emulation 0.457 (0.039 smaller). Where the drift is small the noise of a state is a net loss (0020): the control is against a larger value; the gate reads it on both sides and the width leaves room for the emulated gain only"
+  },
+  {
+   "metric": "blank_near.product.batch_64-73",
+   "within": 0.04,
+   "note": "emulation 0.336 -> 0.315: the noise a term that follows the campaigns adds would show from one campaign to the next"
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.07,
+   "note": "reference +0.064, emulation +0.119: the band holds the line bins, and their deficit had hidden part of a surplus of the other bins (73-102 keV +0.56 %); written down as a cost of 0.055"
+  },
+  {
+   "metric": "blank_far.product.sigma_26-100",
+   "within": 0.05,
+   "note": "reference 0.867, emulation 0.833 (smaller)"
+  },
+  {
+   "metric": "crab_new_forward.trees.index_scatter",
+   "within": 0.0007,
+   "note": "reference 0.00293; not emulated. 0028 took it from 0.00241 to 0.00347 with a factor on all bins (difference 0.0011, its noise 0.0007); this term touches three bins"
+  }
+ ],
+ "controls_note": "Line L3 of docs/roadmap.md (budget 0 / 2 used, mentor: continue; conditions of the review docs/reviews/2026-12-10-mentor-2.md). Independent readings, thresholds written before any emulation was run (out/harness/0051/thresholds_before_emulation.txt): R1 blank sky, occulted seconds from 2023-10, deficit of the line bins against their neighbours after the term: |value| <= 0.25 counts/s (before -0.950 +- 0.103; the term is measured in usable seconds only). R2 the forward Crab observations, occulted seconds (the source hidden, which the term never sees): line bins against neighbours, |mean| <= 0.5 %. R3 crab_new_forward.trees.line_mean from -4.27 into -1.9 ... -1.2, the range of fits that hold these observations. Readings on one side, fixed here because the gate reads a control on both sides and these are expected to move for the better: (a) blank_near.product.bias_64-73: reference -0.279, emulation -0.066 (better in 99.3 % of the draws); |value| must not be larger than the reference's. (b) blank_far.product.batch_64-73: emulation 0.631 -> 0.377; must not be larger than the reference's. (c) blank_far.trees.bias_26-100: reference -0.487, emulation -0.075 (the line bins are in the band): expected to move towards zero by about 0.4. (d) crab_new_forward.product.pair_chi2 (reference 107.9) and crab_forward.product.pair_chi2 (171.4): not emulated; must not be larger than the reference's by more than the noise of the difference in the verdict. (e) the other blank metrics of blank_near and blank_far that the verdict lists as worse, each named in the write-up. Stop conditions of the mentor, read as they stand: the raw target met and the product target not; a control of the near suite moved for the worse (blank_near.product.sigma_64-73, blank_near.product.batch_64-73, (a)); R2 or R3 failed. Then the line stops and criterion (2) of M1 is written as a known limitation. The second card of the line (the cut at the end of 2023, constants frozen) only after an accept. Emulated shares: both targets 100.0 % (asked 99 % or more; the emulation runs the product code on the same observations, so it is expected to be reproduced and confirms only - the size is fixed by R1 to R3). The evaluator reports for every source chi2 the part of the change that is the error model's (rule version 4); none is expected here: the error models are the reference's. On accept the skeptic reviews before anything is reported. Decision rule written before the result: the gate's verdict stands. An accepted candidate that passes the skeptic makes the term part of the unified model's forward path (how the delivered model is kept current between refits) and opens the second card; it changes neither the baseline nor the reference of the unified model, whose predictions inside the training period it does not touch.",
+ "cost": "No fits. scripts/m2/line_state.py (minutes), the scorecard of the reference made again (about 25 min, done before the registration) and the candidate's (about 25 min)."
+}

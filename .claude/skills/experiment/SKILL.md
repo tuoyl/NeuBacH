@@ -8,9 +8,11 @@ description: Run one experiment of the NeuBacH backlog through the harness (card
 Read `CLAUDE.md`, `docs/state.md`, `docs/backlog.md` and the last lines of `docs/experiments/LEDGER.md` first.
 The argument, if any, names the backlog item; otherwise take the first item under "现在能做" that has no ledger line.
 
-Stop and ask the user instead of going on when the item needs a download, the sealed data, a change of
-`harness/rules.json`, `harness/split_*.csv` or `harness/baseline.json`, a commit, or when the mechanism is unclear
-(then do the diagnosis the item asks for and report; a diagnosis is not an experiment and needs no card).
+Stop and ask the user instead of going on when the item needs a download, the sealed data or a change of
+`harness/split_*.csv`, the deletion of data, a trade-off (better here, worse there), or when the mechanism is unclear
+(then do the diagnosis the item asks for and report; a diagnosis is not an experiment and needs no card). A change of
+`harness/rules.json` or `harness/baseline.json` and a commit are yours to decide (`CLAUDE.md`): write the decision and
+its reason into `docs/decisions.md`; a rule is changed before the result it will judge, never after.
 
 ## Steps
 

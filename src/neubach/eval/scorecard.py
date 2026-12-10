@@ -346,10 +346,40 @@ def read_blank(directory: Path, obsids) -> dict:
     return {k: (v if k == "lc" else np.array(v, float)) for k, v in out.items()}
 
 
-def blank_metrics(card: Card, prefix: str, obsids: list, r: dict, usable: bool) -> None:
+BATCH_APART = 2.0             # days: blank-sky observations closer than this are one campaign (as in the residual state, 0026)
+
+
+def batches(start) -> np.ndarray:
+    """The number of the campaign of every observation, in the order of time."""
+    start = np.asarray(start, float)
+    order, k = np.argsort(start), np.zeros(len(start), int)
+    k[order] = np.concatenate([[0], np.cumsum(np.diff(start[order]) > BATCH_APART * 86400.0)])
+    return k
+
+
+def batch_scatter(k: np.ndarray, o: np.ndarray, b: np.ndarray) -> float:
+    """Scatter of the residual o / b - 1 from one campaign to the next beyond counting noise (a fraction): half the
+    mean square of the difference of neighbouring campaigns. A slow trend does not enter; the noise that a correction
+    following the campaigns adds does (docs/harness.md: a mean repaired is not a scatter reduced)."""
+    n = int(k.max()) + 1 if len(k) else 0
+    ob, bb = np.bincount(k, o, n), np.bincount(k, b, n)
+    ob, bb = ob[bb > 0], bb[bb > 0]
+    if len(ob) < 3:
+        return float("nan")
+    x, v = ob / bb - 1, np.maximum(ob, 1.0) / bb ** 2
+    return float(np.sqrt(max((np.diff(x) ** 2).mean() - (v[1:] + v[:-1]).mean(), 0.0) / 2))
+
+
+def blank_metrics(card: Card, prefix: str, obsids: list, r: dict, usable: bool, start=None) -> None:
     from scipy.stats import chi2 as chi2_dist
 
     o, b = r["o"], r["b"]
+    if start is not None:
+        k = batches(start)
+        for band in ("26-100", "64-73"):
+            ob, bb = o[:, BANDS[band]].sum(1), b[:, BANDS[band]].sum(1)
+            card.add(f"{prefix}.batch_{band}", lambda i, ob=ob, bb=bb: 100 * batch_scatter(k[i], ob[i], bb[i]), obsids, unit="%", better="lower",
+                     criterion="level" if band == "26-100" else "shape", label=f"scatter from one campaign to the next beyond counting noise, {band} keV")
     kind = lambda band: "level" if band in ("26-100", "102-154", "154-258") else "shape"  # noqa: E731
     for band, w in BANDS.items():
         ob, bb = o[:, w].sum(1), b[:, w].sum(1)
@@ -429,10 +459,10 @@ def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, 
         summary = run_products(pred, root, directory, rsp if case == "product" else None, spec, without)
         obsids = list(summary.obsid)
         r = read_blank(directory, obsids)
-        blank_metrics(card, f"{name}.{case}", obsids, r, usable=spec[0] == "usable")
+        start = pred.groupby("obsid").time.min()
+        blank_metrics(card, f"{name}.{case}", obsids, r, usable=spec[0] == "usable", start=start.reindex(obsids).to_numpy(float))
         if case == "product" and suite.get("injection"):
             injection(card, f"{name}.{case}", directory, obsids, rsp)
-        start = pred.groupby("obsid").time.min()
         result["cases"][case] = {"observations": [{"obsid": o, "start": float(start[o]), "exposure": float(r["exposure"][i]), "good_time": float(r["good"][i]),
                                                   "chi2": float(r["chi2"][i]), "flags": int(r["flags"][i]), "outside_training": float(r["outside"][i]),
                                                   "residual": {b: float(r["o"][i, w].sum() / r["b"][i, w].sum() - 1) for b, w in BANDS.items()}}

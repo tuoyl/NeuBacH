@@ -285,3 +285,16 @@ def test_a_source_chi2_is_read_at_the_covariance_of_the_baseline():
     # other observations than the baseline's: not read this way, the row stays as it was
     r = G.background_part(row | {"candidate": 1.0, "worse_by": 0.5}, metric, base[:-1], base)
     assert r["background_part"] is None and r["worse_by"] == 0.5 and "other observations" in r["note"]
+
+
+def test_the_scatter_between_campaigns_ignores_a_trend_and_sees_noise_per_campaign():
+    rng = np.random.default_rng(3)
+    start = np.repeat(np.arange(40) * 30 * 86400.0, 3) + np.tile([0.0, 3600.0, 7200.0], 40)       # 40 campaigns of 3 observations
+    k = SC.batches(start)
+    assert k.max() == 39 and (np.bincount(k) == 3).all()
+    b = np.full(len(start), 1e6)
+    trend = 1 + 0.03 * start / start.max()                                                          # 3% over the period
+    quiet = SC.batch_scatter(k, rng.poisson(b * trend).astype(float), b)
+    noisy = SC.batch_scatter(k, rng.poisson(b * trend * (1 + 0.01 * rng.normal(size=40))[k]).astype(float), b)
+    assert quiet < 0.002 and 0.007 < noisy < 0.013
+    assert np.isnan(SC.batch_scatter(k[:6], b[:6], b[:6]))                                         # two campaigns: no reading

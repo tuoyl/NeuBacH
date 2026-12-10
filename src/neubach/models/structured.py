@@ -393,6 +393,76 @@ def state_factors(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, cut: 
     return (out, var) if variance else out
 
 
+LINE_BINS = (13, 14, 15)                                        # 64 - 73 keV (neubach.eval.source.LINE)
+LINE_SIDE = (3, 4, 5, 6, 7, 17, 18, 19, 20)                     # its neighbours (neubach.eval.source.SIDE)
+
+
+def line_deficit(counts: np.ndarray, pred: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Observed minus predicted counts of the line bins [observation, 3] with the level of every observation fixed by
+    the neighbours of the line, and the counting variance of that difference."""
+    counts, pred = np.asarray(counts, float), np.asarray(pred, float)
+    line, side = list(LINE_BINS), list(LINE_SIDE)
+    level = counts[:, side].sum(1) / pred[:, side].sum(1)
+    d = counts[:, line] - pred[:, line] * level[:, None]
+    v = np.clip(counts[:, line], 1, None) + (pred[:, line] / pred[:, side].sum(1)[:, None]) ** 2 * counts[:, side].sum(1)[:, None]
+    return d, v
+
+
+def line_state(start: np.ndarray, counts: np.ndarray, pred: np.ndarray, live: np.ndarray, cut: float, targets: np.ndarray,
+               delay: float = 5.0, apart: float = 2.0, clip: float = 3.0) -> np.ndarray:
+    """What a fit does not carry of the 64 - 73 keV lines after its last observation, in counts per second of live time:
+    the term to add to the prediction of the line bins [target, 3]; 0 for targets before ``cut`` (experiment 0051).
+
+    ``start`` [observation, mission seconds], ``counts`` and ``pred`` [observation, bin], ``live`` [observation]: the
+    usable seconds of blank-sky observations summed, predicted by one fit that used the observations before ``cut``.
+    The lines come from activation inside the detector, so what is missing of them is a number of counts per second
+    that does not depend on where the telescope looks: the same in the good time, in the time the products add and
+    with the Earth in front (measured before the card: -1.08, -1.10 and -0.95 counts/s from 2023-10 on, while in per
+    cent of the prediction the three differ). The term is therefore added in every second of an observation, the
+    occulted ones included, and the occultation monitor of the products finds nothing left of it to correct a second
+    time (the residual state of 0026 and 0028 was a factor on the seconds above the horizon only).
+    The measurement is ``line_deficit`` per campaign in units of the predicted line rate of the training period; the
+    filter is the one of ``state_factors`` with the same constants (STATE_STEP, STATE_Q, STATE_S, campaigns, clip,
+    delay), per line bin, and a target uses the campaigns that ended at least ``delay`` days before it starts."""
+    start, counts, pred, live, targets = (np.asarray(a, float) for a in (start, counts, pred, live, targets))
+    out = np.zeros((len(targets), len(LINE_BINS)))
+    order = np.argsort(start)
+    start, counts, pred, live = start[order], counts[order], pred[order], live[order]
+    inside = start < cut
+    if inside.sum() < 2 or (~inside).sum() < 1:
+        return out
+    unit = pred[inside][:, list(LINE_BINS)].sum(0) / live[inside].sum()
+    d, v = line_deficit(counts, pred)
+    z, v = d / (unit * live[:, None]), v / (unit * live[:, None]) ** 2
+    days = start / 86400.0
+    _, zi, vi = _campaigns(days[inside], z[inside], v[inside], apart)
+    s = np.clip((zi ** 2).mean(0) - vi.mean(0), 1e-7, None)                     # scatter per campaign beyond counting
+    t, zf, vf = _campaigns(days[~inside], z[~inside], v[~inside], apart)
+    grid = np.array([(a, b, c) for a in STATE_STEP for b in STATE_Q for c in STATE_S])
+    step, q, fs = grid[:, 0:1], grid[:, 1:2], grid[:, 2:3]
+    r = s[None, :] * fs
+    m, p, ll = np.zeros((len(grid), z.shape[1])), np.repeat(step, z.shape[1], 1), np.zeros((len(grid), z.shape[1]))
+    after, last = [], cut / 86400.0
+    for k in range(len(t)):                                                     # all filters at once
+        p = p + q * (t[k] - last)
+        last = t[k]
+        f = p + vf[k] + r
+        e = zf[k] - m
+        if clip:
+            f = np.where(e * e > clip * clip * f, e * e / (clip * clip), f)
+        ll = ll - 0.5 * (np.log(f) + e * e / f)
+        gain = p / f
+        m, p = m + gain * e, (1 - gain) * p
+        after.append((m, ll))
+    for i, target in enumerate(targets / 86400.0):
+        k = int(np.searchsorted(t, target - delay, side="right")) if target >= cut / 86400.0 else 0
+        if k:
+            mk, lk = after[k - 1]
+            w = np.exp(lk - lk.max(0))
+            out[i] = (w / w.sum(0) * mk).sum(0) * unit
+    return out
+
+
 class Saved:
     """A fitted model with the scales of its inputs (``model.pt`` of scripts/m2/fit.py)."""
 

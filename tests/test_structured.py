@@ -322,3 +322,24 @@ def test_a_position_off_the_earth_gives_no_geometry():
     x[1, M2.GEO.index("lat")] = x[1, M2.GEO.index("lon")] = -14317.0
     g = M2.geometry(x, M2.GEO)
     assert np.isfinite(g[[0, 2]]).all() and not np.isfinite(g[1]).all()
+
+
+def test_line_state_follows_a_growing_deficit_in_counts_per_second_and_nothing_else():
+    start, counts, pred = _blank(seed=4)
+    live = np.full(len(start), 3000.0)
+    rng = np.random.default_rng(5)
+    out = start > 0
+    missing = np.zeros(len(start))
+    missing[out] = 0.03 * start[out] / start.max()                              # up to 3% of the line is missing at the end
+    truth = pred.copy()
+    truth[:, list(M2.LINE_BINS)] *= (1 - missing)[:, None]
+    truth[out] *= 1.02                                                          # and the level of every bin is 2% off: not the line's business
+    counts = rng.poisson(truth).astype(float)
+    targets = np.array([-50.0, 12.0, 150.0, 295.0]) * 86400
+    term = M2.line_state(start, counts, pred, live, 0.0, targets)
+    assert term.shape == (4, 3) and np.all(term[:2] == 0)                       # inside the training; the first campaign is younger than the delay
+    rate = pred[0, list(M2.LINE_BINS)] / 3000.0
+    assert np.allclose(term[2] / rate, -0.015 * 1.02, atol=0.004)               # what is missing at that time, in counts per second
+    assert np.allclose(term[3] / rate, -0.029 * 1.02, atol=0.005)
+    flat = M2.line_state(start, rng.poisson(pred * np.where(out, 1.02, 1.0)[:, None]).astype(float), pred, live, 0.0, targets)
+    assert np.all(np.abs(flat / rate) < 0.003)                                  # a level alone gives no term

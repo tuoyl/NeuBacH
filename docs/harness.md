@@ -8,7 +8,7 @@
 |---|---|---|
 | 评分卡 | `python -m neubach.eval.scorecard`，`src/neubach/eval/scorecard.py` | 一条命令，把一套模型过一遍全部检验，所有数字写进 `scorecard.json` |
 | 判定 | `python -m neubach.eval.gate`，`src/neubach/eval/gate.py` | 候选评分卡对基线评分卡，按事先写好的规则给出通过或不通过 |
-| 规则 | `harness/rules.json` | 容差、哪些指标不许变差、“可用”的绝对标准。改它是用户的决定 |
+| 规则 | `harness/rules.json` | 容差、哪些指标不许变差、“可用”的绝对标准。按 2026-12-02 的授权由实施者改，理由记入 `docs/decisions.md` 并汇报；一条规则只能在它要判的结果出来之前改，不能用来翻已经给出的判定；“可用”的绝对标准和里程碑的定义仍由用户定 |
 | 账本 | `docs/experiments/LEDGER.md`，`harness/register.jsonl`，`harness/sealed_log.jsonl` | 每个实验的预期（事前登记）、结论、每一次动用封存数据 |
 
 配套：`scripts/harness/page.py` 画评分卡的一页图；`scripts/harness/state.py` 由基线评分卡生成 `docs/state.md`；`scripts/harness/make_split.py` 生成封存划分。
@@ -74,7 +74,7 @@
 
 **前向检验的对照量（2026-12-04 补充，自 0027 起）。** 前向检验的几个检验集不在 `harness/rules.json` 的保护名单里，闸门在那里只看卡里自选的目标和对照量。所以前向的卡必须把 `blank_far.trees.bias_26-100`、`blank_near.trees.bias_26-100`、`blank_far.product.sigma_26-100` 和 Crab 的 `pair_chi2` 各自列为目标或对照量，或者写明机制预期它们怎么动、动多少。按观测动手的判别（台阶、剔除、标记），卡里要列出它命中的每一次观测，并说明每一次是不是同一种现象（`docs/experiments/0025-fixed-length-csi-step.md`：五个对照量都过了，平均偏差在全部重抽样里变差，原因是判别误改了一次训练期内的观测）。
 
-**残差状态一类实验的补充（2026-12-04，自 0028 起）。** (1) 登记前的仿真要覆盖改动实际作用的范围：产品用的是可用时间（好时间的约两倍），只在拟合的好时间上仿真不够（`docs/experiments/0026-residual-state.md`：默认产品 50–64 keV 被多修约 0.4%，出在仿真没看的那一半）。(2) 对照量再加：`blank_far.product.bias_50-64`、`blank_far.product.bias_35-50`、Crab 产品阶段的 `pair_chi2`、`crab_new_forward.trees.index_scatter`、`blank_near.trees.shape_tilt`。(3) 平均残差修好时要同时看更短时间尺度上的弥散：评分卡的“批次之间的弥散”指标（待加）用来区分去掉趋势和减小弥散。
+**残差状态一类实验的补充（2026-12-04，自 0028 起）。** (1) 登记前的仿真要覆盖改动实际作用的范围：产品用的是可用时间（好时间的约两倍），只在拟合的好时间上仿真不够（`docs/experiments/0026-residual-state.md`：默认产品 50–64 keV 被多修约 0.4%，出在仿真没看的那一半）。(2) 对照量再加：`blank_far.product.bias_50-64`、`blank_far.product.bias_35-50`、Crab 产品阶段的 `pair_chi2`、`crab_new_forward.trees.index_scatter`、`blank_near.trees.shape_tilt`。(3) 平均残差修好时要同时看更短时间尺度上的弥散：评分卡的“批次之间的弥散”指标（`<空天区检验集>.<情形>.batch_26-100`、`batch_64-73`，2026-12-10 加入：相邻两批观测的残差之差的均方的一半，扣掉计数噪声；慢的趋势不进入，跟着批次走的修正带进来的噪声进入）用来区分去掉趋势和减小弥散。
 
 ## 5. 封存检验集
 
@@ -105,7 +105,7 @@
 
 - 单次：对话里说“做待办第 N 条”或输入 `/experiment`。
 - 连续：`/loop /experiment`，由 agent 自己定节奏，一轮一个实验。电脑要开着；数据在 D 盘，云端的 agent 用不上。
-- 停下来汇报的条件写在技能里：下一条需要用户决定（下载、封存集、改规则、提交、机制不清）；连续两个实验因同一原因不通过；连续三个没有通过的；用完用户给的预算。循环里不启动重训（数小时），除非用户对这一轮循环明确说过。
+- 停下来汇报的条件写在技能里：下一条需要用户决定（下载、封存集及其划分、删除数据、机制不清、一个有得有失的取舍）；连续两个实验因同一原因不通过；连续三个没有通过的；用完用户给的预算。改规则、换基线、重训、提交和推送按 `CLAUDE.md` 的授权（2026-12-02、2026-12-10）由实施者决定并记录。
 
 用户在循环里的位置：排待办的顺序；看每个实验的一页图和说明；决定通过的候选是否成为基线、不通过的是否例外采纳。
 
