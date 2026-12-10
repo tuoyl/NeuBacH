@@ -34,3 +34,8 @@ New observations (not in any fit): `recipes/new_observations.sh` takes reduced d
 `template_rows.py`, predict.py); `recipes/dry_run_list.py` and `recipes/dry_run_compare.py` are its dry run on
 development data (docs/experiments/sealed-0003-dry-run.md). A gain table made from a sparse list alone is wrong for
 about a quarter of its observations: always give build.py `--peaks-with`.
+
+A refit that takes new observations into the fit: `recipes/refit_with.sh` (experiment 0054) repeats the recipe of the
+unified root `E:/NeuBacH/m2_allm1` with every setting as it was; `recipes/refit_inputs.py` appends the seconds of the
+new observations that start before a given time to the cache of the fits and gives them folds. The calibrations stay
+on the blank sky of the reference; the new observations are predicted into `<new root>/new/`.
