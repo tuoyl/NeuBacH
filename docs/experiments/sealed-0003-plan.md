@@ -149,4 +149,17 @@ T 重新评分的原因：第 1 次运行（`D:/NeuBacH/runs/sealed-0001-baselin
    - `python -I scripts/harness/sealed_counts.py D:/NeuBacH/sealed/_root/m2u --old-gain D:/NeuBacH/sealed/_root/csi_gain.parquet --out out/harness/sealed-0003/counts.json --pair docs/experiments/sealed-0003-trees.config.json docs/experiments/sealed-0003-unified.config.json D:/NeuBacH/sealed/_root/m2u/paired`
    - 评估代理：`scorecard <paired/…trees.config.json> D:/NeuBacH/runs/sealed-0003-trees --sealed`，`scorecard <paired/…unified.config.json> D:/NeuBacH/runs/sealed-0003-unified --sealed`，`gate judge` U0 对 T；只通过 `sealed_read.py` 读。
 4. **计数的预言（补充三第 4 条的计数，运行前写下）。** “gain trend with 729 exposures”；清单 92 个曝光；两份预言文件的观测数相同；可用而没有预言的秒 0；没有状态量的秒 0。任何一条不符：停下，只报告计数。
-5. 地球台阶的三个量（`raw.earth_step_*`）是参考量，不在主要量里；演练里它们对“表里多出的秒”敏感，封存运行没有这种秒。
+5. 地球台阶的三个量（`raw.earth_step_*`）是参考量，不在主要量里；演练里它们对“表里多出的秒”敏感。（原句“封存运行没有这种秒”不对，见补充五第 4 条。）
+
+## 补充五（2026-12-10，导师第六次复核的第二次补充之后，仍在任何读封存数据的步骤之前；`docs/reviews/2026-12-10-mentor-6.md` 末尾）
+
+导师的裁定：两遍演练成立；两边用同一个 `without` 排除修复过的观测是对的补法（规则在任何分数出现之前由输入文件定下，而且是对 U0 不利的一侧；“树在修复过的表上”是一个从未评过分的配置，不是基线，不做）；盲探测器两列在一个曝光里的差记为接受的偏离（原因在参照 C，A 是对的）。下面四件事做完、用户确认之后，封存运行可以开始，不必再复核。
+
+1. **排除数的上限。** 开发数据里 729 个曝光有 11 个含修复过的秒，92 个里预期一两个。`--pair` 在 `sealed_interleaved` 排除超过 3 次或在 `sealed_forward` 排除超过 6 次：在第一次 `--sealed` 调用之前停下，只报告计数，回到导师。
+2. **闸门仍“无法判定”时（改补充四第 2 条）。** 不并排读两张卡。只报告闸门的那一行错误（哪个检验集、哪一层），回到导师；重新配对的规则要在读任何一个量之前定下。在共同的观测上重新判定不需要再跑 `--sealed`。
+3. **结果里写明。** 每个检验集排除了几次；这次比较只对没有机箱故障的观测成立，“U0 也能处理修复过的观测”这次运行没有检验。T 对第 1 次运行的比较要带着观测数的这个差来读。树在重建的表上拿到的是重数过的 SAA 计时器（演练里那一个曝光上单道差 1.6e-3），这是 T 与第 1 次运行之间一处已知的差别。
+4. **更正一句话。** 演练文档和补充四第 5 条说“封存运行没有多出的秒”，不对：封存的表也是单独按清单建的，会有与清单外的开发曝光共有的秒。T 和 U0 共用，不偏向谁；第 3 次运行的 `raw.earth_step_*` 在 T 和 U0 之间可比，不能与完整的表评出的卡相比。
+5. **`--old-gain` 在开发数据上试过**（它此前没有留下结果）：`sealed_counts.py E:/NeuBacH/dry54/work3 --split 378691200 --old-gain E:/NeuBacH/dry54/work/root/csi_gain.parquet`，得到 26 个曝光里 6 个增益移动超过 1 %（5 + 1），正是第一遍的那六次（`out/harness/sealed-0003-dry-run/counts_work3_old_gain.json`）。
+6. **给评估代理的说明（定稿）。** 两张评分卡的输出都写进日志文件，日志不读；先跑闸门；有了判定之后才读，而且只通过 `sealed_read.py`（`card`、`pair`）；不读 `scorecard.json` 的 `suites`，不出单页图；报告里只有汇总数。闸门“无法判定”时只抄它的错误行。
+7. **记录。** 结果里引用 `m2u/logs/commit.txt` 的提交，并附 `git diff e4f9d8c <该提交> -- src scripts/m2 scripts/cross_year` 为空。
+8. **请用户确认的第 1 项加一句**：有探测器机箱故障的观测两张卡都不计（92 次里预期一两次，次数会报告）。
