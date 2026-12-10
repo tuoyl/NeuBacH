@@ -183,7 +183,7 @@ def main() -> None:
         ax[1].bar(x + dx, b["share_wander_beyond_counting_percent"], 0.34, yerr=b["share_wander_error_percent"], color=col, label=f"{band} keV（盲探测器 {b['blind_against_the_science_sum_wander_percent']:.1f}%）", error_kw={"lw": 0.8})
     ax[0].axhline(1, color="#16A34A", lw=1); ax[0].axhline(0, color=GREY, lw=0.7, ls=":")
     ax[0].set_xticks(x, [str(d) for d in SCI]); ax[0].set_xlabel("探测器编号"); ax[0].set_ylabel("载荷 k（1 = 与总和同步）")
-    ax[0].set_title("(a) 水平偏移时各探测器动多少", fontsize=10.5, loc="left"); ax[0].legend(fontsize=8.5)
+    ax[0].set_title("(a) 水平偏移时各探测器动多少", fontsize=10.5, loc="left"); ax[0].legend(fontsize=8.5, loc="lower right"); ax[0].set_ylim(-0.6, 1.9)
     ax[1].set_xticks(x, [str(d) for d in SCI]); ax[1].set_xlabel("探测器编号"); ax[1].set_ylabel("份额的游走，扣掉计数涨落 (%)")
     ax[1].set_title("(b) 各探测器相对总和自己游走多少（批次内）", fontsize=10.5, loc="left"); ax[1].legend(fontsize=8.5)
     lab, v1, v2 = [], [], []
@@ -191,7 +191,7 @@ def main() -> None:
         b = res[band]; lab.append(band + " keV"); v1.append(b["level_sd_inside_a_batch_percent"]); v2.append(b["sum_of_independent_wander_percent"])
     xx = np.arange(len(lab))
     ax[2].bar(xx - 0.18, v1, 0.34, color=GREY, label="实际的水平偏移（批次内）"); ax[2].bar(xx + 0.18, v2, 0.34, color=RED, label="若各探测器独立游走，总和应有")
-    ax[2].set_xticks(xx, lab); ax[2].set_ylabel("%"); ax[2].set_title("(c) 独立游走够不够解释", fontsize=10.5, loc="left"); ax[2].legend(fontsize=8.5)
+    ax[2].set_xticks(xx, lab); ax[2].set_ylabel("%"); ax[2].set_ylim(0, 1.5 * max(v1 + v2)); ax[2].set_title("(c) 独立游走够不够解释", fontsize=10.5, loc="left"); ax[2].legend(fontsize=8.5)
     for q in ax:
         q.grid(color="#E5E7EB", lw=0.6); q.set_axisbelow(True)
         for side in ("top", "right"):
