@@ -294,6 +294,12 @@ def curves(a):
     m, spec, _ = seconds(a)
     expo = m.groupby("obsid").size().sort_values(ascending=False)
     pick = list(expo.index[::max(len(expo) // 6, 1)][:3]) if a.official else list(expo.index[::6][:3])     # by rank of exposure: chosen without looking at the result
+    if a.official and a.examples:                                # the rule frozen with assess: our median, our worst, the official's worst
+        ex_ = json.loads(a.examples.read_text(encoding="utf-8"))["examples"]
+        pick = [ex_["median_of_ours"], ex_["worst_of_ours"], ex_["worst_of_official"]]
+        tag = {pick[0]: "本模型水平居中的一次", pick[1]: "本模型水平最差的一次", pick[2]: "官方模型水平最差的一次"}
+    else:
+        tag = {}
     fig, axes = plt.subplots(3, 3, figsize=(13.2, 6.1), gridspec_kw={"height_ratios": [2.0, 1, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
     numbers = {**a.sample, "examples": {}, "errors": "data: counting; official: Error of hebkgmap, independent between the 16 s points of its map; ours: BKG_SYS of the product; in quadrature"}
     for j, o in enumerate(pick):
@@ -315,7 +321,7 @@ def curves(a):
                                       "poisson": float(100 * np.mean(np.sqrt(b.obs) / b.obs)), **{f"chi2_{k}": v for k, v in chi.items()},
                                       "stated_error_official": float(100 * np.mean(b.official_err / b.official)), "stated_error_ours": float(100 * np.mean(b.ours_err / b.ours))}
         e = numbers["examples"][o]
-        top.set_title(f"{o}\n残差均方根 官方 {e['rms_official']:.1f}% 本模型 {e['rms_ours']:.1f}%｜$\\chi^2$/点 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
+        top.set_title(f"{o}{'，' + tag[o] if o in tag else ''}\n残差均方根 官方 {e['rms_official']:.1f}% 本模型 {e['rms_ours']:.1f}%｜$\\chi^2$/点 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
         top.set_ylim(top.get_ylim()[0], top.get_ylim()[1] + 0.16 * np.ptp(top.get_ylim()))
         if j == 0:
             top.set_ylabel("26–100 keV 计数率 (s$^{-1}$)")
@@ -345,6 +351,12 @@ def spectra(a):
     ids = sorted(spec)
     expo = pd.Series({o: spec[o]["exposure"] for o in ids}).sort_values(ascending=False)
     pick = list(expo.index[::max(len(expo) // 6, 1)][:3]) if a.official else list(expo.index[::6][:3])     # by rank of exposure: chosen without looking at the result
+    if a.official and a.examples:                                # the rule frozen with assess: our median, our worst, the official's worst
+        ex_ = json.loads(a.examples.read_text(encoding="utf-8"))["examples"]
+        pick = [ex_["median_of_ours"], ex_["worst_of_ours"], ex_["worst_of_official"]]
+        tag = {pick[0]: "本模型水平居中的一次", pick[1]: "本模型水平最差的一次", pick[2]: "官方模型水平最差的一次"}
+    else:
+        tag = {}
     fig, axes = plt.subplots(3, 3, figsize=(13.2, 6.1), gridspec_kw={"height_ratios": [2.0, 1, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
     numbers = {**a.sample, "examples": {}, "errors": "data: counting; official: STAT_ERR of hebkgmap (statistics and its systematic term), channels of a bin in quadrature; ours: SYS_ERR of the product; in quadrature"}
     chi_of = lambda o, k: float(np.mean((spec[o]["obs"] - spec[o][k]) ** 2 / (spec[o]["obs"] + spec[o][f"{k}_err"] ** 2)))  # noqa: E731
@@ -362,7 +374,7 @@ def spectra(a):
         bot.set_xlabel("能量 (keV)")
         rms = {k: float(np.sqrt(np.mean((100 * (ob / mo - 1)) ** 2))) for k, mo in (("official", of), ("ours", ou))}
         numbers["examples"][o] = {"exposure_s": float(ex), **{f"rms_{k}": v for k, v in rms.items()}, **{f"chi2_{k}": v for k, v in chi.items()}}
-        top.set_title(f"{o}，{ex / 1e3:.1f} ks\n残差均方根 官方 {rms['official']:.1f}% 本模型 {rms['ours']:.1f}%｜$\\chi^2$/道 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
+        top.set_title(f"{o}，{ex / 1e3:.1f} ks{'，' + tag[o] if o in tag else ''}\n残差均方根 官方 {rms['official']:.1f}% 本模型 {rms['ours']:.1f}%｜$\\chi^2$/道 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
         for ax_ in (top, mid_, bot):
             ax_.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         if j == 0:
@@ -495,6 +507,7 @@ def main():
     ap.add_argument("names", nargs="+")
     ap.add_argument("--run", type=Path, default=Path("D:/NeuBacH/runs/0052-unified-against-trees"))
     ap.add_argument("--official", type=Path)
+    ap.add_argument("--examples", type=Path, help="assess.json: take the example observations by its frozen rule (our median, our worst, the official's worst)")
     ap.add_argument("--product", type=Path, help="with --official: ours from the products of product_in_gti.py instead of the direct output")
     ap.add_argument("--flags", type=Path, default=Path("E:/NeuBacH/inputs_v1/cache_all_lcs2/meta.parquet"))
     ap.add_argument("--out", type=Path, default=Path("out/report/stage"))
