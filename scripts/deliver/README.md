@@ -6,6 +6,7 @@ From the reduced data of observations to the default background product of the u
 | --- | --- |
 | `background.sh` | One call: every observation through `scripts/m2/recipes/new_observations.sh` on its own (`scripts/harness/alone.sh`), the tables joined (`alone_join.py`), then `products.py` |
 | `products.py` | The files of `neubach.products.background` for every observation of a work directory of the recipe; default product (usable time, tie on changes, occultation monitor); assembles the seconds exactly as the scorecard does |
+| `scripts/harness/alone_vs_batch.py` | The reading behind "an observation on its own is safe": background of two product directories, per observation and band |
 | `compare.py` | Two product directories array by array: a delivery against a judged run |
 
 Checked on 2026-12-10: `products.py` on the work directory of the released forward observations

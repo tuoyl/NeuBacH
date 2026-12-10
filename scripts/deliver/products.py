@@ -19,6 +19,7 @@ The output directory must not exist: nothing is overwritten.
 
 from __future__ import annotations
 
+import json
 import argparse
 import sys
 from pathlib import Path
@@ -38,6 +39,28 @@ def table_of(work: Path) -> Path:
         if t.exists():
             return t
     return work / "root" / "table.parquet"
+
+
+GAIN_REACH_DAYS = 200        # an observation processed alone was compared with a dense batch up to 195 days after the fit
+
+
+def reach(out: Path) -> list[str]:
+    """Flag the products of observations that start more than GAIN_REACH_DAYS after the end of the fit.
+
+    The CsI gain of an observation processed alone is the trend of the fit's exposures, extrapolated. Its effect on
+    the background was measured on one period only: 21 observations up to 195 days after the fit, 0.06 % rms, two of
+    them at 195 days (D:/NeuBacH/runs/0055-reference-alone). Beyond that nothing is validated, so the check file says so.
+    """
+    late = []
+    for f in sorted(out.glob("*_he_check.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        days = (d["period"]["start"] - (d["period"]["tested_until"] - PB.TESTED_AFTER_TRAINING)) / 86400.0
+        d["gain_reach"] = {"days_after_fit": round(days, 1), "validated_days": GAIN_REACH_DAYS}
+        if days > GAIN_REACH_DAYS:
+            d["flags"].append(f"more than {GAIN_REACH_DAYS} days after the fit: the extrapolated CsI gain is not validated")
+            late.append(f.name.split("_he_check")[0])
+        f.write_text(json.dumps(d, indent=1), encoding="utf-8")
+    return late
 
 
 def main(argv=None) -> None:
@@ -70,6 +93,9 @@ def main(argv=None) -> None:
         parts.append(PB.products(d, a.root, a.out, rsp, a.gti, log=lambda s: None, time=a.time, tie=a.tie, lightcurve=a.lc, occult=not a.no_occult))
         print(f"{min(k + SC.CHUNK, len(order))} of {len(order)} observations", flush=True)
     pd.concat(parts, ignore_index=True).to_csv(a.out / "observations.csv", index=False)
+    late = reach(a.out)
+    if late:
+        print(f"{len(late)} observation(s) more than {GAIN_REACH_DAYS} days after the fit, flagged: {' '.join(late)}")
     print(f"written {a.out} ({len(order)} observations; time {a.time}, tie {a.tie}, occultation monitor {'off' if a.no_occult else 'on'})")
 
 

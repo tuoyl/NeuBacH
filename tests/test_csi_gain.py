@@ -130,3 +130,37 @@ def test_hv_coefficient_and_gain_per_second():
     hv[250:, 0] = -998.0
     g = G.gain_per_second([1.0, 1.1], hv, [-1000.0, -1000.0], coefficient=-0.005, smooth=1)
     assert g[0] == pytest.approx([1.0, 1.1]) and g[-1] == pytest.approx([np.exp(-0.01), 1.1])
+
+
+def _exposures(days):
+    import pandas as pd
+    return pd.DataFrame({"exp_id": [f"e{i:03d}" for i in range(len(days))], "time": np.asarray(days, float) * 86400.0})
+
+
+def test_sparse_exposures_synthetic():
+    from neubach.data.csi_gain import sparse_exposures
+    history = _exposures(np.arange(0, 700, 2.0)).assign(exp_id=lambda d: "h" + d.exp_id)
+    assert sparse_exposures(history) == []                                          # a dense history is not sparse
+    assert sparse_exposures(_exposures([900.0]), history) == []                     # one exposure alone after the history
+    assert sparse_exposures(_exposures([900.0, 900.1, 900.2, 900.3]), history) == []   # four of one day
+    assert len(sparse_exposures(_exposures([760, 820, 870, 920]), history)) == 4    # four, months apart
+    assert sparse_exposures(_exposures([720, 790, 850, 900]), history) == ["e001", "e002", "e003"]   # the first is within 30 days of the history
+    assert sparse_exposures(_exposures([100.5, 300.5, 500.5]), history) == []       # far apart but inside the history
+    assert sparse_exposures(_exposures([900.0, 960.0]), history) == ["e000", "e001"]
+
+
+@pytest.mark.parametrize("path, other, sparse", [
+    ("D:/NeuBacH/y17_25r/csi_peaks.parquet", None, False),                               # the 729 development exposures
+    ("E:/NeuBacH/fwd25/work/root/csi_peaks.parquet", "D:/NeuBacH/y17_25r/csi_peaks.parquet", False),   # the batch of 61
+    ("E:/NeuBacH/deliver_check/gain_a/root/csi_peaks.parquet", "D:/NeuBacH/y17_25r/csi_peaks.parquet", False),   # four of one day
+    ("E:/NeuBacH/deliver_check/work/root/csi_peaks.parquet", "D:/NeuBacH/y17_25r/csi_peaks.parquet", True),      # four, months apart
+])
+def test_sparse_exposures_on_the_lists_that_were_run(path, other, sparse):
+    import os
+    import pandas as pd
+    from neubach.data.csi_gain import sparse_exposures
+    if not os.path.exists(path) or (other and not os.path.exists(other)):
+        pytest.skip("data not on this machine")
+    listed = pd.read_parquet(path, columns=["exp_id", "time"])
+    hist = pd.read_parquet(other, columns=["exp_id", "time"]) if other else None
+    assert bool(sparse_exposures(listed, hist)) is sparse
