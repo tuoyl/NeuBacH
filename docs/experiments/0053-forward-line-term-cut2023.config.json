@@ -1,0 +1,57 @@
+{
+ "name": "0053: the forward reference fitted to the end of 2023 (m2_f23h) with the additive term of the 64-73 keV lines on every second",
+ "model_root": "E:/NeuBacH/m2_f23h",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_forward": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_f23l/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    378691200.0,
+    null
+   ]
+  },
+  "blank_near": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_f23l/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    378691200.0,
+    394470000.0
+   ]
+  },
+  "blank_far": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_f23l/forward/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    394470000.0,
+    null
+   ]
+  },
+  "crab_new_forward": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "E:/NeuBacH/m2_f23l/crab_new/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_new/seconds.parquet",
+   "wide_band": "D:/NeuBacH/crab_new/wide_band.parquet",
+   "starts": [
+    378691200.0,
+    null
+   ]
+  }
+ }
+}

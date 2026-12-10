@@ -1,0 +1,152 @@
+{
+ "id": "0053",
+ "line": "L3",
+ "title": "The additive term of the 64-73 keV lines (0051) at a second fit: cut at the end of 2023, blind",
+ "hypothesis": "What the fit to the end of 2023 does not carry of the 64-73 keV lines after its cut (reference: blank_far.product.bias_64-73 -1.111 +- 0.110 %, blank_far.trees.bias_64-73 -1.959 +- 0.126 %) is, as at the cut of 2022, a deficit in counts per live second that the blank sky already at hand measures; the term of 0051, unchanged, brings the far default product inside 0.5 %.",
+ "mechanism": "The activation lines keep falling after the last observation of a fit (plan 8.28); the fit holds their intensity at the level of its last months. The deficit is additive (0051: the same counts per second in good, added and occulted seconds), so a term in counts per live second on every second, measured on usable seconds of blank-sky campaigns that ended five days before the observation, removes it without the occultation monitor correcting the line a second time. If this is the mechanism: the neighbours of the line do not move; the far 26-100 keV level rises by the line's share of the band (15.1 %% of the predicted counts, skeptic of 0051) times the change of the line; the Crab's line region improves in occulted seconds as on blank sky.",
+ "change": "No code: scripts/m2/line_state.py as committed (function structured.line_state unedited, delay 5 d, constants of 0051). Reference root E:/NeuBacH/m2_f23h (recipe scripts/m2/recipes/forward_reference_cut2023.sh: the settings of the forward reference 0046, 16 fits, cut 378691200; fits/all/log.json differs from that of m2_f22h only in cut and out), reference run D:/NeuBacH/runs/0053-cut2023-reference (config docs/experiments/0053-cut2023-reference.config.json; suites as fixed by 0020 and 0034). Candidate: python -I scripts/m2/line_state.py 378691200 E:/NeuBacH/m2_f23l --inside E:/NeuBacH/m2_f23h/cross_live/test_predictions.parquet --veto D:/NeuBacH/y17_25r/table.parquet --blank E:/NeuBacH/m2_f23h/forward/test_predictions.parquet --source crab_new=E:/NeuBacH/crab_new_m2f23h/predictions.parquet, run only after this registration; config docs/experiments/0053-forward-line-term-cut2023.config.json = the reference's with the predictions of E:/NeuBacH/m2_f23l (model root, tables, wide band, seconds unchanged); run D:/NeuBacH/runs/0053-forward-line-term-cut2023, judged against the reference run. The Crab templates are D:/NeuBacH/crab_r5 and crab_new5 as in 0034.",
+ "targets": [
+  {
+   "metric": "blank_far.product.bias_64-73",
+   "by": 0.61,
+   "note": "C3: the criterion's own number, |bias| <= 0.5 from -1.111; not sized from an expectation"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_far.product.bias_50-64",
+   "within": 0.106,
+   "note": "two-sided negative control, a neighbour of the line: reference +0.260, width its bootstrap error; at the cut of 2022 it moved 0.008. A double correction through the occultation monitor would show here (0026: 0.4 %)"
+  },
+  {
+   "metric": "blank_far.product.bias_73-102",
+   "within": 0.094,
+   "note": "two-sided negative control, the other neighbour: reference +0.471; moved 0.009 at the cut of 2022"
+  },
+  {
+   "metric": "blank_far.product.outside",
+   "within": 0.01,
+   "note": "two-sided: reference 0.0 with no bootstrap noise (no observation beyond the switch); one flip of 64 would be 1.56"
+  },
+  {
+   "metric": "blank_near.trees.lc_beyond_3",
+   "within": 0.319,
+   "side": "worse",
+   "note": "C4, one-sided (addendum of the review): reference 0.963 +- 0.319. Predicted sign: worse (+), as at the cut of 2022 (3.68 -> 3.93)"
+  },
+  {
+   "metric": "blank_near.product_level.batch_64-73",
+   "within": 0.078,
+   "side": "worse",
+   "note": "C4, one-sided: reference 0.312 +- 0.078. Predicted sign: worse (+) by a few hundredths (0.249 -> 0.298 at the cut of 2022): a term that follows the campaigns adds noise from one campaign to the next"
+  },
+  {
+   "metric": "blank_near.trees.bias_26-100",
+   "within": 0.159,
+   "side": "worse",
+   "note": "C4, one-sided: reference -0.085 +- 0.159. Arithmetic: the near line deficit of the direct output (-0.947 %) times 0.151 raises the band by at most +0.14, to about +0.06: predicted sign of worse_by: better (-) or no change"
+  },
+  {
+   "metric": "crab_new_forward.trees.pair_chi2",
+   "within": 16.0,
+   "side": "worse",
+   "note": "C11, one-sided: reference 79.8 +- 16.0. Predicted sign: better (-), as at the cut of 2022 (108.4 -> 68.5). The predecessor of this term at this cut (0020, a rolling correction) moved it 89.4 -> 162.0"
+  },
+  {
+   "metric": "crab_new_forward.product.pair_chi2",
+   "within": 14.0,
+   "side": "worse",
+   "note": "C11, one-sided: reference 89.9 +- 14.0. Predicted sign: better (-) (107.9 -> 97.5 at the cut of 2022). 0020 moved it 79.1 -> 121.7"
+  }
+ ],
+ "controls_note": "Widths are the reference's own bootstrap errors (rule 2 after 0051), not expected movements. Read from the verdict, not controls: (C10) blank_far.product.bias_26-100 (reference +0.335 +- 0.076) and blank_far.trees.bias_26-100 (+0.408 +- 0.112): the neighbours of the line are high at this cut, so raising the line moves the band away from zero. Arithmetic: 0.151 x the change of the line (product about +1.0, direct output about +1.85) = about +0.15 and +0.28, to about +0.49 and +0.69: PREDICTED WORSE on both. If either is worse by the gate's reading, the term's place in the delivered path is a trade-off for the user: not a stop and not my adoption. Stated movements of the forward rows a card must name: blank_far.product.sigma_26-100 (reference 0.578 +- 0.042) predicted to change by less than its error, sign unknown (at the cut of 2022 it fell 0.034, with the band moving towards zero; here the band moves away); blank_near.product.bias_64-73 (-0.629) predicted towards zero; blank_far.product.sigma_64-73 (0.851) and blank_far.product.chi2_dof (1.874) predicted lower. Observations within 0.1 of the 'outside the training' switch (0.5): none; the largest weight is 0.025 on blank sky (73 observations with an occultation block) and 0.0021 on the Crab. This cut therefore cannot test the weakening of that detector the skeptic of 0051 found. The limb reading (H5) does not apply: the term is measured on blank sky only and reads no source.",
+ "readings": [
+  {
+   "name": "occulted line minus band on the Crab: scripts/harness/occulted_line.py <run> --suite crab_new_forward, |mean_pct| of the candidate run",
+   "threshold": 0.6,
+   "error": 0.29,
+   "note": "C5. Seven observations: P0602122012, P0602122014, P0602122017, P0702840001, P0702840011, P0702840006, P0702840013. Reference -1.41 +- 0.29 %. Pass: |mean| <= 0.6 %, the threshold fixed by the mentor (twice the error), committed with this card before the candidate's predictions exist. This definition was first read after the run of 0051, by its skeptic; all seven observations were read then with a term of the cut of 2022 (+0.55 +- 0.14 % on the nine of that suite, +0.44 +- 0.14 on twelve). The old R2 (line bins against their neighbours in all occulted seconds of the predictions) is reported beside it for reference and candidate, without a threshold."
+  }
+ ],
+ "reported_only": "C6, C8: the term with delays of 30, 60, 90 and 180 days (scripts/m2/line_state.py --delay) through the scorecard of the same suites, after the verdict, as a table of blank_far and blank_near bias_64-73; nothing is selected from it. By construction (starts of the observations and the end of the first campaign after the cut, 2024-01-03): observations that can have a non-zero term at a delay of 5 / 30 / 60 / 90 / 180 / 365 days: 5 d: blank_far 64 of 64, blank_forward 94 of 99, Crab 7 of 7; 30 d: blank_far 64 of 64, blank_forward 79 of 99, Crab 6 of 7; 60 d: blank_far 64 of 64, blank_forward 74 of 99, Crab 5 of 7; 90 d: blank_far 64 of 64, blank_forward 69 of 99, Crab 4 of 7; 180 d: blank_far 64 of 64, blank_forward 64 of 99, Crab 4 of 7; 365 d: blank_far 15 of 64, blank_forward 15 of 99, Crab 2 of 7. At 365 days 15 of the 64 far observations still have a term (the mentor expected almost none); this table is the statement of use after the user's answer that blank sky reaches whoever runs the model only after the public period.",
+ "stop_rule": "C7, read as written: the target not met, or the Crab reading above 0.6 %, or one of the three named near controls worse beyond its width -> criterion (2) becomes a stated limitation, the term stays out of the delivered path and out of the sealed run. C12: a pass claims only 'replicated at a second fit, with blank sky five days old, on sky already scored by 0020 and 0034', not '(2) met'. On any gate reject nothing is adopted by exception; the result goes to the mentor's review after the verdict. The budget of L3 is used either way and the line closes.",
+ "mentor_conditions": [
+  {
+   "condition": "C1 Frozen. Cut at the end of 2023, settings of the forward reference, line_state unedited, delay 5 d.",
+   "status": "met"
+  },
+  {
+   "condition": "C2 Blind. No term computed or emulated on the new cut before registration.",
+   "status": "met"
+  },
+  {
+   "condition": "C3 Target. It is the criterion's own number: |blank_far.product.bias_64-73| <= 0.5, that is better by at least 0.61 from -1.111. It is not sized from an expectation.",
+   "status": "met"
+  },
+  {
+   "condition": "C4 Controls. Widths are the reference's bootstrap errors. Named near rows: blank_near.trees.lc_beyond_3, blank_near.product_level.batch_64-73, blank_near.trees.bias_26-100. Expected costs are written as signed predictions. Observations within 0.1 of the 'outside' switch: the list is expected to be empty; the card then says this cut cannot test the weakening of that detector. Addendum: the five named rows are one-sided (not worse than the reference by more than the width), with at least one ordinary two-sided control on rows the mechanism says must not move.",
+   "status": "met"
+  },
+  {
+   "condition": "C5 Crab reading. Script scripts/harness/occulted_line.py on the seven observations of crab_new_forward, listed in the card. Reference -1.41 +- 0.29 %. Threshold |mean| <= 0.6 %. Committed before the candidate's predictions exist. The card says all seven observations were read with a term at the 2022 cut. The old R2 is reported beside it without a threshold.",
+   "status": "met"
+  },
+  {
+   "condition": "C6 Delay readings at 30, 60 and 90 d through the product code, reported, nothing selected.",
+   "status": "met"
+  },
+  {
+   "condition": "C7 Stop, read as written. A target not met, the Crab reading fails, or a named near control is worse. Then (2) is a stated limitation and the term stays out of the delivered path and out of the sealed run.",
+   "status": "met"
+  },
+  {
+   "condition": "C8 Delay table extended to 180 d, through the product code. For 365 d the card states by construction how many observations of the suite get a non-zero term.",
+   "status": "met"
+  },
+  {
+   "condition": "C9 No two-sided use of blank sky, and no other use of the reading (a), in this card.",
+   "status": "met"
+  },
+  {
+   "condition": "C10 Far band level named: blank_far.product.bias_26-100 +0.335 +- 0.076 and blank_far.trees.bias_26-100 +0.408 +- 0.112; arithmetic redone in the card; if either row is worse by the gate's reading, the term's place in the delivered path is a trade-off for the user, not a stop and not the implementer's adoption.",
+   "status": "met"
+  },
+  {
+   "condition": "C11 Crab pair chi2 named as controls: crab_new_forward.trees.pair_chi2 79.8 +- 16.0 and .product.pair_chi2 89.9 +- 14.0, widths from those errors; the card says the predecessor of this term at this cut (0020) moved them 89.4 -> 162.0 and 79.1 -> 121.7.",
+   "status": "met"
+  },
+  {
+   "condition": "C12 What a pass may claim: 'Replicated at a second fit, with blank sky five days old, on sky already scored by 0020 and 0034.' It may not claim '(2) met'. On any gate reject there is no adoption by exception; the result comes to the review after the verdict.",
+   "status": "met"
+  }
+ ],
+ "mentor_review": "docs/reviews/2026-12-10-mentor-4.md",
+ "runs_before_registration": [
+  {
+   "what": "the 16 fits, calibrations and predictions of the reference root E:/NeuBacH/m2_f23h (scratch log e53/chain53.log; no term)",
+   "when": "2026-12-10T07:55:00",
+   "emulation": false
+  },
+  {
+   "what": "scorecard of the reference, D:/NeuBacH/runs/0053-cut2023-reference: every number of this card comes from it (out/harness/0053/reference_numbers.json)",
+   "when": "2026-12-10T09:20:00",
+   "emulation": false
+  },
+  {
+   "what": "scripts/harness/occulted_line.py on the reference run (out/harness/0053/occulted_line_reference.json) and on the two runs at the cut of 2022 (occulted_line_cut2022.json, reproducing the skeptic of 0051)",
+   "when": "2026-12-10T09:30:00",
+   "emulation": false
+  },
+  {
+   "what": "the scorecard of the older reference at this cut, D:/NeuBacH/runs/0034-cut2023-reference, read for bias_64-73 (blank_far.product -0.35 +- 0.08 with the older settings) before the new reference existed",
+   "when": "2026-12-10T08:00:00",
+   "emulation": false
+  },
+  {
+   "what": "blank-sky cadence from the starts of the observations (out/harness/0053/blank_sky_cadence.json); no prediction involved",
+   "when": "2026-12-10T08:30:00",
+   "emulation": false
+  }
+ ],
+ "cost": "No fits left. scripts/m2/line_state.py (minutes), one scorecard (about 9 min) and the gate; then four scorecards for the delay table (reported only)."
+}
