@@ -1,0 +1,33 @@
+{
+ "name": "dry run, card C: the same fits on the development cache, template of the all-data trees on the development table (dry run of the scorecard stage on 26 development observations, docs/experiments/sealed-0003-dry-run.md; development data, the suites only have the shape and the names of the sealed ones)",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_dry_forward": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/dry54/stage/C.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    378691200.0,
+    null
+   ]
+  },
+  "sealed_dry_interleaved": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/dry54/stage/C.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    null,
+    378691200.0
+   ]
+  }
+ }
+}

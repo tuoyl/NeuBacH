@@ -3,12 +3,20 @@
     python -I scripts/m2/recipes/dry_run_compare.py template <predictions.parquet> <ids.txt> <out.parquet> [--from <mission second>]
     python -I scripts/m2/recipes/dry_run_compare.py inputs <work dir of the recipe> <development cache> <development wide_band.parquet> <out.json>
     python -I scripts/m2/recipes/dry_run_compare.py predictions <new predictions.parquet> <stored predictions.parquet> <out.json>
+    python -I scripts/m2/recipes/dry_run_compare.py with-blind <template.parquet> <tree predictions.parquet> <out.parquet>
+    python -I scripts/m2/recipes/dry_run_compare.py restrict <predictions.parquet> <other predictions.parquet> <out.parquet>
+    python -I scripts/m2/recipes/dry_run_compare.py cards <run dir> <reference run dir> <out.json>
 
 template: the rows of the listed observations of a file of predictions (from a start time on), as the template of a
 dry run. inputs: seconds, counts, flags, inputs, states and wide-field counts of the recipe's cache against the cache
 the fits were made on. predictions: a file of predictions against a stored one, per observation (sums over the usable
 time) and per second, and every other column. Each prints its numbers and writes them; the tolerances are in the document
 and are applied here (key "pass").
+with-blind: a template with its blind_lo_pred and blind_hi_pred taken from a file of tree predictions of the same
+seconds (the reference of the scorecard stage, when the tree file itself cannot be the template). restrict: the rows
+of a file whose seconds another file holds. cards: two scorecards metric by metric; every metric with a value has to
+agree within max(0.005 in its unit, 0.5 % of the value), with the same number of cases and the same observations
+(third addendum of docs/experiments/sealed-0003-plan.md). Prints numbers of the metrics only, never the suites.
 """
 import json
 import sys
@@ -171,6 +179,50 @@ def predictions(new, stored, out):
     print(per.assign(d26_100=(1e4 * per.d26_100).round(2), d64_73=(1e4 * per.d64_73).round(2), largest_bin=(1e4 * per.largest_bin).round(2)).drop(columns="start").to_string(index=False), "\n(differences in units of 1e-4)")
 
 
+def with_blind(template_file, trees, out):
+    t = pq.read_table(template_file).to_pandas()
+    b = pd.read_parquet(trees, columns=["time", "blind_lo_pred", "blind_hi_pred"]).drop_duplicates("time").set_index("time")
+    for c in ("blind_lo_pred", "blind_hi_pred"):
+        new = b[c].reindex(t.time.to_numpy()).to_numpy()
+        print(f"{c}: {int(np.isfinite(new).sum())} of {len(t)} s from the trees, {int((new != t[c].to_numpy()).sum())} values change")
+        t[c] = new.astype(t[c].dtype)
+    t.to_parquet(out, index=False)
+
+
+def restrict(file, other, out):
+    t = pq.read_table(file)
+    keep = np.isin(t.column("time").to_numpy(), pq.read_table(other, columns=["time"]).column("time").to_numpy())
+    pq.write_table(t.filter(pa.array(keep)), out)
+    print(f"{out}: {int(keep.sum())} of {len(keep)} s")
+
+
+def cards(run, reference, out):
+    a, c = (json.loads((Path(d) / "scorecard.json").read_text())["metrics"] for d in (run, reference))
+    rows, missed = {}, []
+    for k in sorted(set(a) | set(c)):
+        x, y = a.get(k, {}), c.get(k, {})
+        va, vc = x.get("value"), y.get("value")
+        r = {"run": va, "reference": vc, "se_run": x.get("se"), "se_reference": y.get("se"), "n": [x.get("n"), y.get("n")], "same_observations": x.get("observations") == y.get("observations")}
+        if va is None and vc is None:
+            r["ok"] = True
+        elif va is None or vc is None or not (np.isfinite(va) and np.isfinite(vc)):
+            r["ok"] = va is not None and vc is not None and not np.isfinite(va) and not np.isfinite(vc)
+        else:
+            r["difference"], r["tolerance"] = va - vc, max(0.005, 0.005 * abs(vc))
+            r["ok"] = abs(r["difference"]) <= r["tolerance"]
+        r["ok"] = bool(r["ok"] and r["n"][0] == r["n"][1])
+        rows[k] = r
+        if not r["ok"]:
+            missed.append(k)
+    res = {"metrics": len(rows), "with_a_value": sum(r["run"] is not None for r in rows.values()), "missed": missed, "other_observations": [k for k, r in rows.items() if not r["same_observations"]],
+           "largest_difference_over_tolerance": max((abs(r["difference"]) / r["tolerance"] for r in rows.values() if "difference" in r), default=None), "pass": not missed, "rows": rows}
+    Path(out).write_text(json.dumps(res, indent=1))
+    print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=1))
+    for k in missed:
+        r = rows[k]
+        print(f"  {k:50s} {r['run']} against {r['reference']} (tolerance {r.get('tolerance')}, n {r['n']})")
+
+
 def main():
     what, args = sys.argv[1], sys.argv[2:]
     if what == "template":
@@ -180,6 +232,12 @@ def main():
         inputs(*args[:4])
     elif what == "predictions":
         predictions(*args[:3])
+    elif what == "with-blind":
+        with_blind(*args[:3])
+    elif what == "restrict":
+        restrict(*args[:3])
+    elif what == "cards":
+        cards(*args[:3])
     else:
         raise SystemExit(__doc__)
 

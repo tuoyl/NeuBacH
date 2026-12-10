@@ -92,7 +92,7 @@
 规矩：
 
 - 封存的观测整备到单独的目录 `D:/NeuBacH/sealed`，不进训练、不进任何标定、不出现在任何图里。
-- 只有 `scorecard --sealed` 读它，每次运行自动记进 `harness/sealed_log.jsonl`。动用封存集要用户同意。评分卡要的表、宽视场计数和预言由 `build.py`、`wide_band.py`、`forward.py predict` 在 `D:/NeuBacH/sealed/_root` 下生成（第 1 次运行时建好，换模型只需重出预言）；这些步骤只为评分卡服务，产物不拿出来看。
+- 只有 `scorecard --sealed` 读它，每次运行自动记进 `harness/sealed_log.jsonl`。动用封存集要用户同意。评分卡要的表、宽视场计数和预言在 `D:/NeuBacH/sealed/_root` 下生成，产物不拿出来看。第 1、2 次运行用的表是 `build.py` 单独对封存清单建的（增益的趋势只有清单自己的曝光，对稀疏的清单会给错增益）；从第 3 次运行起整个输入由 `scripts/m2/recipes/new_observations.sh` 在 `_root/m2u` 下重建（增益的趋势并入开发集的峰位，与产品路径一致；树的预言也在这张表上重做），这一步的日志只通过 `scripts/harness/sealed_counts.py` 读计数，评分卡只通过 `scripts/harness/sealed_read.py` 读（`docs/experiments/sealed-0003-plan.md`）。
 - 现有的封存数据：空天区 92 次（`sealed_forward` 61 次，`sealed_interleaved` 31 次），来自服务器上可读的 1L；`sealed_interleaved` 其余 51 次和封存的 25 次 Crab 还没有数据。第 1 次运行：`D:/NeuBacH/runs/sealed-0001-baseline`（现基线）。
 - 封存集的结果不反馈到调参。用过的次数在账本里是公开的；用得多了它就不再“封存”，需要换一批。
 - 它的星务数据（轨道、粒子监测器）可以进剂量历史：那是输入，不是被预言的量。

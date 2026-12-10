@@ -28,8 +28,10 @@
 # Where no exposure has a second to repair, input_table.py and template_rows.py say so and write nothing: the table
 # of build.py is then the input table, and the template keeps its columns.
 # Written to <work dir>: predictions.parquet, wide_band.parquet (for the scorecard), the intermediate files and logs/
-# (commit.txt: the commit of the code). A step whose result exists is not made again, so a call that stopped can be
-# repeated; no script overwrites a file.
+# (commit.txt: the commit of the code). No script overwrites a file.
+# The recipe does not start with uncommitted changes in src or scripts (the commit in the log is then the code that
+# ran), nor in a work directory that exists. RESUME=1 in the environment continues a call that stopped: a step whose
+# result exists is not made again.
 set -e
 RED=$1; IDS=$2; TEMPLATE=$3; W=$4; MODEL=$5
 shift 5
@@ -38,11 +40,12 @@ PEAKS=${PEAKS:-D:/NeuBacH/y17_25r/csi_peaks.parquet}
 SHARES=${SHARES:-E:/NeuBacH/inputs_v1/box_shares.parquet}
 BLIND=${BLIND:-D:/NeuBacH/y17_22r/models_live}
 STATES=${STATES:-D:/NeuBacH/m2_forward/states_launch_2025.npz}
+[ -n "$(git status --short -- src scripts)" ] && { echo "uncommitted changes in src or scripts"; exit 5; }
+[ -e $W ] && [ "$RESUME" != 1 ] && { echo "$W exists (RESUME=1 continues a call that stopped)"; exit 3; }
 [ -e $W/predictions.parquet ] && { echo "$W/predictions.parquet exists"; exit 3; }
 L=$W/logs
 mkdir -p $W/root $L
 git rev-parse HEAD >> $L/commit.txt
-git status --short -- src scripts >> $L/uncommitted.txt
 [ -f $W/root/table.parquet ] || $PY scripts/cross_year/build.py $W/root $IDS --reduced $RED --processes 4 --peaks-with $PEAKS > $L/build.log 2>&1
 case $TEMPLATE in trees:*)
   [ -f $W/trees.parquet ] || $PY scripts/cross_year/forward.py predict $W/root ${TEMPLATE#trees:} 0 $W/trees.parquet > $L/trees.log 2>&1

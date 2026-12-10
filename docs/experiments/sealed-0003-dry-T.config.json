@@ -1,0 +1,33 @@
+{
+ "name": "dry run, card T: the baseline trees on the table of the third pass (dry run of the scorecard stage on 26 development observations, docs/experiments/sealed-0003-dry-run.md; development data, the suites only have the shape and the names of the sealed ones)",
+ "model_root": "D:/NeuBacH/y17_25r_e",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_dry_forward": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/dry54/work3/trees.parquet",
+   "table": "E:/NeuBacH/dry54/work3/root/table.parquet",
+   "wide_band": "E:/NeuBacH/dry54/work3/root/wide_band.parquet",
+   "reduced": "E:/NeuBacH/dry54/reduced",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    378691200.0,
+    null
+   ]
+  },
+  "sealed_dry_interleaved": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/dry54/work3/trees.parquet",
+   "table": "E:/NeuBacH/dry54/work3/root/table.parquet",
+   "wide_band": "E:/NeuBacH/dry54/work3/root/wide_band.parquet",
+   "reduced": "E:/NeuBacH/dry54/reduced",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    null,
+    378691200.0
+   ]
+  }
+ }
+}
