@@ -1,0 +1,33 @@
+{
+ "name": "reference of 0055: the unified model of the baseline (0050) on 21 of the released forward observations (every third in order of ObsID), each put through new_observations.sh on its own (blank_raise_alone) and as in the batch of 61 (blank_raise_batch)",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_raise_alone": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/alone55/ref_joined/predictions.parquet",
+   "table": "E:/NeuBacH/alone55/ref_joined/table.parquet",
+   "wide_band": "E:/NeuBacH/alone55/ref_joined/wide_band_unique.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ]
+  },
+  "blank_raise_batch": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/alone55/batch21/predictions.parquet",
+   "table": "E:/NeuBacH/alone55/batch21/table.parquet",
+   "wide_band": "E:/NeuBacH/alone55/batch21/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ]
+  }
+ }
+}

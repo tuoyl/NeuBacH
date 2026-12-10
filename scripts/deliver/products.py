@@ -1,6 +1,6 @@
 """The default product of the unified model for observations that scripts/m2/recipes/new_observations.sh has predicted.
 
-    python -I scripts/deliver/products.py <work dir of new_observations.sh> <reduced dir> <out dir>
+    python -I scripts/deliver/products.py <work dir of new_observations.sh, or joined dir of alone_join.py> <reduced dir> <out dir>
             [--root E:/NeuBacH/m2_allm1] [--caldb D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he] [--lc 128] [--gti <GTI file>]
             [--time usable|good] [--tie changes|off|level] [--no-occult] [--only <ObsID> ...]
 
@@ -32,8 +32,12 @@ from neubach.products import response as R
 
 
 def table_of(work: Path) -> Path:
-    """The table of seconds the recipe predicted from: the one with the repairs of the detector boxes when it made one."""
-    return work / "inputs" / "table.parquet" if (work / "inputs" / "table.parquet").exists() else work / "root" / "table.parquet"
+    """The table of seconds the recipe predicted from: the one with the repairs of the detector boxes when it made one;
+    in a directory of scripts/harness/alone_join.py the joined table."""
+    for t in (work / "table.parquet", work / "inputs" / "table.parquet"):
+        if t.exists():
+            return t
+    return work / "root" / "table.parquet"
 
 
 def main(argv=None) -> None:

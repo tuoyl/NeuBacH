@@ -27,6 +27,8 @@ for d in dirs:
 out.mkdir(parents=True)
 for name, frames in parts.items():
     f = pd.concat(frames, ignore_index=True)
+    if name == "wide_band":                      # every work directory holds the wide band of all it read: one row per second
+        f = f.drop_duplicates("time")
     if "time" in f and name != "csi_gain":
         f = f.sort_values("time", kind="stable").reset_index(drop=True)
     f.to_parquet(out / f"{name}.parquet", index=False)
