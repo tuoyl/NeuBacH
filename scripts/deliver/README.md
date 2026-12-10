@@ -13,4 +13,9 @@ Checked on 2026-12-10: `products.py` on the work directory of the released forwa
 `D:/NeuBacH/runs/raise-reference-unified/blank_raise/product` (background with covariance, source spectrum,
 response, light curves, check file; largest difference 0).
 
+From reduced data (2026-12-10, `E:/NeuBacH/deliver_check`): `background.sh` on four of those observations alone gives the
+judged background to 0.03 % for three; the last in time gets a wrong CsI gain (the trend of the gains is extrapolated when
+an exposure has no neighbours in time: `scripts/physics_study/late_exposure_gain.py`). Until that is repaired, list an
+observation after the fit together with exposures near it in time.
+
 The text for users is `docs/delivery/`.

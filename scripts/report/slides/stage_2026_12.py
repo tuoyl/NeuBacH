@@ -8,7 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from deck import CYAN, DARK, INK, MUTED, NAVY, ORANGE, PALE, PILL, WHITE, Deck  # noqa: E402
 
 src, out, figs = sys.argv[1], sys.argv[2], sys.argv[3]
-RUN = "D:/NeuBacH/runs/0052-unified-against-trees"
+RUN = "D:/NeuBacH/runs/base-0050-rules7"
+FACTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "delivery", "facts.json")
 work = os.path.splitext(out)[0] + ".work.pptx"
 shutil.copyfile(src, work)
 d = Deck(work)
@@ -21,7 +22,7 @@ def numbers(name):
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
 
 
-SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍；空天区单次观测的本底水平偏差由约1.9%降到0.7%，但还没有达到每次观测都可用；"),
+SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍；空天区单次观测的本底水平偏差由约1.9%降到0.7%；候选版本已交付，这一项写成系统误差；"),
            ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周53个实验。")]
 
 
@@ -45,6 +46,10 @@ try:
         return s
 
     card = json.load(open(os.path.join(RUN, "scorecard.json"), encoding="utf-8"))["metrics"]
+    facts = json.load(open(FACTS, encoding="utf-8")) if os.path.exists(FACTS) else None       # scripts/deliver/facts.py
+    so = (facts or {}).get("single_observation", {})
+    pulls = [so[k]["stated_level_error"]["unflagged"]["pull_rms"] for k in ("blank", "blank_new") if k in so]
+    stated = [so[k]["stated_level_error"]["unflagged"]["stated_median"] for k in ("blank", "blank_new") if k in so]
     M = lambda k: card[k]["value"]  # noqa: E731
     sp, cu, tm, asx = numbers("spectra"), numbers("curves"), numbers("time"), numbers("assess")
     recomputed = bool(sp) and sp.get("source_of_official") != "server"
@@ -88,10 +93,11 @@ try:
         T(s, 616, 298, 306, 26, "还不够好的地方", size=15, bold=True, color=CYAN)
         ol, ul = (asx or {}).get("official_low", {}), (asx or {}).get("ours_low", {})
         nleft = len((asx or {}).get("left_out", {}).get("observations", []))
-        T(s, 616, 330, 310, 190, [
+        T(s, 616, 328, 310, 194, [
             (f"单次观测仍有整条谱一起偏的水平误差：{asx['observations']} 次观测里 {100 * ul['share_beyond_1']:.0f}% 偏差超过 1%（官方 {100 * ol['share_beyond_1']:.0f}%），最差 {ul['largest']:.1f}%（官方 {ol['largest']:.1f}%）；新定的逐次观测验收未通过" if asx else "单次观测仍有整条谱一起偏的水平误差"),
-            (f"原因未明：不随曝光变小，与天区、指向、仪器状态、盲探测器都无关，有几小时到几天的记忆；另有平均偏低 {ul['mean']:+.2f}%（45 keV 以下最明显）" if asx else "水平偏移的原因未明"),
-            (f"{nleft} 次观测未进比较（官方好时间里部分时间没有预言或被标记）；" if nleft else "") + "2025-03 抬轨后 73 keV 以上给高 0.4–1.0%，重拟合只能减半（实验 0054）"], size=13, color=WHITE, bullet=True, after=9)
+            (f"原因未明：与天区、指向和卫星朝向、仪器状态、空间天气都无关；18 个探测器按比例一起偏；另有平均偏低 {ul['mean']:+.2f}%" if asx else "水平偏移的原因未明"),
+            (f"产品给出的水平误差是真的（1σ {min(stated):.2f}–{max(stated):.2f}%，实际偏差/误差 {min(pulls):.2f}–{max(pulls):.2f}），所以先交候选版本，把它写成系统误差" if pulls else "先交候选版本，水平写成系统误差"),
+            (f"{nleft} 次观测未进比较（官方好时间里部分时间没有预言或被标记）；" if nleft else "") + "2025-03 抬轨后 73 keV 以上给高 0.8–1.3%，重拟合只能减半（实验 0054）"], size=11.5, color=WHITE, bullet=True, after=5)
         d.notes(s, src_note + "。" + ours_note + "；下排默认产品的数字来自基线评分卡 " + RUN + "。"
                 + (f" 有 {len(left)} 次观测（{', '.join(left)}）在官方好时间里有超过 1% 的时间被本模型的产品标记为不可用或没有预言，两个模型都不计入。" if left else ""))
 
@@ -171,7 +177,7 @@ try:
     # the loop: five steps in a row, a return arrow below
     steps = [("实验卡", "先写假设、机制、要变好和不许变的指标，登记后才能跑"),
              ("执行", "执行 agent 实现改动，只写新目录，基线不动"),
-             ("独立评分", "评估 agent 跑评分卡（244 个指标）和闸门，按规则判"),
+             ("独立评分", "评估 agent 跑评分卡（262 个指标）和闸门，按规则判"),
              ("质疑复核", "质疑 agent 专找“这个提升是假的”的理由"),
              ("记账", "通过或否决都进账本，更新待办，进入下一轮")]
     x0, w, g, y = 24, 110, 13, 108
@@ -213,21 +219,21 @@ try:
     ln = s.Shapes.AddLine(656, 292, 920, 292)
     ln.Line.ForeColor.RGB = int("5A4A33", 16)
     ln.Line.Weight = 0.75
-    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　10 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("227", "次代码提交　184 个单元测试")]
+    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　11 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("227", "次代码提交　184 个单元测试")]
     yy = 302
     for a, b in stats:
         T(s, 656, yy, 62, 30, a, size=19, color=CYAN, bold=True, align=3, anchor=3)
         T(s, 722, yy, 206, 30, b, size=12, color=WHITE, anchor=3)
         yy += 36
     T(s, 656, 488, 270, 30, "否决率约七成：闸门在替人把关，而不是替 AI 报喜", size=11.5, color="C9D6EA")
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（53 个编号：13 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（10 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 227 次提交；评分卡 244 个指标；单元测试 184 个。")
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（53 个编号：13 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（11 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 248 次提交；评分卡 262 个指标；单元测试 185 个。")
 
     # ---------------------------------------------------------------- limits and next stage
-    s = new("下阶段：先解决单次观测的水平，再冻结交付")
+    s = new("下阶段：候选版本已交，继续解决单次观测的水平")
     T(s, 24, 66, 912, 28, [[("目标是任何新观测都能直接用的本底：", {}), ("水平对、谱形对、误差真实、在源上成立", {"color": ORANGE, "bold": True})]], size=16)
-    stages = [("已完成", "12 月 10 日", "统一模型成为基线", ["一个模型覆盖 2017–2025 年，取代逐能道的树模型", "与服务器上 hpipeline 的真实输出逐次观测对比（124 次空天区）", "官方好时间 2 倍的可用时间"]),
-              ("进行中", "12 月", "单次观测的水平", ["验收改为逐次观测：90% 的观测水平偏差在 0.7% 内，超过 1% 的不多于 5%", "只用不依赖源的信息，不用观测自己的高能段定水平", "找原因：逐探测器的能谱（服务器）、地磁与太阳活动指数", "之后冻结第一版：一条命令、适用范围、已知局限"]),
-              ("之后", "依赖外部条件", "扩展与验证", ["抬轨后 73 keV 以上的前向水平", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
+    stages = [("已完成", "12 月 10 日", "候选版本", ["统一模型成为基线：一个模型覆盖 2017–2025 年", "一条命令从约化数据到本底产品，与评过的产品逐项相同", "交付文档：用法、适用范围、误差、已知局限", "与服务器上 hpipeline 的真实输出逐次观测对比（124 次空天区）"]),
+              ("进行中", "12 月", "单次观测的水平", ["验收按逐次观测：90% 的观测水平偏差在 0.7% 内，超过 1% 的不多于 5%；现在未达到", "只用不依赖源的信息，不用观测自己的高能段定水平", "已排除：天区、朝向、空间天气、少数探测器、模型的单个输入", "线索：两个分别拟合的模型只共有约一半的偏移"]),
+              ("之后", "依赖外部条件", "第一版与扩展", ["XSPEC 可直接拟合的误差形式；晚到的单个曝光的增益", "抬轨后 73 keV 以上的前向水平", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
     x, w, g, y, h = 24, 296, 12, 104, 296
     for i, (tag, when, head, items) in enumerate(stages):
         xx = x + i * (w + g)
@@ -235,7 +241,7 @@ try:
         d.pill(s, xx + 12, y + 12, 84, 28, tag, fill=PILL if i < 2 else "7A8699", size=13)
         T(s, xx + 104, y + 12, w - 112, 28, when, size=12.5, color=MUTED, anchor=3)
         T(s, xx + 12, y + 50, w - 24, 30, head, size=17, bold=True, color=NAVY)
-        T(s, xx + 12, y + 88, w - 24, h - 96, items, size=14, color=INK, bullet=True, after=10, spacing=1.12)
+        T(s, xx + 12, y + 88, w - 24, h - 96, items, size=13, color=INK, bullet=True, after=8, spacing=1.1)
         if i < 2:
             d.arrow(s, xx + w + 1, y + 26, xx + w + g - 1, y + 26)
     d.card(s, 24, 414, 912, 110, fill=DARK)
