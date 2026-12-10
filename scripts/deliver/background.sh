@@ -15,6 +15,8 @@
 # background 2 to 8 % off); an observation alone has only the development blank sky for a trend and was checked: 21
 # observations up to 200 days after the fit differ from their batch by 0.06 % rms in the default product
 # (docs/decisions.md, 2026-12-10).
+# SOURCE_TABLE=scripts/m2/crab_in_csi_v2.json in the environment adds the second pass for a bright hard source (the
+# source's counts taken out of the CsI monitors; the table is the Crab's and holds for its spectrum only).
 # The model and the tree root can be named in the environment (MODEL_ROOT, TREE_ROOT); the inputs that do not belong
 # to the observations (PEAKS, SHARES, BLIND, STATES) are those of the recipe. The dose states (STATES) must reach
 # the time of the observations: scripts/physics_study/dose_states.py makes them from the continuous housekeeping.
@@ -28,5 +30,8 @@ TREE_ROOT=${TREE_ROOT:-D:/NeuBacH/y17_25r}
 [ -e "$OUT" ] && { echo "$OUT exists"; exit 3; }
 sh scripts/harness/alone.sh "$RED" "$IDS" "$W/each" "$MODEL_ROOT/fits/all/model.pt" "$TREE_ROOT"
 [ -s "$W/each/failed.txt" ] && { echo "failed: $(tr '\n' ' ' < "$W/each/failed.txt")"; exit 4; }
+if [ -n "$SOURCE_TABLE" ]; then                 # a bright hard source: scripts/deliver/source_pass.sh
+  for i in $(cat "$IDS"); do sh scripts/deliver/source_pass.sh "$W/each/$i" "$MODEL_ROOT/fits/all/model.pt" "$SOURCE_TABLE"; done
+fi
 [ -d "$W/joined" ] || .venv/Scripts/python.exe -I scripts/harness/alone_join.py "$W/each" "$W/joined"
 .venv/Scripts/python.exe -I scripts/deliver/products.py "$W/joined" "$RED" "$OUT" --root "$MODEL_ROOT" "$@"
