@@ -246,7 +246,7 @@ def main() -> None:
         q.barh(yy + dy, [100 * (e[k]["share"] or 0) for k in ks], xerr=[100 * (e[k]["error"] or 0) for k in ks], height=0.24, color=col, label=lab, error_kw={"lw": 1, "ecolor": "#1F2937"})
     q.axvline(100 * NAMED, color="#DC2626", lw=1, ls="--"); q.axvline(100 * CONTRIBUTES, color="#DC2626", lw=1, ls=":"); q.axvline(0, color=GREY, lw=0.8)
     q.set_yticks(yy, [zh[k] for k in ks]); q.set_xlabel("交叉验证下能解释的方差份额 (%)")
-    q.set_title("(a) 模型各输入对预言水平的作用能解释多少偏移（虚线：10% 和 30%）", fontsize=10.5, loc="left"); q.legend(fontsize=8.5, loc="lower right")
+    q.set_title("(a) 模型各输入对预言水平的作用能解释多少偏移（虚线：10% 和 30%）", fontsize=10.5, loc="left"); q.legend(fontsize=8.5, loc="upper right")
     q = ax[1]; e = E[:, cols["sun_ang"]]
     q.scatter(e - np.nanmean(e), direct, s=7, color=BLUE, alpha=0.6, lw=0)
     sl = out["sun_angle"]["level of the direct output"]
