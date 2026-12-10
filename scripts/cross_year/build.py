@@ -18,7 +18,9 @@ the detector (csi_gain.gain_table), and a measurement far from the trend is repl
 time has no trend to speak of: of 26 observations spread over 2020-2025, six got the gains of 8 to 18 detectors
 replaced by values 2 to 10 % off (docs/experiments/sealed-0003-dry-run.md). With this option the peaks of that file
 (the exposures of the listed observations left out of it) give the trend together with the listed ones; the gain
-table and the table of seconds are still written for the listed exposures only.
+table and the table of seconds are still written for the listed exposures only. The high-voltage coefficient is that
+of the csi_gain.parquet next to the file, when there is one. This is what the products do for an observation outside
+the model root (neubach.products.background.table).
 """
 
 import sys
@@ -142,7 +144,11 @@ def main():
         print(f"gain trend with {other.exp_id.nunique()} exposures of {peaks_with} besides the {len(listed)} listed", flush=True)
         peaks = pd.concat([peaks, other[peaks.columns]], ignore_index=True)
     gain = CG.gain_table(peaks)
-    gain["hv_coefficient"] = CG.hv_coefficient(peaks)
+    scale = peaks_with.parent / "csi_gain.parquet" if peaks_with is not None else None
+    if scale is not None and scale.exists():            # as neubach.products.background.table: the coefficient of that root
+        gain["hv_coefficient"] = float(pd.read_parquet(scale, columns=["hv_coefficient"]).hv_coefficient.iloc[0])
+    else:
+        gain["hv_coefficient"] = CG.hv_coefficient(peaks)
     attrs = dict(gain.attrs)
     gain = gain[gain.exp_id.isin(listed)].reset_index(drop=True)
     gain.attrs.update(attrs)
