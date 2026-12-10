@@ -9,8 +9,8 @@
 # The chain is the one of official_job.sh up to hescreen (hepical, hegtigen with the official expression, hescreen);
 # then hespecgen once per detector (userdetid=<n>, n = 0..17; 16 is the blind one). The 18 spectra are put into ONE
 # file per exposure, <out>/<ObsID>/<exposure id>/he_perdet.npz (counts[18, 256], exposure[18], the GTI), because the
-# file-count quota of the account is tight; the single spectra and the events stay in the scratch directory of the job
-# and go with it. Reads the archive, writes only below ~/tuoyl.
+# file-count quota of the account is tight; a single spectrum is read and removed before the next is made, and the events
+# stay in the scratch directory of the job and go with it. Reads the archive, writes only below ~/tuoyl.
 set -u
 W=/hxmtfs/home/$(id -un)/tuoyl
 LIST=$1; LINE=$2; OUT=$W/${3:-perdet}
@@ -43,21 +43,32 @@ for E in "$L1"/"$OBS"[0-9][0-9]-*; do
         hepical evtfile="$evt" outfile="$TMP/he_pi.fits" minpulsewidth=54 maxpulsewidth=70 clobber=yes
         hegtigen hvfile="$hv" tempfile="$th" pmfile="$pm" outfile=he_gti.fits ehkfile="$ehk" defaultexpr=NONE expr="$EXPR" pmexpr="" clobber=yes history=yes
         hescreen evtfile="$TMP/he_pi.fits" gtifile=he_gti.fits outfile="$TMP/he_screen.fits" userdetid="0-17" eventtype=1 anticoincidence=yes starttime=0 stoptime=0 minPI=0 maxPI=255 clobber=yes history=yes
+        # one spectrum at a time: read into acc.npy and removed at once (the file-count quota of the shared account is
+        # tight, and 18 spectra of every job that runs would count against it)
         for d in $(seq 0 17); do
             hespecgen evtfile="$TMP/he_screen.fits" outfile="det$d" deadfile="$dt" userdetid="$d" eventtype=1 starttime=0 stoptime=0 minPI=0 maxPI=255 clobber=yes history=yes
-        done
-        python - "$D/he_perdet.npz" <<'PY'
-import sys, glob
+            python - "$d" <<'PY'
+import sys, glob, os
 import numpy as np
 from astropy.io import fits
-counts, expo = np.zeros((18, 256)), np.zeros(18)
-for d in range(18):
-    f = sorted(glob.glob(f"det{d}_g*.pha"))
-    assert len(f) == 1, (d, f)
-    with fits.open(f[0]) as h:
-        t = h[1].data
-        counts[d] = np.asarray(t["COUNTS"], float)
-        expo[d] = float(h[1].header["EXPOSURE"])
+d = int(sys.argv[1])
+acc = np.load("acc.npy") if os.path.exists("acc.npy") else np.zeros((18, 257))
+f = sorted(glob.glob(f"det{d}_g*.pha"))
+assert len(f) == 1, (d, f)
+with fits.open(f[0]) as h:
+    acc[d, :256] = np.asarray(h[1].data["COUNTS"], float)
+    acc[d, 256] = float(h[1].header["EXPOSURE"])
+np.save("acc.npy", acc)
+os.remove(f[0])
+PY
+        done
+        python - "$D/he_perdet.npz" <<'PY'
+import sys
+import numpy as np
+from astropy.io import fits
+acc = np.load("acc.npy")
+counts, expo = acc[:, :256], acc[:, 256]
+assert (expo > 0).all(), expo
 with fits.open("he_gti.fits") as h:
     g = h[1].data
     gti = np.c_[np.asarray(g["START"], float), np.asarray(g["STOP"], float)]
@@ -66,7 +77,8 @@ print("per-detector counts", counts.sum(1).astype(int).tolist(), "exposure", exp
 PY
     ) > "$D/chain.log" 2>&1
     rc=$?
-    if [ $rc -eq 0 ] && [ -s "$D/he_perdet.npz" ]; then touch "$D/DONE"; else echo "FAILED $X (see $D/chain.log)"; status=1; fi
+    # on success the log of the chain (progress bars of the tools) is not kept: its last line goes to the log of the job
+    if [ $rc -eq 0 ] && [ -s "$D/he_perdet.npz" ]; then tail -n 1 "$D/chain.log" | cut -c1-600; rm -f "$D/chain.log"; touch "$D/DONE"; else echo "FAILED $X (see $D/chain.log)"; status=1; fi
     rm -rf "$TMP"/he_pi.fits "$TMP"/he_screen.fits "$S"
     echo "$X $(ls "$D" | wc -l) files"; date
 done
