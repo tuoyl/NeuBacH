@@ -145,7 +145,8 @@ def server(a):
         for f in sorted(a.product.glob("*_he_bkg.pha")):
             o = f.name.split("_")[0]
             lc = fits.getdata(a.product / f"{o}_he_lc.fits", "LC_26_100")
-            prod[o] = (np.asarray(fits.getdata(f, "SPECTRUM")["RATE"], float), pd.Series(np.asarray(lc["BKG"], float), index=np.asarray(lc["TIME"], float).round().astype("int64")))
+            sp_, tt = fits.getdata(f, "SPECTRUM"), np.asarray(lc["TIME"], float).round().astype("int64")
+            prod[o] = (np.asarray(sp_["RATE"], float), pd.Series(np.asarray(lc["BKG"], float), index=tt), np.asarray(sp_["SYS_ERR"], float), pd.Series(np.asarray(lc["BKG_SYS"], float), index=tt))
     for e in exps:
         o, x = e.parent.name, e.name
         if x not in by_exp:
@@ -161,10 +162,11 @@ def server(a):
             w += np.clip(np.minimum(t + 1.0, s1) - np.maximum(t, s0), 0, 1)
         with fits.open(product(e, "spec")) as h:
             counts, live = np.asarray(h["SPECTRUM"].data["COUNTS"], float), float(h["SPECTRUM"].header["EXPOSURE"])
-        rate = np.asarray(fits.getdata(product(e, "bkg_spec"), "SPECTRUM")["RATE"], float)
-        r = spec.setdefault(o, {"obs": np.zeros(len(mid)), "official": np.zeros(len(mid)), "ours": np.zeros(len(mid)), "exposure": 0.0, "gti": 0.0,
+        bk = fits.getdata(product(e, "bkg_spec"), "SPECTRUM")
+        rate, stat = np.asarray(bk["RATE"], float), np.asarray(bk["STAT_ERR"], float)
+        r = spec.setdefault(o, {"obs": np.zeros(len(mid)), "official": np.zeros(len(mid)), "ours": np.zeros(len(mid)), "official_var": np.zeros(len(mid)), "exposure": 0.0, "gti": 0.0,
                                 "covered": 0.0, "flagged": 0.0, "live_ours": 0.0, "start": float(np.min(g["START"]))})
-        r["obs"] += rebin(counts); r["official"] += rebin(rate) * live; r["ours"] += (w[ok, None] * p[ok]).sum(axis=0)
+        r["obs"] += rebin(counts); r["official"] += rebin(rate) * live; r["official_var"] += rebin(stat ** 2) * live ** 2; r["ours"] += (w[ok, None] * p[ok]).sum(axis=0)
         r["exposure"] += live; r["gti"] += float(np.sum(np.asarray(g["STOP"], float) - np.asarray(g["START"], float)))
         r["covered"] += float(w[ok].sum()); r["flagged"] += float(w[bad].sum()); r["live_ours"] += float((w[ok] * live_[ok]).sum())
         lc = fits.getdata(product(e, "lc"), 1)
@@ -172,24 +174,30 @@ def server(a):
         T = np.asarray(lc["TIME"], float)
         if not np.array_equal(T, np.asarray(bl["Time"], float)):
             raise SystemExit(f"{x}: the light curve and its background have different times")
-        band = np.where(ok, p[:, lo].sum(axis=1), np.nan)
+        band, sys_ = np.where(ok, p[:, lo].sum(axis=1), np.nan), np.zeros(len(t))
         if a.product:
             band = prod[o][1].reindex(t).to_numpy() if o in prod else np.full(len(t), np.nan)
+            sys_ = prod[o][3].reindex(t).to_numpy() if o in prod else np.full(len(t), np.nan)
         first = np.floor(T - 0.5 + 1e-6).astype("int64")
         frac = (T - 0.5) - first                                   # the part of the bin that lies in the second after ``first``
         pos = pd.Series(np.arange(len(t)), index=t)
         i0, i1 = pos.reindex(first).to_numpy(), pos.reindex(first + 1).to_numpy()
-        v0 = np.where(np.isnan(i0), np.nan, band[np.nan_to_num(i0).astype(int)])
-        v1 = np.where(np.isnan(i1), np.nan, band[np.nan_to_num(i1).astype(int)])
-        mine = np.where(frac < 1e-6, v0, (1 - frac) * v0 + frac * v1)
+        def at(v):                                                 # a series of our whole seconds on the official bins
+            v0 = np.where(np.isnan(i0), np.nan, v[np.nan_to_num(i0).astype(int)])
+            v1 = np.where(np.isnan(i1), np.nan, v[np.nan_to_num(i1).astype(int)])
+            return np.where(frac < 1e-6, v0, (1 - frac) * v0 + frac * v1)
+        mine = at(band)
         whole = np.asarray(lc["FRACEXP"], float) > 0.999          # a bin at the edge of the good time that is only partly exposed is not used
-        rows.append(pd.DataFrame({"obsid": o, "time": T, "obs": np.asarray(lc["COUNTS"], float), "official": np.asarray(bl["Rate"], float), "ours": mine})[whole])
+        rows.append(pd.DataFrame({"obsid": o, "time": T, "obs": np.asarray(lc["COUNTS"], float), "official": np.asarray(bl["Rate"], float), "ours": mine,
+                                  "official_err": np.asarray(bl["Error"], float), "ours_sys": at(sys_)})[whole])
     out_ = sorted(o for o, r in spec.items() if r["covered"] < 0.99 * r["gti"] or r["flagged"] > 0.01 * r["gti"] or (a.product and o not in prod))
     a.flagged = {"rule": "more than 1 % of the official good time without our prediction, or flagged by the model's products, or (with --product) no product",
                  "observations": {o: {"good_s": spec[o]["gti"], "with_prediction_s": spec[o]["covered"], "flagged_s": spec[o]["flagged"]} for o in out_}}
     spec = {o: r for o, r in spec.items() if o not in out_}
     for o, r in spec.items():      # as a rate per live second on the exposure of the official spectrum: the two do not cover exactly the same seconds
         r["ours"] = prod[o][0] * r["exposure"] if a.product else r["ours"] * r["exposure"] / r["live_ours"]
+        r["official_err"] = np.sqrt(r["official_var"])
+        r["ours_err"] = prod[o][2] * r["ours"] if a.product else np.zeros(len(mid))      # the direct output states no error
     m = pd.concat(rows, ignore_index=True)
     m = m[m.obsid.isin(spec) & np.isfinite(m.ours)]
     year = (EPOCH + pd.to_timedelta([r["start"] for r in spec.values()], unit="s")).year
@@ -231,71 +239,93 @@ def seconds(a):
     for i, o in enumerate(zs["obsid"].astype(str)):
         if o in obs_o.index and o not in a.flagged["observations"]:
             k = zs["obs"][i].sum() / obs_o.loc[o].to_numpy().sum()       # our prediction at the counts of the stored official selection
-            spec[o] = {"obs": zs["obs"][i], "official": zs["official"][i], "ours": ours_o.loc[o].to_numpy() * k, "exposure": float(zs["exposure"][i])}
+            spec[o] = {"obs": zs["obs"][i], "official": zs["official"][i], "ours": ours_o.loc[o].to_numpy() * k, "exposure": float(zs["exposure"][i]),
+                       "official_err": np.zeros(len(mid)), "ours_err": np.zeros(len(mid))}
     a.sample = {"source_of_official": "re-computation", "observations": len(spec), "left_out": a.flagged}
     print("official numbers: the re-computation from the source of hebkgmap, NOT checked against the server")
-    return m[["obsid", "time", "obs", "official", "ours"]], spec, (kev, mid, width, lo)
+    return m[["obsid", "time", "obs", "official", "ours"]].assign(official_err=0.0, ours_sys=0.0), spec, (kev, mid, width, lo)
+
+
+MAP_STEP = 16      # s: hebkgmap gives the error of its light curve at the points of its map, 16 s apart, and interpolates between them
 
 
 def blocks(g, step=64):
-    """Sums over blocks of ``step`` consecutive seconds (a gap starts a new block); blocks shorter than half are dropped."""
+    """Sums over blocks of ``step`` consecutive seconds (a gap starts a new block); blocks shorter than half are dropped.
+    Errors of the block sums as the two models state them: ``official_err``, the Error column of hebkgmap taken as
+    independent between the points of its map (MAP_STEP) and common to the seconds between them; ``ours_err``, BKG_SYS
+    of the product, a fraction of the background common to the seconds of a bin."""
     t = g.time.to_numpy()
     run = np.cumsum(np.r_[True, np.diff(t) > 1.5])
     key = pd.Series(run).astype(str) + "_" + pd.Series((t - pd.Series(t).groupby(run).transform("min").to_numpy()) // step).astype(str)
     b = g.assign(key=key.to_numpy(), n=1).groupby("key", sort=False).agg(time=("time", "mean"), n=("n", "sum"), obs=("obs", "sum"), official=("official", "sum"),
-                                                                           ours=("ours", "sum"), run=("time", "min"))
+                                                                           ours=("ours", "sum"), run=("time", "min"), e_off=("official_err", "mean"), ours_err=("ours_sys", "sum"))
+    b["official_err"] = b.e_off * b.n / np.sqrt(np.maximum(b.n / MAP_STEP, 1.0))
     return b[b.n >= step // 2].sort_values("time")
 
 
-def delchi(ax, x, ob, er, models, shift):
-    """The lower panel of XSPEC's ``plot ldata delchi``: (data - model) / error, every point with its error bar of 1.
-    ``er`` is the counting error of the data. Returns chi2 per point of each model."""
-    out, top = {}, 0.0
-    for (k, mo, c), d in zip(models, shift):
-        z = (ob - mo) / er
-        ax.errorbar(d(x), z, 1.0, fmt="o", ms=2.4, lw=0.7, color=c, zorder=3)
-        out[k] = float(np.mean(z ** 2))
-        top = max(top, float(np.abs(z).max()))
-    ax.axhline(0, color="#16A34A", lw=0.9, zorder=2)
-    lim = max(4.0, np.ceil(top + 1.5))
-    ax.set_ylim(-lim, lim)
+def panels(mid_, bot, x, ob, er, models, shift):
+    """The lower panels of XSPEC's ``plot ldata ratio delchi`` for two backgrounds: data / model - 1 in per cent and
+    (data - model) / error, the error being that of the data and that the model states, in quadrature (what XSPEC does
+    with the STAT_ERR of a background file). Returns chi2 per point of each model, with that error and with the
+    counting error of the data alone."""
+    out, top, span = {}, 0.0, 0.0
+    for (k, mo, c, em), d in zip(models, shift):
+        s = np.sqrt(er ** 2 + em ** 2)
+        z = (ob - mo) / s
+        mid_.errorbar(d(x), 100 * (ob / mo - 1), 100 * s / mo, fmt="o", ms=2.2, lw=0.7, color=c, zorder=3)
+        bot.errorbar(d(x), z, 1.0, fmt="o", ms=2.2, lw=0.7, color=c, zorder=3)
+        out[k], out[k + "_counting"] = float(np.mean(z ** 2)), float(np.mean(((ob - mo) / er) ** 2))
+        top, span = max(top, float(np.abs(z).max())), max(span, float(np.percentile(100 * (np.abs(ob / mo - 1) + s / mo), 97)))
+    for ax_ in (mid_, bot):
+        ax_.axhline(0, color="#16A34A", lw=0.9, zorder=2)
+    lim = max(3.0, np.ceil(top + 1.2))
+    bot.set_ylim(-lim, lim)
+    span = min(max(np.ceil(span + 0.5), 3.0), 15.0)
+    mid_.set_ylim(-span, span)
     return out
 
 
 def curves(a):
-    """Light curves of three blank-sky observations, 26-100 keV, 64 s: the observed one with the two backgrounds over
-    it, and below (observed - model) / counting error, as XSPEC's delchi."""
+    """Light curves of three blank-sky observations, 26-100 keV, 64 s, as XSPEC would show a spectrum (ldata, ratio,
+    delchi): the observed one with the two backgrounds over it, observed / model - 1, and (observed - model) / error."""
     m, spec, _ = seconds(a)
     expo = m.groupby("obsid").size().sort_values(ascending=False)
     pick = list(expo.index[::max(len(expo) // 6, 1)][:3]) if a.official else list(expo.index[::6][:3])     # by rank of exposure: chosen without looking at the result
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 5.2), gridspec_kw={"height_ratios": [2.0, 1], "hspace": 0.06, "wspace": 0.2}, sharex="col")
-    numbers = {**a.sample, "examples": {}}
+    fig, axes = plt.subplots(3, 3, figsize=(13.2, 6.1), gridspec_kw={"height_ratios": [2.0, 1, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
+    numbers = {**a.sample, "examples": {}, "errors": "data: counting; official: Error of hebkgmap, independent between the 16 s points of its map; ours: BKG_SYS of the product; in quadrature"}
     for j, o in enumerate(pick):
         b = blocks(m[m.obsid == o].sort_values("time"))
         x = np.arange(len(b)) * 64 / 1e3
-        top, bot = axes[0, j], axes[1, j]
-        ob, er = (b.obs / b.n).to_numpy(), (np.sqrt(b.obs) / b.n).to_numpy()
-        models = [("official", (b.official / b.n).to_numpy(), OFF), ("ours", (b.ours / b.n).to_numpy(), OURS)]
+        top, mid_, bot = axes[0, j], axes[1, j], axes[2, j]
+        n = b.n.to_numpy()
+        ob, er = b.obs.to_numpy() / n, np.sqrt(b.obs.to_numpy()) / n
+        models = [("official", b.official.to_numpy() / n, OFF, b.official_err.to_numpy() / n), ("ours", b.ours.to_numpy() / n, OURS, b.ours_err.to_numpy() / n)]
         top.errorbar(x, ob, er, fmt="o", ms=2.6, lw=0.7, color=INK, label="实测", zorder=3)
-        top.plot(x, models[0][1], color=OFF, lw=1.9, label="官方模型 (hebkgmap)")
-        top.plot(x, models[1][1], color=OURS, lw=1.9, label="本模型")
-        chi = delchi(bot, x, ob, er, models, (lambda v: v + 0.012, lambda v: v - 0.012))
+        for (k, mo, c, em), name in zip(models, ("官方模型 (hebkgmap)", "本模型")):
+            top.fill_between(x, mo - em, mo + em, color=c, alpha=0.16, lw=0)
+            top.plot(x, mo, color=c, lw=1.8, label=name)
+        chi = panels(mid_, bot, x, ob, er, models, (lambda v: v + 0.012, lambda v: v - 0.012))
         bot.set_xlabel("好时间首尾相接后的时间 (ks)")
         r = {k: 100 * (b.obs / b[k] - 1) for k in ("official", "ours")}
         numbers["examples"][o] = {"blocks": int(len(b)), "mean_official": float(100 * (b.obs.sum() / b.official.sum() - 1)), "mean_ours": float(100 * (b.obs.sum() / b.ours.sum() - 1)),
                                       "rms_official": float(np.sqrt(np.mean(r["official"] ** 2))), "rms_ours": float(np.sqrt(np.mean(r["ours"] ** 2))),
-                                      "poisson": float(100 * np.mean(np.sqrt(b.obs) / b.obs)), "chi2_official": chi["official"], "chi2_ours": chi["ours"]}
-        top.set_title(f"{o}\n$\\chi^2$/点：官方 {chi['official']:.1f}，本模型 {chi['ours']:.1f}", fontsize=10.5, loc="left")
+                                      "poisson": float(100 * np.mean(np.sqrt(b.obs) / b.obs)), **{f"chi2_{k}": v for k, v in chi.items()},
+                                      "stated_error_official": float(100 * np.mean(b.official_err / b.official)), "stated_error_ours": float(100 * np.mean(b.ours_err / b.ours))}
+        e = numbers["examples"][o]
+        top.set_title(f"{o}\n残差均方根 官方 {e['rms_official']:.1f}% 本模型 {e['rms_ours']:.1f}%｜$\\chi^2$/点 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
         top.set_ylim(top.get_ylim()[0], top.get_ylim()[1] + 0.16 * np.ptp(top.get_ylim()))
         if j == 0:
             top.set_ylabel("26–100 keV 计数率 (s$^{-1}$)")
-            bot.set_ylabel("(实测 − 模型)/误差")
+            mid_.set_ylabel("比值 − 1 (%)")
+            bot.set_ylabel("残差/误差 ($\\sigma$)")
             top.legend(loc="upper right", ncol=3, fontsize=9, handlelength=1.4, columnspacing=1.0)
     # every observation: the 64 s residuals pooled, and what counting noise alone gives
     allb = pd.concat([blocks(g.sort_values("time")) for _, g in m.groupby("obsid")])
     numbers["pooled"] = {"observations": int(m.obsid.nunique()), "blocks": int(len(allb)), "poisson": float(100 * np.sqrt(np.mean(1 / allb.obs))),
                          **{f"rms_{k}": float(100 * np.sqrt(np.mean((allb.obs / allb[k] - 1) ** 2))) for k in ("official", "ours")},
-                         **{f"chi2_{k}": float(np.mean((allb.obs - allb[k]) ** 2 / allb.obs)) for k in ("official", "ours")}}
+                         **{f"chi2_{k}": float(np.mean((allb.obs - allb[k]) ** 2 / (allb.obs + allb[f"{k}_err"] ** 2))) for k in ("official", "ours")},
+                         **{f"chi2_counting_{k}": float(np.mean((allb.obs - allb[k]) ** 2 / allb.obs)) for k in ("official", "ours")},
+                         **{f"stated_error_{k}": float(100 * np.mean(allb[f"{k}_err"] / allb[k])) for k in ("official", "ours")}}
     for k in ("official", "ours"):
         numbers["pooled"][f"beyond_noise_{k}"] = float(np.sqrt(max(numbers["pooled"][f"rms_{k}"] ** 2 - numbers["pooled"]["poisson"] ** 2, 0)))
     print(numbers["pooled"])
@@ -303,35 +333,39 @@ def curves(a):
 
 
 def spectra(a):
-    """Spectra of three blank-sky observations in the official good time, as XSPEC shows them (plot ldata delchi): the
-    observed spectrum with the two backgrounds over it, and below (observed - model) / counting error of the observed
-    spectrum, every point with its error bar of 1. A second figure, ``levels``: the 26-100 keV level of every observation."""
+    """Spectra of three blank-sky observations in the official good time, as XSPEC shows them (plot ldata ratio delchi):
+    the observed spectrum with the two backgrounds over it, observed / model - 1, and (observed - model) / error. The
+    error is that of the observed counts and that each background file states (STAT_ERR of hebkgmap, which holds its
+    statistics and its systematic term; SYS_ERR of our product), in quadrature; channels of a bin add in quadrature, as
+    XSPEC does when it groups. A second figure, ``levels``: the 26-100 keV level of every observation."""
     m, spec, (kev, mid, width, lo) = seconds(a)
     ids = sorted(spec)
     expo = pd.Series({o: spec[o]["exposure"] for o in ids}).sort_values(ascending=False)
     pick = list(expo.index[::max(len(expo) // 6, 1)][:3]) if a.official else list(expo.index[::6][:3])     # by rank of exposure: chosen without looking at the result
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 5.2), gridspec_kw={"height_ratios": [2.0, 1], "hspace": 0.06, "wspace": 0.2}, sharex="col")
-    numbers = {**a.sample, "examples": {}}
+    fig, axes = plt.subplots(3, 3, figsize=(13.2, 6.1), gridspec_kw={"height_ratios": [2.0, 1, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
+    numbers = {**a.sample, "examples": {}, "errors": "data: counting; official: STAT_ERR of hebkgmap (statistics and its systematic term), channels of a bin in quadrature; ours: SYS_ERR of the product; in quadrature"}
+    chi_of = lambda o, k: float(np.mean((spec[o]["obs"] - spec[o][k]) ** 2 / (spec[o]["obs"] + spec[o][f"{k}_err"] ** 2)))  # noqa: E731
     for j, o in enumerate(pick):
-        top, bot = axes[0, j], axes[1, j]
+        top, mid_, bot = axes[0, j], axes[1, j], axes[2, j]
         ob, of, ou, ex = spec[o]["obs"], spec[o]["official"], spec[o]["ours"], spec[o]["exposure"]
         top.errorbar(mid, ob / ex / width, np.sqrt(ob) / ex / width, xerr=width / 2, fmt="none", lw=0.9, color=INK, label="实测", zorder=3)
         top.step(kev, np.r_[of, of[-1]] / ex / np.r_[width, width[-1]], where="post", color=OFF, lw=1.5, label="官方模型 (hebkgmap)")
         top.step(kev, np.r_[ou, ou[-1]] / ex / np.r_[width, width[-1]], where="post", color=OURS, lw=1.5, label="本模型")
-        top.set_xscale("log")
+        for ax_ in (top, mid_, bot):
+            ax_.set_xscale("log")
         top.set_yscale("log")
-        bot.set_xscale("log")
-        chi = delchi(bot, mid, ob, np.sqrt(ob), [("official", of, OFF), ("ours", ou, OURS)], (lambda v: v * 1.012, lambda v: v * 0.988))
+        chi = panels(mid_, bot, mid, ob, np.sqrt(ob), [("official", of, OFF, spec[o]["official_err"]), ("ours", ou, OURS, spec[o]["ours_err"])], (lambda v: v * 1.012, lambda v: v * 0.988))
         bot.set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"])
         bot.set_xlabel("能量 (keV)")
         rms = {k: float(np.sqrt(np.mean((100 * (ob / mo - 1)) ** 2))) for k, mo in (("official", of), ("ours", ou))}
         numbers["examples"][o] = {"exposure_s": float(ex), **{f"rms_{k}": v for k, v in rms.items()}, **{f"chi2_{k}": v for k, v in chi.items()}}
-        top.set_title(f"{o}，{ex / 1e3:.1f} ks\n$\\chi^2$/道：官方 {chi['official']:.1f}，本模型 {chi['ours']:.1f}", fontsize=10.5, loc="left")
-        for ax_ in (top, bot):
+        top.set_title(f"{o}，{ex / 1e3:.1f} ks\n残差均方根 官方 {rms['official']:.1f}% 本模型 {rms['ours']:.1f}%｜$\\chi^2$/道 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
+        for ax_ in (top, mid_, bot):
             ax_.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         if j == 0:
             top.set_ylabel("计数率 (s$^{-1}$ keV$^{-1}$)")
-            bot.set_ylabel("(实测 − 模型)/误差")
+            mid_.set_ylabel("比值 − 1 (%)")
+            bot.set_ylabel("残差/误差 ($\\sigma$)")
             top.legend(loc="upper right", fontsize=9.5)
     # every observation: chi2 per bin of its spectrum, the residual of the 26-100 keV level, and of each of the 39 bins
     lev = {k: np.array([100 * (spec[o]["obs"][lo].sum() / spec[o][k][lo].sum() - 1) for o in ids]) for k in ("official", "ours")}
@@ -344,10 +378,12 @@ def spectra(a):
         numbers[f"level_{k}"] = {"mean": float(lev[k].mean()), "sd": float(lev[k].std(ddof=1)), "largest": float(np.abs(lev[k]).max()),
                                  "rms": float(np.sqrt(np.mean(lev[k] ** 2))), "beyond_range": int((np.abs(lev[k]) >= span).sum())}
         per_bin = np.array([100 * (spec[o]["obs"] / spec[o][k] - 1) for o in ids])
-        chi2 = np.array([np.mean((spec[o]["obs"] - spec[o][k]) ** 2 / spec[o]["obs"]) for o in ids])
+        chi2 = np.array([chi_of(o, k) for o in ids])
+        stated = np.array([100 * spec[o][f"{k}_err"] / spec[o][k] for o in ids])
         numbers[f"bins_{k}"] = {"rms_all": float(np.sqrt(np.nanmean(per_bin ** 2))), "mean_by_bin": [float(v) for v in np.nanmean(per_bin, axis=0)],
-                                "chi2_median": float(np.median(chi2)), "chi2_mean": float(chi2.mean())}
-    numbers["chi2_smaller_with_ours"] = int(sum(np.mean((spec[o]["obs"] - spec[o]["ours"]) ** 2 / spec[o]["obs"]) < np.mean((spec[o]["obs"] - spec[o]["official"]) ** 2 / spec[o]["obs"]) for o in ids))
+                                "chi2_median": float(np.median(chi2)), "chi2_mean": float(chi2.mean()), "stated_error_median": float(np.median(stated)),
+                                "chi2_counting_median": float(np.median([np.mean((spec[o]["obs"] - spec[o][k]) ** 2 / spec[o]["obs"]) for o in ids]))}
+    numbers["rms_smaller_with_ours"] = int(sum(np.mean((spec[o]["obs"] / spec[o]["ours"] - 1) ** 2) < np.mean((spec[o]["obs"] / spec[o]["official"] - 1) ** 2) for o in ids))
     numbers["per_observation"] = {o: {"official": float(lev["official"][i]), "ours": float(lev["ours"][i]), "exposure_s": float(spec[o]["exposure"])} for i, o in enumerate(ids)}
     ax.axvline(0, color=INK, lw=0.7)
     ax.set_xlabel("每次观测 26–100 keV 的残差 (%)")

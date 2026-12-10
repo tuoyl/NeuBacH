@@ -53,7 +53,7 @@ try:
     left = list((sp or {}).get("left_out", {}).get("observations", []))
     product = bool(sp) and str(sp.get("ours", "")).startswith("the default product")
     ours_note = "本模型：交付的默认产品（高能段约束随时间的变化、地球遮挡时段校正水平），在官方好时间内生成，每次观测由没见过它的拟合来预测" if product else "本模型：统一模型（基线 0050）的直接输出，三折交叉预测"
-    delchi_note = "下栏同 XSPEC 的 delchi：(实测 − 模型)/实测的计数误差，每点的误差棒为 1。"
+    delchi_note = "中栏：实测/模型 − 1；下栏同 XSPEC 的 delchi：残差除以误差。误差 = 实测的计数误差与模型文件自带误差的平方和开方。"
 
     def stat(s, x, y, w, h, label, big, sub, small=None, big_size=40):
         d.card(s, x, y, w, h, fill=WHITE)
@@ -97,17 +97,17 @@ try:
         s = new("能谱直接对比：官方好时间内，同样的时间")
         d.picture(s, fig("spectra"), 24, 100, 912, 372)
         T(s, 24, 66, 912, 28, [[((f"各能道残差的均方根 {sp['bins_official']['rms_all']:.1f}% → {sp['bins_ours']['rms_all']:.1f}%（含计数涨落）；" if "bins_official" in sp else ""), {}), (f"每次观测整体水平偏差的弥散 {sp['level_official']['sd']:.1f}% → {sp['level_ours']['sd']:.1f}%", {"color": ORANGE, "bold": True})]], size=16)
-        chi = (f"每次观测能谱的 χ²/道（中位数）：官方 {sp['bins_official']['chi2_median']:.1f}，本模型 {sp['bins_ours']['chi2_median']:.1f}；{sp['observations']} 次观测里 {sp['chi2_smaller_with_ours']} 次本模型的更小。" if "chi2_smaller_with_ours" in sp else "")
+        chi = (f"模型自带误差（每道，中位数）：官方 {sp['bins_official']['stated_error_median']:.1f}%，本模型 {sp['bins_ours']['stated_error_median']:.1f}%；χ²/道（中位数）：{sp['bins_official']['chi2_median']:.1f}，{sp['bins_ours']['chi2_median']:.1f}；{sp['observations']} 次观测里 {sp['rms_smaller_with_ours']} 次本模型的残差更小。" if "rms_smaller_with_ours" in sp else "")
         T(s, 24, 480, 912, 44, [[("三次观测按曝光排序等间隔取，不挑结果。橙：官方模型；蓝：本模型；黑：实测。", {}), (delchi_note, {}), (chi, {"bold": True, "color": NAVY}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
-        d.notes(s, src_note + "。" + ours_note + "。χ² 只用实测的计数误差，不含模型自己给的误差，所以两个模型都远大于 1；它在这里只用来比较两个模型。")
+        d.notes(s, src_note + "。" + ours_note + "。误差的取法：官方本底谱用 hebkgmap 写出的 STAT_ERR（含盲探测器的统计和它自己的系统误差项），合并能道时平方相加，与 XSPEC 分组时相同；本模型用产品的 SYS_ERR。官方模型的残差与它自己给的误差基本相符；本模型的残差和给出的误差都更小。")
 
         # ------------------------------------------------------------ light curves
         s = new("光变直接对比：26–100 keV，64 s 一点")
         d.picture(s, fig("curves"), 24, 100, 912, 372)
         p = cu["pooled"]
         T(s, 24, 66, 912, 28, [[("本模型逐秒跟随粒子环境，没有网格边界处的台阶：", {}), (f"64 s 残差 {p['rms_official']:.1f}% → {p['rms_ours']:.1f}%（计数涨落本身 {p['poisson']:.1f}%）", {"color": ORANGE, "bold": True})]], size=16)
-        T(s, 24, 480, 912, 44, [[(f"{p['observations']} 次观测、{p['blocks']} 个时间点合计" + (f"，χ²/点：官方 {p['chi2_official']:.1f}，本模型 {p['chi2_ours']:.1f}" if "chi2_official" in p else "") + "。", {"bold": True, "color": NAVY}), (delchi_note, {}), ("官方模型按 5°×5° 经纬度网格查表并用盲探测器定标，网格之间和盲探测器统计不足时出现台阶和整体偏移。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
-        d.notes(s, src_note + "。" + ours_note + "。")
+        T(s, 24, 480, 912, 44, [[(f"{p['observations']} 次观测、{p['blocks']} 个时间点合计" + (f"；模型自带误差：官方 {p['stated_error_official']:.1f}%，本模型 {p['stated_error_ours']:.1f}%；χ²/点：{p['chi2_official']:.1f}，{p['chi2_ours']:.1f}" if "stated_error_official" in p else "") + "。", {"bold": True, "color": NAVY}), (delchi_note, {}), ("官方模型按 5°×5° 经纬度网格查表并用盲探测器定标，网格之间和盲探测器统计不足时出现台阶和整体偏移。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        d.notes(s, src_note + "。" + ours_note + "。误差的取法：官方本底光变用 hebkgmap 写出的 Error，它按 16 s 一个点给出（盲探测器在这 16 s 里的统计），点之间取作独立，64 s 一点含 4 个；本模型用产品的 BKG_SYS（按 128 s 的点标定，用在 64 s 上）。阴影是各自的误差带。")
 
         # ------------------------------------------------------------ usable time
         sv = tm.get("server")
