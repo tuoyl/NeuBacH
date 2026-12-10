@@ -8,7 +8,8 @@
 # Crab; the counts of the table times that strength, for the share of the smoothing window in which the target is in
 # view, are subtracted from the ten CsI monitors, and predict.py runs again with those rows. The table is measured on
 # the Crab (default scripts/m2/crab_in_csi_v2.json): it holds for a source with the Crab's spectrum; for another
-# spectrum it is not validated. Blank sky and weak sources get a strength near zero and do not change.
+# spectrum it is not validated. Blank sky gets a strength near zero: on three forward observations -0.011 to +0.005 Crab
+# and a background changed by less than 0.005 % (out/harness/source_pass/checks.json).
 # Written to the work directory: source_rows.parquet, predictions_source.parquet (scripts/harness/alone_join.py takes
 # it in place of predictions.parquet when it is there), logs/source_in_csi.log, logs/predict_source.log.
 set -e
