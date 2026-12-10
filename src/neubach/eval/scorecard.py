@@ -330,15 +330,33 @@ def chi2_counts(observed: np.ndarray, background: np.ndarray, covariance: np.nda
     return float(d @ np.linalg.solve(F.variance(background, 0.0, covariance), d))
 
 
+def stated_level_error(background: np.ndarray, covariance: np.ndarray, band: slice = BANDS["26-100"]) -> float:
+    """The 1 sigma that the covariance of a background file states for the level of a band (fraction of the background)."""
+    w = np.asarray(background, float)[band]
+    w = w / w.sum()
+    return float(np.sqrt(w @ np.asarray(covariance, float)[band, band] @ w))
+
+
+def level_pull(level: np.ndarray, stated: np.ndarray, counting: np.ndarray, keep: np.ndarray) -> float:
+    """Root mean square of level / (stated error and counting error in quadrature) over the observations kept: 1 if the
+    level error the product states for an observation is true, above 1 if it is too small. NaN below 3 observations."""
+    keep = np.asarray(keep, bool)
+    if keep.sum() < 3:
+        return float("nan")
+    z = np.asarray(level, float)[keep] / np.hypot(np.asarray(stated, float)[keep], np.asarray(counting, float)[keep])
+    return float(np.sqrt(np.mean(z ** 2)))
+
+
 def read_blank(directory: Path, obsids) -> dict:
     """What the files of a case say per observation."""
-    out = {k: [] for k in ("o", "b", "chi2", "exposure", "good", "flags", "applied", "outside", "lc")}
+    out = {k: [] for k in ("o", "b", "chi2", "exposure", "good", "flags", "applied", "outside", "lc", "level_err")}
     for obsid in obsids:
         p = PB.read(directory / f"{obsid}_he_bkg.pha")
         chk = json.load(open(directory / f"{obsid}_he_check.json"))
         lc = LC.read(directory / f"{obsid}_he_lc.fits")["26-100"]
         out["o"].append(p["observed"]), out["b"].append(p["background"]), out["exposure"].append(p["exposure"])
         out["chi2"].append(chi2_counts(p["observed"], p["background"], p["covariance"]))
+        out["level_err"].append(stated_level_error(p["background"], p["covariance"]))
         out["good"].append(chk["time"]["official_good_time"]), out["flags"].append(len(chk["flags"]))
         out["applied"].append(bool(chk.get("occultation", {}).get("applied", False)))
         out["outside"].append(float(chk.get("occultation", {}).get("outside_training", 0.0) or 0.0))
@@ -405,6 +423,11 @@ def blank_metrics(card: Card, prefix: str, obsids: list, r: dict, usable: bool, 
                         ("worst", "the observation whose level is furthest off")):
         card.add(f"{prefix}.obs_{name}_26-100", lambda i, name=name: single_observation(lev[i], fl[i])[name], obsids, unit="%", better="lower", criterion="level",
                  label=f"{label}, 26-100 keV, unflagged observations")
+    # is the level error that the file states for an observation true (H28; before, only scripts/deliver/facts.py read it)
+    se, ce = np.asarray(r.get("level_err", np.full(len(ob), np.nan)), float), np.sqrt(ob) / bb       # absent in hand-built inputs (tests)
+    for name, sel, label in ((("obs_pull_26-100", ~fl, "unflagged"), ("obs_pull_flagged_26-100", fl, "flagged")) if "level_err" in r else ()):
+        card.add(f"{prefix}.{name}", lambda i, sel=sel: level_pull(ob[i] / bb[i] - 1, se[i], ce[i], sel[i]), obsids, unit="", better="target", target=1.0,
+                 criterion="errors", label=f"level of an observation over the error stated for it (rms), 26-100 keV, {label} observations")
     # shape with the level taken out: the 64-73 keV bins against their neighbours, and the low against the high bins
     for name, a, c, label in (("line", SRC.LINE, SRC.SIDE, "64-73 keV against its neighbours"), ("tilt", slice(0, 8), slice(16, 30), "27-50 against 73-154 keV")):
         oa, ba, oc, bc = o[:, a].sum(1), b[:, a].sum(1), o[:, c].sum(1), b[:, c].sum(1)
