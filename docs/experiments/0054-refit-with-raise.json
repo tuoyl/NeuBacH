@@ -1,0 +1,214 @@
+{
+ "id": "0054",
+ "line": "L8",
+ "title": "The unified model fitted again with the first three months after the orbit raise (2025-03 to 05) in the fit; judged on the next three",
+ "hypothesis": "The excess of the predicted background above 73 keV after the raise of 2025-03 (model too high: on the released observations from 2025-06-01 on the reference has trees.bias_154-258 -1.824 +- 0.217 (n 25), trees.bias_102-154 -1.412 +- 0.198 (n 25), product.bias_102-154 -1.028 +- 0.114 (n 26), product.bias_154-258 -0.873 +- 0.166 (n 26) %) is one regime that the model's existing terms carry once three months of it are in the fit. No claim on which term is wrong (H18: the mechanism is unknown).",
+ "mechanism": "None is claimed. What the registered readings of H18 give: after the raise the residual above 73 keV is a step from the first month (August minus March -0.27 +- 0.63), smooth in energy, the same within three hours of the SAA and at every rigidity. A step that does not grow is something a fit that has seen three months of it can take up with the terms it has (the weights of the dose states, the exponents of the monitors, the constant, the network of the geometry); a refit corrects both suspected errors (the term that follows the CsI and blind monitors, the 19 h to 19 d states) at once without saying which. This is the operating rule the user accepted on 2026-12-10 (after a change of orbit, refit before use above 73 keV), untested until now. What it implies besides the targets: the training period and the Crab do not move beyond the gate's noise (35 observations are added to 735); the 64-73 keV line region of 06 to 08 may go UP (worse), because the first three months have it at -0.87 +- 0.15 % in the default product while 06 to 08 have it positive.",
+ "change": "No change of src. Recipe scripts/m2/recipes/refit_with.sh with scripts/m2/recipes/refit_inputs.py, committed in fc3ce4c before any fit: the recipe of E:/NeuBacH/m2_allm1 (the 16 fits of 0043 with the options of its fits/*/log.json: seeds 0 to 3, three folds and all, 120 epochs, last epoch, 27 monitors, --monitor-activation csi_b,self_csi,blind_, --occulted 3; cross-predictions with the two rows files; Crab predictions as 0050 with the rows of source_in_csi.py; reference of the products and all calibrations by forward_all.sh and calibrate.sh). Only the list of the fit changes: the cache of the fits (E:/NeuBacH/inputs_v1/cache_all_lcs2) gets the seconds of the 35 released_forward observations that start before 2025-06-01 = mission second 423360000 appended (from E:/NeuBacH/fwd25/work/cache, the inputs new_observations.sh made for the release; 577909 s). Their folds: in order of start, blocks of five, fold = block mod 3 (15 / 10 / 10), the rule of the trees applied to them on their own. The validation blocks of fit.py (every ninth block of five in time, held out of the fit) follow the same rule over the longer list. The calibrations stay on the blank sky of the reference (cross-predictions of the 735 observations of the tree root), so the four baseline suites are judged row by row. Command: sh scripts/m2/recipes/refit_with.sh E:/NeuBacH/fwd25/work 423360000 E:/NeuBacH/m2_alln1 m2alln1 E:/NeuBacH/refit54. New root E:/NeuBacH/m2_alln1, Crab E:/NeuBacH/crab_m2alln1 and crab_new_m2alln1; the 26 observations from 2025-06-01 on are predicted forward by the fit on everything (E:/NeuBacH/m2_alln1/new/predictions.parquet); no second of them enters a fit or a calibration. Config docs/experiments/0054-refit-with-raise.config.json (the reference's with the names of the roots changed), run D:/NeuBacH/runs/0054-refit-with-raise, judged against the reference run D:/NeuBacH/runs/0054-reference-unified (config docs/experiments/0054-reference.config.json: the baseline's four suites, which repeat D:/NeuBacH/runs/0052-unified-against-trees, and blank_raise_late). The evaluator also reads the gate against 0052 itself on the four guarded suites.",
+ "targets": [
+  {
+   "metric": "blank_raise_late.trees.bias_154-258",
+   "by": 1.0,
+   "note": "reference -1.824 +- 0.217 (n 25); the mentor's requirement"
+  },
+  {
+   "metric": "blank_raise_late.trees.bias_102-154",
+   "by": 0.8,
+   "note": "reference -1.412 +- 0.198 (n 25)"
+  },
+  {
+   "metric": "blank_raise_late.product.bias_102-154",
+   "by": 0.5,
+   "note": "reference -1.028 +- 0.114 (n 26)"
+  },
+  {
+   "metric": "blank_raise_late.product.bias_154-258",
+   "by": 0.4,
+   "note": "reference -0.873 +- 0.166 (n 26)"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank_raise_late.product.bias_73-102",
+   "within": 0.227,
+   "side": "worse",
+   "note": "reference -0.447 +- 0.113 (n 26); width twice its error. The reading of the user's rule below asks |value| <= 0.5; as a control it must not get worse."
+  },
+  {
+   "metric": "blank_raise_late.product.bias_26-100",
+   "within": 0.217,
+   "side": "worse",
+   "note": "reference -0.008 +- 0.109 (n 26); width twice its error. The level of the band the products are used in."
+  },
+  {
+   "metric": "blank_raise_late.product.bias_64-73",
+   "within": 0.323,
+   "side": "worse",
+   "note": "reference +0.432 +- 0.161 (n 26); width twice its error. SIGNED PREDICTION: may go up (worse). The first three months have this row at -0.87 +- 0.15 in the default product and 06 to 08 at a positive value; a fit that learns the first three may push the later ones up. Beyond the width it fails as any control."
+  },
+  {
+   "metric": "blank_raise_late.product.sigma_26-100",
+   "within": 0.136,
+   "side": "worse",
+   "note": "reference +0.597 +- 0.068 (n 26); width twice its error. Scatter of the level between observations."
+  },
+  {
+   "metric": "blank_raise_late.product.chi2_dof",
+   "within": 0.16,
+   "side": "worse",
+   "note": "reference +1.421 +- 0.080 (n 26); width twice its error. Truth of the stated errors."
+  },
+  {
+   "metric": "blank_raise_late.product_level.bias_35-50",
+   "within": 0.394,
+   "side": "worse",
+   "note": "reference +1.042 +- 0.197 (n 26); width twice its error. The level-tied mode moves the error above 73 keV into 35-64 keV (mentor 8); the refit must not make that worse."
+  }
+ ],
+ "controls_note": "All six are read on one side (side: worse), as the addendum of review 4 read the named rows of 0053: the hypothesis itself moves the residual of 06 to 08 towards zero, so a two-sided width would fail the card for the change it asks for. Widths are twice the bootstrap error of the same row in the reference run, read from its scorecard.json (out/harness/0054/reference_numbers.json). The four guarded suites (blank, blank_new, crab_tested, crab_after) are judged by the full gate; a guarded row that is worse is a trade-off for the user, and nothing is adopted by exception. 'The two old development cuts must not get worse' is not part of this card (mentor 8: adding observations of 2025 does not change fits that end in 2022 and 2023).",
+ "readings": [
+  {
+   "name": "the user's rule, 73-102 keV: |blank_raise_late.product.bias_73-102| of the candidate run",
+   "threshold": 0.5,
+   "error": 0.113,
+   "note": "reference -0.447 +- 0.113 (n 26). Pass: absolute value at most 0.5 %"
+  },
+  {
+   "name": "the user's rule, 102-154 keV: |blank_raise_late.product.bias_102-154| of the candidate run",
+   "threshold": 0.5,
+   "error": 0.114,
+   "note": "reference -1.028 +- 0.114 (n 26). Pass: absolute value at most 0.5 %"
+  },
+  {
+   "name": "the user's rule, 154-258 keV: |blank_raise_late.product.bias_154-258| of the candidate run",
+   "threshold": 0.5,
+   "error": 0.166,
+   "note": "reference -0.873 +- 0.166 (n 26). Pass: absolute value at most 0.5 %"
+  }
+ ],
+ "reported_only": "After the verdict, selected from nothing: (a) the residual of 06 to 08 month by month, reference and candidate (scripts/harness/refit_report.py on the two runs, suite blank_raise_late); (b) the cross-predicted residual of 03 to 05 per band: the 35 observations in the fit, each predicted by the fold fits that left it out (E:/NeuBacH/m2_alln1/new/cross.parquet), through the scorecard (config docs/experiments/0054-report-early.config.json, suite blank_raise_early_cross, run D:/NeuBacH/runs/0054-report-early), next to the same observations predicted forward by the reference (D:/NeuBacH/runs/raise-reference-unified). The calibrations of the root are not cross-validated for these 35 observations only in so far as the fits on everything enter them: they are made on the 735 observations of the reference.",
+ "stop_rule": "Mentor 8, as written. Targets and controls pass and the three readings pass: L8 pauses after this one round; the second round stays in reserve until sealed_forward_2 has data or a second change of orbit is in hand; the delivered fit is the frozen recipe fitted through 2025-08. Targets pass and a guarded row of the training period is worse: a trade-off, to the user. Targets missed or a reading above 0.5: the user's operating rule is not confirmed; that overturns a premise and goes to the user and to the mentor; the fit to 2025-02 stays. A structural second card only if the per-observation reading of H23 (script and thresholds committed first) confirms C'. No third round. On a gate reject nothing is adopted by exception. THE TEST IS NOT BLIND: every month of 06 to 08 has been read with the reference model (runs below). A pass reads 'after this raise, a refit with three months restores +-0.5 % in the next three', not 'a refit cures any change of orbit'.",
+ "observations_change": false,
+ "mentor_conditions": [
+  {
+   "condition": "Hypothesis. The excess above 73 keV after the raise is one regime that the model's existing terms carry once three months of it are in the fit. No claim on which term is wrong.",
+   "status": "met"
+  },
+  {
+   "condition": "Change. The recipe of m2_allm1 with every setting frozen (monitors, epochs, seeds, folds, calibrations) and committed as a script before the fit. Only the list changes: the released_forward observations that start before 2025-06-01 are added.",
+   "status": "met",
+   "note": "fc3ce4c. The folds of the 735 observations are those of the reference; the 35 new ones get folds by the same rule on their own. The calibrations keep the reference's sample of observations."
+  },
+  {
+   "condition": "Test suite. blank_raise_late: the released observations from 2025-06-01 on (26 in the product, 25 in the direct output).",
+   "status": "met",
+   "note": "reference run: product n 26, direct output n 25"
+  },
+  {
+   "condition": "Reference. U0 scored on that suite, committed before the candidate's predictions exist. That run sets the numbers.",
+   "status": "met",
+   "note": "D:/NeuBacH/runs/0054-reference-unified; its numbers are in this card, registered and committed before the refit starts"
+  },
+  {
+   "condition": "Targets: trees.bias_154-258 better by at least 1.0; trees.bias_102-154 by at least 0.8; product.bias_102-154 by at least 0.5; product.bias_154-258 by at least 0.4.",
+   "status": "met"
+  },
+  {
+   "condition": "Reading of the user's rule: product.bias_73-102, bias_102-154, bias_154-258, absolute value at most 0.5.",
+   "status": "met"
+  },
+  {
+   "condition": "Controls, width twice the reference error: product.bias_73-102, product.bias_26-100, product.bias_64-73 (with a signed prediction), product.sigma_26-100, product.chi2_dof, product_level.bias_35-50.",
+   "status": "met",
+   "note": "read on one side (not worse by more than the width), as the addendum of review 4; see controls_note"
+  },
+  {
+   "condition": "Baseline suites. blank, blank_new, crab_tested and crab_after from the refit's cross-predictions, judged by the full gate against the baseline run 0052-unified-against-trees. A guarded row that is worse is a trade-off for the user; nothing is adopted by exception.",
+   "status": "met",
+   "note": "the reference run repeats the four suites of 0052 with the same configuration so that one judgment holds targets and guards; the evaluator also judges against 0052 itself"
+  },
+  {
+   "condition": "Report only. The cross-predicted residual of 03 to 05 per band; 06 to 08 month by month.",
+   "status": "met"
+  },
+  {
+   "condition": "To be written in the card. Every run that has shown 06 to 08 (the H18 readings, the two raise references, my two readings). The test is not blind. A pass reads 'after this raise, a refit with three months restores +-0.5 % in the next three', not 'a refit cures any change of orbit'.",
+   "status": "met"
+  },
+  {
+   "condition": "harness/budget.jsonl has no usage reading since 14 % weekly and 27 % Fable. Take one before 0054.",
+   "status": "met",
+   "note": "17 % and 33 %, in fc3ce4c"
+  }
+ ],
+ "mentor_review": "docs/reviews/2026-12-10-mentor-8.md",
+ "runs_before_registration": [
+  {
+   "what": "sealed run 3: the 61 observations (then sealed_forward, 2025-03 to 08) scored with the unified model and the trees by the evaluator; only the summary rows were read (sealed_read.py)",
+   "files": [
+    "out/harness/sealed-0003/card_U0_vs_T.txt"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "H18 (a) and (b): forward_bands.py, state_range.py and forward_inertia.py on development scorecards and the summary rows of sealed run 3",
+   "files": [
+    "out/harness/forward-bands.json",
+    "out/harness/state-range.json",
+    "out/harness/forward-inertia.json"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "the released set scored with the reference model U0, all six months (suite blank_raise): D:/NeuBacH/runs/raise-reference-unified",
+   "files": [
+    "D:/NeuBacH/runs/raise-reference-unified/scorecard.json"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "the released set scored with the trees of the former baseline, all six months: D:/NeuBacH/runs/raise-reference-trees",
+   "files": [
+    "D:/NeuBacH/runs/raise-reference-trees/scorecard.json"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "H18 readings 1 to 7 on the released set with U0 (raise_readings.py: time since the SAA, month by month, rigidity, bins, term by term, the factor each term needs, the monitors); readings 6 and 7 were added after the data were open",
+   "files": [
+    "out/harness/raise-readings.json",
+    "out/harness/fwd25/readings.out"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "the mentor's two readings in review 8 on the per-observation rows of the raise reference (the step by rigidity; the monitors at the two old cuts) and its arithmetic of the reference rows of this card",
+   "files": [
+    "docs/reviews/2026-12-10-mentor-8.md"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "refit_inputs.py tried on a small development cache (E:/NeuBacH/dry54/work3/cache) with the released inputs: checks of shapes and folds only, no fit and no prediction",
+   "files": [
+    "E:/NeuBacH/scratch54/try2/folds.parquet"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "refit_report.py tried on D:/NeuBacH/runs/raise-reference-unified (suite blank_raise): monthly means of U0 for 2025-03 to 08, printed; the output files were removed",
+   "no_file": "a try of the report script on a run already listed; its json and figure were deleted",
+   "when": "2026-12-10T15:10:00",
+   "emulation": false
+  },
+  {
+   "what": "the reference of this card: U0 on the four baseline suites and on blank_raise_late, D:/NeuBacH/runs/0054-reference-unified; every number of this card comes from it",
+   "files": [
+    "D:/NeuBacH/runs/0054-reference-unified/scorecard.json",
+    "out/harness/0054/reference_numbers.json"
+   ],
+   "emulation": false
+  }
+ ],
+ "cost": "16 fits (about 2 min each on the GPU), predictions and all calibrations (about 1.5 h in all), one scorecard of five suites and the gate by the evaluator; after the verdict one small scorecard and the report script."
+}

@@ -1,0 +1,265 @@
+"""python build.py <template.pptx> <out.pptx> <figures dir> : the stage report of the AI background model in the deck's form."""
+import json
+import os
+import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from deck import CYAN, DARK, INK, MUTED, NAVY, ORANGE, PALE, PILL, WHITE, Deck  # noqa: E402
+
+src, out, figs = sys.argv[1], sys.argv[2], sys.argv[3]
+RUN = "D:/NeuBacH/runs/0052-unified-against-trees"
+work = os.path.splitext(out)[0] + ".work.pptx"
+shutil.copyfile(src, work)
+d = Deck(work)
+T = d.text
+CR = chr(13)
+
+
+def numbers(name):
+    p = os.path.join(figs, name + ".json")
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
+
+
+SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍，空天区上本底水平和光变的残差约减半；"),
+           ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周52个实验。")]
+
+
+def fig(name):
+    p = os.path.join(figs, name + ".png")
+    return p if os.path.exists(p) else None
+
+
+try:
+    lay = d.layout(15)
+    # keep the outline of section 3 (slide 14), the problem slide (15) and the summary (17)
+    for i in range(d.pres.Slides.Count, 0, -1):
+        if i not in (14, 15, 17):
+            d.pres.Slides(i).Delete()
+    at = 3                                                # new slides go before the summary
+
+    def new(title):
+        global at
+        s = d.slide(at, title, lay)
+        at += 1
+        return s
+
+    card = json.load(open(os.path.join(RUN, "scorecard.json"), encoding="utf-8"))["metrics"]
+    M = lambda k: card[k]["value"]  # noqa: E731
+    sp, cu, tm = numbers("spectra"), numbers("curves"), numbers("time")
+    recomputed = bool(sp) and sp.get("source_of_official") != "server"
+    src_note = "官方模型的数字：" + ("本机按 hebkgmap 源码复算（待换成服务器上 hxmtsoft v2.07 的真实输出）" if recomputed else "服务器上 hxmtsoft v2.07 的真实输出")
+
+    def stat(s, x, y, w, h, label, big, sub, small=None, big_size=40):
+        d.card(s, x, y, w, h, fill=WHITE)
+        T(s, x + 10, y + 8, w - 20, 22, label, size=13, color=MUTED, bold=True)
+        T(s, x + 10, y + 34, w - 20, 62, big, size=big_size, color=NAVY, bold=True, anchor=3)
+        T(s, x + 10, y + 102, w - 20, h - 108, sub, size=12, color=INK, spacing=1.12, after=3)
+
+    # ---------------------------------------------------------------- is it better
+    if sp and cu and tm:
+        s = new("新模型比官方模型好吗：在空天区上，是的")
+        T(s, 24, 66, 912, 28, [[("空天区的真值已知（观测到的就是本底）：", {}), ("把两个模型放在同样的秒上，和实测直接比", {"color": ORANGE, "bold": True})]], size=16)
+        w, g, y, h = 219, 12, 104, 172
+        arrow = lambda a, b: [[(f"{a:.1f}%", {"color": ORANGE}), (" → ", {"color": MUTED, "size": 26}), (f"{b:.1f}%", {"color": NAVY})]]  # noqa: E731
+        stat(s, 24, y, w, h, "可用时间", [[("×", {"size": 28}), (f"{tm['ratio_of_sums']:.1f}", {})]],
+             ["官方好时间 → 本模型可用时间", f"{tm['observations']} 次空天区观测，2017–2025 年每年都在 2 倍左右"], big_size=48)
+        stat(s, 24 + (w + g), y, w, h, "本底水平（26–100 keV）", arrow(sp["level_official"]["sd"], sp["level_ours"]["sd"]),
+             ["每次观测整体偏差的弥散", f"官方 → 本模型；{sp['observations']} 次观测，同样的秒"], big_size=30)
+        stat(s, 24 + 2 * (w + g), y, w, h, "光变（64 s 一点）", arrow(cu["pooled"]["beyond_noise_official"], cu["pooled"]["beyond_noise_ours"]),
+             ["残差里超出计数涨落的部分", f"官方 → 本模型；{cu['pooled']['blocks']} 个时间点"], big_size=30)
+        stat(s, 24 + 3 * (w + g), y, w, h, "误差是否真实", [[("χ²/dof ", {"size": 20, "color": MUTED}), (f"{M('blank.product.chi2_dof'):.2f}", {})]],
+             ["误差与实际残差相符", f"注入 10 mCrab 假源：偏差 {M('blank.product.inject_10.bias'):.2f}σ"], big_size=34)
+        d.card(s, 24, 290, 566, 234, fill=PALE, shadow=False)
+        T(s, 36, 298, 540, 26, "交付形态（默认产品）在全部检验观测上的成绩", size=15, bold=True, color=NAVY)
+        T(s, 36, 330, 544, 190, [
+            [("本底水平弥散 ", {}), (f"{M('blank.product.sigma_26-100'):.2f}%", {"bold": True, "color": NAVY}), (f"（2017–2020，291 次）、", {}), (f"{M('blank_new.product.sigma_26-100'):.2f}%", {"bold": True, "color": NAVY}), ("（2020–2025，403 次）", {})],
+            [("64–73 keV 线区的弥散 ", {}), (f"{M('blank.product.sigma_64-73'):.2f}%", {"bold": True, "color": NAVY}), ("；整体偏差 ", {}), (f"{M('blank.product.bias_26-100'):+.2f}%", {"bold": True, "color": NAVY})],
+            [("新增时段的光变误差同样真实：z = ", {}), (f"{M('blank.product.lc_z_added'):.2f}", {"bold": True, "color": NAVY}), ("（好时间内 ", {}), (f"{M('blank.product.lc_z_good'):.2f}", {}), ("）", {})],
+            [("不再靠盲探测器定水平：", {"bold": True, "color": NAVY}), ("盲探测器只用来给出“超出适用范围”的标记", {})],
+            [("16 项事先定下的验收标准，达标 ", {}), ("12 项", {"bold": True, "color": NAVY}), ("；每次观测都由没见过它的拟合来预测", {})]], size=14, color=INK, bullet=True, after=9)
+        T(s, 36, 498, 544, 20, "上排第 2、3 个数字里" + src_note, size=10, color=MUTED)
+        d.card(s, 602, 290, 334, 234, fill=DARK)
+        T(s, 616, 298, 306, 26, "还不够好的地方", size=15, bold=True, color=CYAN)
+        T(s, 616, 330, 310, 190, [
+            f"Crab 上 4 项标准未达标：能谱拟合 χ²/dof {M('crab_tested.product.chi2_dof'):.2f}（要求 ≤1.2），2020 年后的 Crab {M('crab_after.product.chi2_dof'):.1f}（要求 ≤1.5）",
+            "2025-03 抬轨后的半年，73 keV 以上本底高估约 1%：需并入新数据重拟合（正在检验）",
+            "封存集上 49 项变好、8 项受保护的指标变差：作为取舍接受，已记录在案"], size=13, color=WHITE, bullet=True, after=9)
+        d.notes(s, src_note + "。本模型：统一模型（基线 0050）的直接输出，三折交叉预测；默认产品的数字来自基线评分卡 " + RUN + "。"
+                + (f" 有 1 次观测（{', '.join(sp['left_out']['observations'])}）处于短脉冲状态，本模型的产品会标记并剔除，两个模型都不计入。" if sp.get("left_out", {}).get("observations") else ""))
+
+        # ------------------------------------------------------------ spectra
+        s = new("能谱直接对比：官方好时间内，同样的秒")
+        d.picture(s, fig("spectra"), 24, 100, 912, 372)
+        T(s, 24, 66, 912, 28, [[("各能道的残差从官方的 2–4% 降到约 1%；", {}), (f"每次观测的整体水平偏差从 {sp['level_official']['sd']:.1f}% 降到 {sp['level_ours']['sd']:.1f}%", {"color": ORANGE, "bold": True})]], size=16)
+        T(s, 24, 480, 912, 44, [[("三次观测按曝光排序每隔六个取一个，不挑结果。", {}), ("橙：官方模型；蓝：本模型（交叉预测）；黑：实测。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        d.notes(s, src_note)
+
+        # ------------------------------------------------------------ light curves
+        s = new("光变直接对比：26–100 keV，64 s 一点")
+        d.picture(s, fig("curves"), 24, 100, 912, 372)
+        p = cu["pooled"]
+        T(s, 24, 66, 912, 28, [[("本模型逐秒跟随粒子环境，没有网格边界处的台阶：", {}), (f"64 s 残差 {p['rms_official']:.1f}% → {p['rms_ours']:.1f}%（计数涨落本身 {p['poisson']:.1f}%）", {"color": ORANGE, "bold": True})]], size=16)
+        T(s, 24, 480, 912, 44, [[(f"{p['observations']} 次观测、{p['blocks']} 个时间点合计。官方模型按 5°×5° 经纬度网格查表并用盲探测器定标，网格之间和盲探测器统计不足时出现台阶和整体偏移。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        d.notes(s, src_note)
+
+        # ------------------------------------------------------------ usable time
+        s = new("好时间：可用时间是官方好时间的 2 倍")
+        d.picture(s, fig("time"), 24, 104, 560, 300)
+        T(s, 24, 66, 912, 28, [[("模型对整条轨道都给出本底，", {}), ("不必只留低本底的地理区域", {"color": ORANGE, "bold": True})]], size=16)
+        T(s, 24, 416, 560, 108, [
+            [("放宽的条件：", {"bold": True, "color": NAVY}), ("截止刚度 COR > 8 → > 3.5 GV；过 SAA 后 1000 s 起可用", {})],
+            [("新增时段的误差略大，", {}), ("已写进产品的误差", {"bold": True, "color": NAVY}), (f"（光变 z = {M('blank.product.lc_z_added'):.2f}）", {})],
+            [("地球遮挡的时段不丢：", {"bold": True, "color": NAVY}), (f"{M('blank.product.occulted'):.0f}% 的观测用它实测校正本底水平", {})]], size=13, color=INK, bullet=True, after=5)
+        d.card(s, 600, 104, 336, 420, fill=DARK)
+        T(s, 616, 118, 306, 24, "可用于能谱分析的时间占比（HE）", size=13.5, color="C9D6EA")
+        T(s, 616, 150, 306, 52, [[("~17%", {"size": 34, "color": "C9D6EA", "bold": True}), ("  →", {"size": 30, "color": WHITE})]], size=34, color=WHITE, anchor=3)
+        T(s, 616, 200, 306, 84, "~35%", size=66, color=CYAN, bold=True, anchor=3)
+        ln = s.Shapes.AddLine(616, 296, 920, 296)
+        ln.Line.ForeColor.RGB = int("5A4A33", 16)
+        ln.Line.Weight = 0.75
+        T(s, 616, 308, 306, 96, f"按上一页的 ~17% 乘以实测的 {min(tm['metrics'].values()):.1f}–{max(tm['metrics'].values()):.1f} 倍折算；{tm['observations']} 次空天区观测合计 {tm['good_ks'] / 1e3:.1f} Ms → {tm['usable_ks'] / 1e3:.1f} Ms。", size=13, color=WHITE, spacing=1.15)
+        T(s, 616, 412, 306, 100, [[("同样的观测时间，得到约两倍的有效曝光：", {"bold": True}), ("对暗源和短时标变化，相当于信噪比提高约 1.4 倍", {})]], size=13, color=WHITE, spacing=1.15)
+        d.notes(s, "倍数来自基线评分卡的 time_ratio（blank 2.14，blank_new 2.01）；~35% 是按模板上一页的 ~17% 折算的估计，不是直接测得的占比。信噪比 1.4 倍 = sqrt(2)，是本底为主时的估算。")
+
+    # ---------------------------------------------------------------- how the model is built
+    s = new("现阶段怎么做的：一个统一的数据驱动模型")
+    T(s, 24, 66, 912, 28, [[("不再按经纬度网格查表、用盲探测器定标，而是", {}), ("让探测器自己的监测量逐秒告诉模型此刻的粒子环境", {"color": ORANGE, "bold": True})]], size=16, color=INK)
+    y0, h = 104, 112
+    rows = [("轨道与指向", "10 个量", "截止刚度、经纬度、升降轨、\r地球与太阳夹角、距 SAA 的时间"),
+            ("探测器自身的监测量", "27 个", "反符合屏蔽、大事例、粒子监测器、\rCsI 与盲探测器各能段的计数率"),
+            ("实测剂量历史", "8 个状态", "粒子监测器的剂量按 0.6 小时到 1 年\r的寿命累积，描述活化本底")]
+    for i, (a, b, c) in enumerate(rows):
+        y = y0 + i * (h + 12)
+        d.card(s, 24, y, 262, h, fill=WHITE)
+        T(s, 34, y + 8, 242, 26, [[(a, {"bold": True, "color": NAVY}), ("　" + b, {"color": ORANGE, "bold": True, "size": 13})]], size=15)
+        T(s, 34, y + 38, 244, 68, c, size=12.5, color=MUTED, spacing=1.15)
+        d.arrow(s, 290, y + h / 2, 322, y + h / 2)
+    d.card(s, 326, y0, 318, 3 * h + 24, fill=DARK)
+    T(s, 342, y0 + 12, 290, 24, "每秒、每个能道（39 道）的本底计数", size=14, color="C9D6EA")
+    T(s, 342, y0 + 40, 290, 34, [[("活时间 × ", {}), ("[ 瞬时 + 活化 + 常数 ]", {"color": CYAN})]], size=20, color=WHITE, bold=True)
+    items = [("瞬时项", "exp( f(轨道) + Σ γ·ln 监测量 )", "小网络描述轨道依赖；监测量以幂律进入，\r轨道衰减或抬升时预测跟着实测走"),
+             ("活化项", "Σ w·剂量状态，w ≥ 0", "过 SAA 后的衰减、逐年累积的长寿命成分"),
+             ("常数项", "c ≥ 0", "视场内的天空、本征放射性")]
+    yy = y0 + 86
+    for a, b, c in items:
+        T(s, 342, yy, 290, 22, [[(a + "　", {"color": CYAN, "bold": True}), (b, {"color": WHITE})]], size=13.5)
+        T(s, 342, yy + 22, 290, 40, c, size=11.5, color="AFC0DA", spacing=1.1)
+        yy += 86 if a == "瞬时项" else 66
+    d.arrow(s, 648, y0 + (3 * h + 24) / 2, 680, y0 + (3 * h + 24) / 2)
+    d.card(s, 684, y0, 252, 3 * h + 24, fill=WHITE)
+    T(s, 696, y0 + 10, 232, 26, "交付的产品", size=15, bold=True, color=NAVY)
+    prod = ["可用时间内的本底能谱与光变（约为官方好时间的 2 倍）", "地球遮挡时段实测校正水平", "高能段联动定水平（可选）", "带协方差的误差模型", "超出训练范围时给出标记"]
+    T(s, 696, y0 + 40, 232, 3 * h - 30, prod, size=13, color=INK, bullet=True, after=7, spacing=1.1)
+    T(s, 24, 484, 912, 40, [[("训练与检验：", {"bold": True, "color": NAVY}), ("2017–2025 年 731 次空天区观测训练；每次观测都由没见过它的拟合来预测（三折交叉），另留封存集只在用户同意时打开", {})]], size=13, color=INK)
+    d.notes(s, "模型：src/neubach/models/structured.py；基线 0050（E:/NeuBacH/m2_allm1）。10 个几何量、27 个监测量、8 个剂量状态、39 个能道。")
+
+    # ---------------------------------------------------------------- how AI was used
+    s = new("AI 怎么用的：带闸门的自我迭代闭环")
+    T(s, 24, 66, 600, 28, [[("AI 不只是写代码：", {}), ("提出假设、做实验、被独立地评判、再决定下一步", {"color": ORANGE, "bold": True})]], size=16)
+    # the loop: five steps in a row, a return arrow below
+    steps = [("实验卡", "先写假设、机制、要变好和不许变的指标，登记后才能跑"),
+             ("执行", "执行 agent 实现改动，只写新目录，基线不动"),
+             ("独立评分", "评估 agent 跑评分卡（244 个指标）和闸门，按规则判"),
+             ("质疑复核", "质疑 agent 专找“这个提升是假的”的理由"),
+             ("记账", "通过或否决都进账本，更新待办，进入下一轮")]
+    x0, w, g, y = 24, 110, 13, 108
+    for i, (a, b) in enumerate(steps):
+        x = x0 + i * (w + g)
+        d.pill(s, x, y, w, 30, a, size=14)
+        d.card(s, x, y + 38, w, 86, fill=WHITE)
+        T(s, x + 4, y + 40, w - 8, 82, b, size=11, color=INK, spacing=1.1, anchor=3)
+        if i < len(steps) - 1:
+            d.arrow(s, x + w + 1, y + 15, x + w + g - 1, y + 15)
+    xr = x0 + 5 * w + 4 * g
+    yb = y + 140                                           # the way back: down from the last step, along, up into the first
+    for xa, ya, xb, yb_, head in ((xr - w / 2, y + 126, xr - w / 2, yb, False), (xr - w / 2, yb, x0 + w / 2, yb, False), (x0 + w / 2, yb, x0 + w / 2, y + 127, True)):
+        ln = s.Shapes.AddLine(xa, ya, xb, yb_)
+        ln.Line.ForeColor.RGB = int("317DED", 16)
+        ln.Line.Weight = 1.5
+        ln.Line.DashStyle = 4
+        if head:
+            ln.Line.EndArrowheadStyle = 2
+    T(s, x0 + 150, yb + 3, 300, 20, "每一轮的结论成为下一轮的起点（递归迭代）", size=11.5, color=ORANGE, align=2, bold=True)
+    # the two roles above the loop
+    d.card(s, 24, 300, 296, 92, fill=PALE, shadow=False)
+    T(s, 34, 306, 280, 24, [[("导师 agent　", {"bold": True, "color": NAVY}), ("管方向", {"color": ORANGE, "bold": True})]], size=14)
+    T(s, 34, 330, 280, 60, "每 3 张卡或一条线的预算用完就复核：\r这条线还值不值得做、离里程碑多远；\r它的“停”和“暂停”有约束力", size=11.5, color=INK, spacing=1.1)
+    d.card(s, 332, 300, 290, 92, fill=PALE, shadow=False)
+    T(s, 342, 306, 274, 24, [[("人　", {"bold": True, "color": NAVY}), ("管边界和取舍", {"color": ORANGE, "bold": True})]], size=14)
+    T(s, 342, 330, 274, 60, "里程碑和验收标准、封存集何时打开、\r此长彼消时怎么选；\r其余由 AI 自己推进并记录在案", size=11.5, color=INK, spacing=1.1)
+    T(s, 24, 404, 600, 120, [
+        [("规则先于结果：", {"bold": True, "color": NAVY}), ("指标阈值在实验前写死并提交，不能事后改规则翻案", {})],
+        [("角色互不共享上下文：", {"bold": True, "color": NAVY}), ("执行者不给自己打分，评估者不解释，质疑者只挑毛病", {})],
+        [("物理优先：", {"bold": True, "color": NAVY}), ("先说出机制和检验方法才允许尝试；只在一个源上出现的提升不算", {})],
+        [("全程留痕：", {"bold": True, "color": NAVY}), ("实验卡、评估报告、复核意见、决定全部进仓库", {})]], size=12.5, color=INK, bullet=True, after=4)
+    # the numbers
+    d.card(s, 640, 100, 296, 424, fill=DARK)
+    T(s, 656, 112, 270, 22, "两周内（2026-11-27 至 12-10）", size=13, color="C9D6EA")
+    T(s, 656, 134, 270, 76, [[("52", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
+    T(s, 656, 214, 270, 22, "预先登记的实验", size=14, color=WHITE, bold=True)
+    T(s, 656, 240, 270, 44, [[("13", {"color": CYAN, "bold": True, "size": 20}), (" 个通过闸门　", {}), ("36", {"color": ORANGE, "bold": True, "size": 20}), (" 个被否决", {})]], size=13, color=WHITE)
+    ln = s.Shapes.AddLine(656, 292, 920, 292)
+    ln.Line.ForeColor.RGB = int("5A4A33", 16)
+    ln.Line.Weight = 0.75
+    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　8 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("204", "次代码提交　181 个单元测试")]
+    yy = 302
+    for a, b in stats:
+        T(s, 656, yy, 62, 30, a, size=19, color=CYAN, bold=True, align=3, anchor=3)
+        T(s, 722, yy, 206, 30, b, size=12, color=WHITE, anchor=3)
+        yy += 36
+    T(s, 656, 488, 270, 30, "否决率约七成：闸门在替人把关，而不是替 AI 报喜", size=11.5, color="C9D6EA")
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（52 个编号：13 accept、36 reject、另有基线、撤回、未评分各项）；docs/reviews（8 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 204 次提交；评分卡 244 个指标；单元测试 181 个。")
+
+    # ---------------------------------------------------------------- limits and next stage
+    s = new("下阶段：冻结第一版并交付")
+    T(s, 24, 66, 912, 28, [[("目标是任何新观测都能直接用的本底：", {}), ("水平对、谱形对、误差真实、在源上成立", {"color": ORANGE, "bold": True})]], size=16)
+    stages = [("已完成", "12 月 10 日", "统一模型成为基线", ["一个模型覆盖 2017–2025 年，取代逐能道的树模型", "封存集检验 3 次；空天区各项指标达标", "官方好时间 2 倍的可用时间"]),
+              ("进行中", "12 月", "冻结第一版并交付", ["抬轨后并入 3 个月新数据重拟合，检验 73 keV 以上能否回到 ±0.5%（实验 0054）", "一条命令：从约化数据到本底能谱、光变和误差", "交付文档：用法、适用范围、误差、已知局限"]),
+              ("之后", "依赖外部条件", "扩展与验证", ["第二个硬源上验证源的贡献，响应的经验修正", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
+    x, w, g, y, h = 24, 296, 12, 104, 296
+    for i, (tag, when, head, items) in enumerate(stages):
+        xx = x + i * (w + g)
+        d.card(s, xx, y, w, h, fill=WHITE if i != 1 else PALE)
+        d.pill(s, xx + 12, y + 12, 84, 28, tag, fill=PILL if i < 2 else "7A8699", size=13)
+        T(s, xx + 104, y + 12, w - 112, 28, when, size=12.5, color=MUTED, anchor=3)
+        T(s, xx + 12, y + 50, w - 24, 30, head, size=17, bold=True, color=NAVY)
+        T(s, xx + 12, y + 88, w - 24, h - 96, items, size=14, color=INK, bullet=True, after=10, spacing=1.12)
+        if i < 2:
+            d.arrow(s, xx + w + 1, y + 26, xx + w + g - 1, y + 26)
+    d.card(s, 24, 414, 912, 110, fill=DARK)
+    T(s, 40, 420, 880, 98, [[("需要团队支持的事项　", {"bold": True, "color": CYAN}), ("① 2025-09 之后的空天区数据（做独立的前向检验）；② 2017–2018 年连续工程数据（1T/1K）的读权限，用来补全早期剂量历史；③ 官方软件侧的对接方式：以独立工具发布，还是并入 hxmtsoft。", {})]], size=14, color=WHITE, spacing=1.2, anchor=3)
+    d.notes(s, "里程碑见 docs/roadmap.md：M1 结束（2026-12-10），M2 冻结第一版并交付（当前），M3 依赖外部条件。ME、LE 的推广不在现有路线图里，是建议。")
+
+    # ---------------------------------------------------------------- the summary slide of the deck: its empty line
+    last = d.pres.Slides(d.pres.Slides.Count)
+    for sh in last.Shapes:
+        if sh.HasTextFrame and "AI本底建模" in sh.TextFrame.TextRange.Text:
+            tr = sh.TextFrame.TextRange
+            for i in range(1, tr.Paragraphs().Count + 1):
+                para = tr.Paragraphs(i)
+                if para.Text.strip().startswith("AI本底建模"):
+                    before = tr.Paragraphs(i - 1)
+                    para.Text = "AI本底建模：" + CR + CR.join(a + b for a, b in SUMMARY)
+                    n = tr.Paragraphs().Count
+                    for j, (a, b) in zip((n - 1, n), SUMMARY):
+                        q = tr.Paragraphs(j)
+                        q.IndentLevel = before.IndentLevel
+                        q.Font.Size, q.Font.Bold = before.Font.Size, False
+                        q.Font.Color.RGB = before.Characters(before.Text.rstrip().__len__(), 1).Font.Color.RGB
+                        lab = q.Characters(1, len(a))
+                        lab.Font.Bold = True
+                        lab.Font.Color.RGB = before.Characters(1, 1).Font.Color.RGB
+                    break
+            break
+
+    d.close(save_as=out)
+finally:
+    for call in (lambda: d.pres.Close(), lambda: d.app.Quit()):
+        try:
+            call()
+        except Exception:
+            pass
+    if os.path.exists(work):
+        os.remove(work)
+print("written", out)

@@ -1,0 +1,68 @@
+{
+ "name": "0054: the unified model fitted again with the released observations of 2025-03 to 05 in the fit (E:/NeuBacH/m2_alln1, recipe scripts/m2/recipes/refit_with.sh); the four suites of the baseline from its cross-predictions, blank_raise_late predicted forward",
+ "model_root": "E:/NeuBacH/m2_alln1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_alln1/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": true,
+   "calibration_in_sample": true,
+   "starts": [
+    null,
+    266262359.0
+   ]
+  },
+  "blank_new": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_alln1/cross_live/test_predictions.parquet",
+   "table": "D:/NeuBacH/y17_25r/table.parquet",
+   "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced3",
+   "injection": false,
+   "calibration_in_sample": true,
+   "starts": [
+    266262359.0,
+    null
+   ]
+  },
+  "crab_tested": {
+   "kind": "source",
+   "epoch": "tested",
+   "predictions": "E:/NeuBacH/crab_m2alln1/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2alln1/wide_band.parquet",
+   "starts": [
+    184222859.0,
+    297798359.0
+   ]
+  },
+  "crab_after": {
+   "kind": "source",
+   "epoch": "after",
+   "predictions": "E:/NeuBacH/crab_m2alln1/predictions.parquet",
+   "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2alln1/wide_band.parquet",
+   "starts": [
+    266262359.0,
+    null
+   ]
+  },
+  "blank_raise_late": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_alln1/new/predictions.parquet",
+   "table": "E:/NeuBacH/fwd25/work/root/table.parquet",
+   "wide_band": "E:/NeuBacH/fwd25/work/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    423360000.0,
+    null
+   ]
+  }
+ }
+}
