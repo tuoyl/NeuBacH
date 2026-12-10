@@ -48,3 +48,4 @@
 {"id": "0050", "sha256": "37cf53140dd539682dc4aced", "when": "2026-12-10T03:55:26", "file": "docs\\experiments\\0050-source-out-of-csi-v2.json", "code": "170e5b83c5ba041fe1e16182"}
 {"id": "0051", "sha256": "6d38f628a388ff0289413543", "when": "2026-12-10T06:33:22", "file": "docs\\experiments\\0051-forward-line-term.json", "code": "1213a190a3d1a6d5bf4ba0c4"}
 {"id": "0052", "sha256": "405cbb00102e0b60a7127fd4", "when": "2026-12-10T07:19:25", "file": "docs\\experiments\\0052-unified-against-trees.json", "code": "1213a190a3d1a6d5bf4ba0c4"}
+{"id": "0053", "sha256": "199ba662edc77fd9f0a393ea", "when": "2026-12-10T09:29:40", "file": "docs\\experiments\\0053-forward-line-term-cut2023.json", "code": "640df44c1a75e5363c855d37"}
