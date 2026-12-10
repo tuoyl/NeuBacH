@@ -4,6 +4,18 @@
 
 格式：**现象** → 机制 → 指标（评分卡里的键）→ 代价。
 
+## 候选版本之后（2026-12-10，用户：“先交候选版本”）
+
+候选版本见 `docs/delivery/README.md`。离第一版（M2）还缺的，按顺序：
+
+A. **XSPEC 可直接拟合的水平误差**（L6 的卡）。现象：协方差里的“水平”项是真的（实际偏差/给出的误差 0.88–0.98），但 XSPEC 只读对角的 `SYS_ERR`。
+   机制：把水平偏移的谱形（`out/harness/level_offset/readings.json` 的第一方向）写成修正谱，幅度带先验地与源一起拟合。
+   指标：`blank.product.inject_10.pull`、`inject_10.bias` 在这种拟合下不变差；代价：只动产品的输出，不重训。
+B. **晚到的单个曝光的增益**（L6 的卡，导师第六次复核）。先读 `E:/NeuBacH/deliver_check`：四次观测单独处理与随 61 次一起处理的产品差多少。
+C. **SAA 之后头 1000 s 的误差**（L6 的卡）。
+D. **单次观测的水平**（L9，`pause`）：E1c 读完后由导师决定 `stop` 还是立卡。候选的想法：两个模型的平均（去掉均方的 21%）、预言对 CsI 监测量小误差的敏感度。
+E. 立任何 L9 的卡之前：规则第 8 版把 `*.product.flagged` 设为受保护的量。
+
 ## 现在能做（不需要新数据）
 
 0. （已完成，2026-12-02）前向检验，见账本的“前向检验”一行和 `docs/harness.md` 第 9 节。图 `out/harness/forward_test_ladder.png`（`scripts/harness/forward_ladder.py`）。
