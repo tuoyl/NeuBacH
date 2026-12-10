@@ -1,6 +1,7 @@
 """CsI gain table and per-second table of the observations named in the id lists.
 
     python -I scripts/cross_year/build.py D:/NeuBacH/y12 D:/NeuBacH/year1_ids.txt D:/NeuBacH/year2_ids.txt [--reduced <directory>] [--peaks-only] [--processes 8]
+                                          [--peaks-with <csi_peaks.parquet of another root>]
 
 Unlike the command-line tools this takes the observations from lists, so that a
 reduced directory that is still being filled can be used. The reduced directory is
@@ -11,6 +12,13 @@ The CsI peaks are measured only for the exposures that csi_peaks.parquet of the 
 written in batches of exposures in order of time, so that its size is not limited by the memory: a second that two
 exposures share is kept from the one that starts first, and the activation states are carried from batch to batch,
 which gives the states of one pass over the whole timeline.
+
+--peaks-with: the gain of an exposure is its own measurement weighed against the trend through the other exposures of
+the detector (csi_gain.gain_table), and a measurement far from the trend is replaced by it. A list that is sparse in
+time has no trend to speak of: of 26 observations spread over 2020-2025, six got the gains of 8 to 18 detectors
+replaced by values 2 to 10 % off (docs/experiments/sealed-0003-dry-run.md). With this option the peaks of that file
+(the exposures of the listed observations left out of it) give the trend together with the listed ones; the gain
+table and the table of seconds are still written for the listed exposures only.
 """
 
 import sys
@@ -110,6 +118,11 @@ def main():
         k = args.index("--processes")
         processes = int(args[k + 1])
         del args[k:k + 2]
+    peaks_with = None
+    if "--peaks-with" in args:
+        k = args.index("--peaks-with")
+        peaks_with = Path(args[k + 1])
+        del args[k:k + 2]
     peaks_only = "--peaks-only" in args
     args = [a for a in args if a != "--peaks-only"]
     out = Path(args[0])
@@ -121,9 +134,18 @@ def main():
     peaks = measure_peaks(files, out / "csi_peaks.parquet")
     if peaks_only:
         return
-    peaks = peaks[peaks.exp_id.isin({p.name.split("_he.h5")[0] for p in files})]
+    listed = {p.name.split("_he.h5")[0] for p in files}
+    peaks = peaks[peaks.exp_id.isin(listed)]
+    if peaks_with is not None:
+        other = pd.read_parquet(peaks_with)
+        other = other[~other.exp_id.isin(listed)]
+        print(f"gain trend with {other.exp_id.nunique()} exposures of {peaks_with} besides the {len(listed)} listed", flush=True)
+        peaks = pd.concat([peaks, other[peaks.columns]], ignore_index=True)
     gain = CG.gain_table(peaks)
     gain["hv_coefficient"] = CG.hv_coefficient(peaks)
+    attrs = dict(gain.attrs)
+    gain = gain[gain.exp_id.isin(listed)].reset_index(drop=True)
+    gain.attrs.update(attrs)
     gain.to_parquet(out / "csi_gain.parquet", index=False)
     print(f"gain: exposures {gain.exp_id.nunique()}  jitter {100 * gain.attrs['jitter']:.3f} %  "
           f"hv {100 * gain.hv_coefficient.iloc[0]:.3f} %/V  outliers {int(gain.outlier.sum())}", flush=True)
