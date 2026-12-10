@@ -65,3 +65,13 @@
 - `scripts/server/official_job.sh <清单> <行号> [<~/tuoyl 下的输出目录>] [<GTI 目录>]`：一次观测的全流程 `hepical → hegtigen → hescreen → hespecgen → helcgen → hebkgmap`，调用和参数照部署自带的 `hpipeline` 的 HE 分支（环境的初始化用用户给的两行）。每个曝光只留小文件（好时间、能谱、1 s 光变、本底能谱和光变、日志），标定后和筛选后的事例写在作业自己的临时目录里，用完即删；只写 `~/tuoyl`，读不到的曝光如实报告并跳过。给了 GTI 目录时再跑一遍（后缀 `_wide`）：官方算法在我们的可用时间上。
 - `scripts/server/official_check.py <拷回的输出目录> <我们的预言表>`：三层核对（好时间、观测到的计数、本底），量和容差在任何服务器结果之前写进了决定记录，结果写 `check.json`。读文件的代码是在见到真实输出之前写的，只在本机旧的 `hebkgmap` 输出加自造的能谱、光变上跑通过，不算结果。
 - 待办：连接打开后先在登录节点上对一个曝光试跑，核对工具能否读到 1L 文件、输出的列名；再批量提交；拷回；核对；阶段汇报的对比图换成服务器输出（`scripts/report/stage_figures.py --official`）。
+
+## 官方软件在服务器上的真实结果：跑了什么（2026-12-10 至 12-11）
+
+上一节写于运行之前；这里是实际跑的。
+
+- **按用户的要求改用部署自带的 `hpipeline`**（v2.07）：`scripts/server/hpipeline_job.sh` 调 `hpipeline -i <曝光目录> -o <输出> --HE_ONLY -p -b hpipeline_commands.sh --HE_LC_EMIN 27 27 --HE_LC_EMAX 250 101`，再执行它生成的命令脚本；`hpipeline -e` 在这个部署上第一步就失败（参数路径里的 `$HEADAS` 被当成字面量）。批处理作业没有终端，工具不能提示：`HEADASNOQUERY=1 HEADASPROMPT=/dev/null`，参数文件写到作业自己的临时目录。逐个调用工具的 `official_job.sh` 只留作对照（23 个曝光上五种产物逐列相同）。
+- **样本**：2017–2018 年那 38 次观测的 1L 文件本账号不可读（没有绕过），改用六类文件都可读的 143 次空天区观测（2020-10 至 2025-02）加 2 次 Crab。144 个空天区曝光里 142 个跑完；`P0501293039` 整次没有好时间；`P0601293100` 的第二个曝光失败，原因未查。输出拷回 `D:/NeuBacH/official/hpipeline/<ObsID>/<曝光>/`：`*_HE_gti.fits`、`*_HE_spec_g0.pha`、`*_HE_specbkg.pha`（`STAT_ERR` 含系统误差项）、`*_HE_lc_27.0-101.0keV_1s_g0.lc`、`*_HE_lcbkg_*_all.lc`（`Error` 按 16 s 一个点）、`*_HE_spec_g0.rsp`。
+- **作业系统**：`set --; source` 作业系统的环境脚本后 `hep_sub -g hxmt -wt mid -m <MB> -n <个数> ...`；`scripts/server/official_batches.sh` 一批 24 个地提交并等待（`JOB=`、`MEM=`、`SUBMITTED=` 见脚本头）。有的曝光要 6 GB 以上内存，超了会被系统挂起：用 `MEM=16000`。队列里留着 4 个挂起的旧作业，`hep_rm` 被拒，没有再试。
+- **配额**：共享账号 500 GB、50000 个文件；文件数是紧的那个（2026-12-11 约 48900）。作业只留必需的文件，事例文件的拷贝和临时目录随作业删除。
+- **逐探测器能谱**（`scripts/server/perdet_job.sh`，2026-12-11）：同一条链到 `hescreen`，然后对 18 个探测器各做一次 `hespecgen userdetid=<n>`，每个曝光只留一个 `he_perdet.npz`（`counts[18, 256]`、`exposure[18]`、好时间）；单个谱读完即删，成功后不留链的日志，否则后几批会把文件数配额顶满。输出在 `~/tuoyl/perdet`。
