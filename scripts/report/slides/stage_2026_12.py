@@ -48,7 +48,9 @@ try:
     M = lambda k: card[k]["value"]  # noqa: E731
     sp, cu, tm = numbers("spectra"), numbers("curves"), numbers("time")
     recomputed = bool(sp) and sp.get("source_of_official") != "server"
-    src_note = "官方模型的数字：" + ("本机按 hebkgmap 源码复算（待换成服务器上 hxmtsoft v2.07 的真实输出）" if recomputed else "服务器上 hxmtsoft v2.07 的真实输出")
+    src_note = "官方模型的数字：" + ("本机按 hebkgmap 源码复算（待换成服务器上 hxmtsoft v2.07 的真实输出）" if recomputed else "服务器上 hxmtsoft v2.07 的 hpipeline 的真实输出")
+    years = "–".join(str(y) for y in sp["years"]) + " 年" if sp and sp.get("years") else ""
+    left = list((sp or {}).get("left_out", {}).get("observations", []))
 
     def stat(s, x, y, w, h, label, big, sub, small=None, big_size=40):
         d.card(s, x, y, w, h, fill=WHITE)
@@ -59,13 +61,13 @@ try:
     # ---------------------------------------------------------------- is it better
     if sp and cu and tm:
         s = new("新模型比官方模型好吗：在空天区上，是的")
-        T(s, 24, 66, 912, 28, [[("空天区的真值已知（观测到的就是本底）：", {}), ("把两个模型放在同样的秒上，和实测直接比", {"color": ORANGE, "bold": True})]], size=16)
+        T(s, 24, 66, 912, 28, [[("空天区的真值已知（观测到的就是本底）：", {}), ("把两个模型放在同样的时间段上，和实测直接比", {"color": ORANGE, "bold": True})]], size=16)
         w, g, y, h = 219, 12, 104, 172
         arrow = lambda a, b: [[(f"{a:.1f}%", {"color": ORANGE}), (" → ", {"color": MUTED, "size": 26}), (f"{b:.1f}%", {"color": NAVY})]]  # noqa: E731
         stat(s, 24, y, w, h, "可用时间", [[("×", {"size": 28}), (f"{tm['ratio_of_sums']:.1f}", {})]],
              ["官方好时间 → 本模型可用时间", f"{tm['observations']} 次空天区观测，2017–2025 年每年都在 2 倍左右"], big_size=48)
         stat(s, 24 + (w + g), y, w, h, "本底水平（26–100 keV）", arrow(sp["level_official"]["sd"], sp["level_ours"]["sd"]),
-             ["每次观测整体偏差的弥散", f"官方 → 本模型；{sp['observations']} 次观测，同样的秒"], big_size=30)
+             ["每次观测整体偏差的弥散", f"官方 → 本模型；{sp['observations']} 次观测" + (f"（{years}）" if years else "")], big_size=30)
         stat(s, 24 + 2 * (w + g), y, w, h, "光变（64 s 一点）", arrow(cu["pooled"]["beyond_noise_official"], cu["pooled"]["beyond_noise_ours"]),
              ["残差里超出计数涨落的部分", f"官方 → 本模型；{cu['pooled']['blocks']} 个时间点"], big_size=30)
         stat(s, 24 + 3 * (w + g), y, w, h, "误差是否真实", [[("χ²/dof ", {"size": 20, "color": MUTED}), (f"{M('blank.product.chi2_dof'):.2f}", {})]],
@@ -86,13 +88,13 @@ try:
             "2025-03 抬轨后的半年，73 keV 以上本底高估约 1%：需并入新数据重拟合（正在检验）",
             "封存集上 49 项变好、8 项受保护的指标变差：作为取舍接受，已记录在案"], size=13, color=WHITE, bullet=True, after=9)
         d.notes(s, src_note + "。本模型：统一模型（基线 0050）的直接输出，三折交叉预测；默认产品的数字来自基线评分卡 " + RUN + "。"
-                + (f" 有 1 次观测（{', '.join(sp['left_out']['observations'])}）处于短脉冲状态，本模型的产品会标记并剔除，两个模型都不计入。" if sp.get("left_out", {}).get("observations") else ""))
+                + (f" 有 {len(left)} 次观测（{', '.join(left)}）在官方好时间里有超过 1% 的时间被本模型的产品标记为不可用或没有预言，两个模型都不计入。" if left else ""))
 
         # ------------------------------------------------------------ spectra
-        s = new("能谱直接对比：官方好时间内，同样的秒")
+        s = new("能谱直接对比：官方好时间内，同样的时间")
         d.picture(s, fig("spectra"), 24, 100, 912, 372)
-        T(s, 24, 66, 912, 28, [[("各能道的残差从官方的 2–4% 降到约 1%；", {}), (f"每次观测的整体水平偏差从 {sp['level_official']['sd']:.1f}% 降到 {sp['level_ours']['sd']:.1f}%", {"color": ORANGE, "bold": True})]], size=16)
-        T(s, 24, 480, 912, 44, [[("三次观测按曝光排序每隔六个取一个，不挑结果。", {}), ("橙：官方模型；蓝：本模型（交叉预测）；黑：实测。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        T(s, 24, 66, 912, 28, [[((f"各能道残差的均方根 {sp['bins_official']['rms_all']:.1f}% → {sp['bins_ours']['rms_all']:.1f}%（含计数涨落）；" if "bins_official" in sp else ""), {}), (f"每次观测整体水平偏差的弥散 {sp['level_official']['sd']:.1f}% → {sp['level_ours']['sd']:.1f}%", {"color": ORANGE, "bold": True})]], size=16)
+        T(s, 24, 480, 912, 44, [[("三次观测按曝光排序等间隔取，不挑结果。", {}), ("橙：官方模型；蓝：本模型（交叉预测）；黑：实测。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
         d.notes(s, src_note)
 
         # ------------------------------------------------------------ light curves
@@ -104,6 +106,7 @@ try:
         d.notes(s, src_note)
 
         # ------------------------------------------------------------ usable time
+        sv = tm.get("server")
         s = new("好时间：可用时间是官方好时间的 2 倍")
         d.picture(s, fig("time"), 24, 104, 560, 300)
         T(s, 24, 66, 912, 28, [[("模型对整条轨道都给出本底，", {}), ("不必只留低本底的地理区域", {"color": ORANGE, "bold": True})]], size=16)
@@ -118,9 +121,11 @@ try:
         ln = s.Shapes.AddLine(616, 296, 920, 296)
         ln.Line.ForeColor.RGB = int("5A4A33", 16)
         ln.Line.Weight = 0.75
-        T(s, 616, 308, 306, 96, f"按上一页的 ~17% 乘以实测的 {min(tm['metrics'].values()):.1f}–{max(tm['metrics'].values()):.1f} 倍折算；{tm['observations']} 次空天区观测合计 {tm['good_ks'] / 1e3:.1f} Ms → {tm['usable_ks'] / 1e3:.1f} Ms。", size=13, color=WHITE, spacing=1.15)
+        T(s, 616, 308, 306, 96, f"按上一页的 ~17% 乘以实测的 {min(tm['metrics'].values()):.1f}–{max(tm['metrics'].values()):.1f} 倍折算；{tm['observations']} 次空天区观测合计 {tm['good_ks'] / 1e3:.1f} Ms → {tm['usable_ks'] / 1e3:.1f} Ms。" + (f"服务器 hpipeline 实跑的 {sv['observations']} 次观测上为 {sv['ratio']:.1f} 倍。" if sv else ""), size=13, color=WHITE, spacing=1.15)
         T(s, 616, 412, 306, 100, [[("同样的观测时间，得到约两倍的有效曝光：", {"bold": True}), ("对暗源和短时标变化，相当于信噪比提高约 1.4 倍", {})]], size=13, color=WHITE, spacing=1.15)
-        d.notes(s, "倍数来自基线评分卡的 time_ratio（blank 2.14，blank_new 2.01）；~35% 是按模板上一页的 ~17% 折算的估计，不是直接测得的占比。信噪比 1.4 倍 = sqrt(2)，是本底为主时的估算。")
+        d.notes(s, f"倍数来自基线评分卡的 time_ratio（blank {tm['metrics']['blank.product.time_ratio']:.2f}，blank_new {tm['metrics']['blank_new.product.time_ratio']:.2f}），分母是按官方判据在我们的约化数据上算出的好时间。"
+                + (f"核对：服务器上 hpipeline 实跑的 {sv['observations']} 次观测（{sv['years'][0]}–{sv['years'][1]} 年），这个分母与官方能谱的曝光合计相差 {sv['criteria_difference_percent']:+.2f}%（单次观测最大 {sv['criteria_difference_worst_percent']:.1f}%）；以官方曝光为分母，这些观测上的倍数是 {sv['ratio']:.2f}。" if sv else "官方好时间尚未与服务器输出核对。")
+                + "~35% 是按模板上一页的 ~17% 折算的估计，不是直接测得的占比。信噪比 1.4 倍 = sqrt(2)，是本底为主时的估算。")
 
     # ---------------------------------------------------------------- how the model is built
     s = new("现阶段怎么做的：一个统一的数据驱动模型")

@@ -31,7 +31,7 @@ def rows(run, suite):
             for band in BANDS:
                 v = (r.get("residual") or {}).get(band)
                 if v is not None and np.isfinite(v):
-                    out.append((layer, month, band, r["obsid"], float(v)))
+                    out.append((layer, month, band, r["obsid"], float(v) * 100))      # the rows hold fractions; the table is in per cent
     return pd.DataFrame(out, columns=["layer", "month", "band", "obsid", "residual"])
 
 
@@ -52,7 +52,7 @@ def main():
     ap.add_argument("--out", type=Path, default=Path("out/harness/0054/report.json"))
     ap.add_argument("--figure", type=Path)
     a = ap.parse_args()
-    result = {}                                            # the rows of a scorecard are in per cent, like its metrics
+    result = {}                                            # in per cent, like the metrics of a scorecard (rows() converts)
     for spec in a.run:
         label, rest = spec.split("=", 1)
         run, suite = rest.rsplit(":", 1)

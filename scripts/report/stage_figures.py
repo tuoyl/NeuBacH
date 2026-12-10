@@ -25,6 +25,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.ticker  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from astropy.io import fits  # noqa: E402
 
 OURS, OFF, INK, GREY = "#0D59A7", "#ED7D31", "#1F2937", "#9CA3AF"
 plt.rcParams.update({"font.sans-serif": ["Microsoft YaHei"], "axes.unicode_minus": False, "font.size": 11, "axes.spines.top": False,
@@ -51,6 +52,21 @@ def time(a):
                "ratio_of_sums": float(rows.exposure.sum() / rows.good_time.sum()),
                "metrics": {k: card["metrics"][k]["value"] for k in ("blank.product.time_ratio", "blank_new.product.time_ratio")},
                "by_year": {int(y): {"good_ks": float(r.good_time), "usable_ks": float(r.exposure)} for y, r in by.iterrows()}}
+    if a.official:      # the same ratio with the official side read from the server: live exposure of the spectrum hpipeline made
+        live = {}
+        for d in sorted(a.official.glob("*/*/DONE")):
+            e = d.parent
+            live[e.parent.name] = live.get(e.parent.name, 0.0) + float(fits.getheader(product(e, "spec"), "SPECTRUM")["EXPOSURE"])
+        m = rows[rows.obsid.isin(live)]
+        off = m.obsid.map(live)
+        dif = (m.good_time / off - 1) * 100
+        numbers["server"] = {"source": str(a.official), "observations": int(len(m)), "years": [int(m.year.min()), int(m.year.max())],
+                             "official_live_ks": float(off.sum() / 1e3), "our_criteria_ks": float(m.good_time.sum() / 1e3), "usable_ks": float(m.exposure.sum() / 1e3),
+                             "ratio": float(m.exposure.sum() / off.sum()), "ratio_with_our_criteria": float(m.exposure.sum() / m.good_time.sum()),
+                             "criteria_difference_percent": float((m.good_time.sum() / off.sum() - 1) * 100),
+                             "criteria_difference_median_percent": float(dif.median()), "criteria_difference_worst_percent": float(dif.abs().max()),
+                             "not_in_scorecard": sorted(set(live) - set(m.obsid))}
+        print("server:", {k: v for k, v in numbers["server"].items() if k != "not_in_scorecard"})
     fig, ax = plt.subplots(figsize=(7.6, 3.9))
     x = np.arange(len(by))
     ax.bar(x - 0.2, by.good_time, 0.38, color=OFF, label="官方好时间")
