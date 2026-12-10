@@ -341,6 +341,68 @@ def curves(a):
     save(fig, a.out, "curves", numbers)
 
 
+def curves_time(a):
+    """Light curves of the three example observations on the real time axis, 26-100 keV, one point a second, the good
+    times not joined (the user, 2026-12-11): what each side gives its user, where it gives it.
+
+    Official: the 1 s light curve of helcgen and the background light curve of hebkgmap, both in the good time of
+    hpipeline. Ours: the default product in its own usable time with a light curve of 1 s (--usable: the directory
+    of ``product_in_gti.py --usable``). Observed counts are drawn for every second either side has; the two bars under
+    the curves are the seconds each background covers. Nothing is fitted or averaged."""
+    from astropy.io import fits
+    ex_ = json.loads(a.examples.read_text(encoding="utf-8"))["examples"]
+    pick = [ex_["median_of_ours"], ex_["worst_of_ours"], ex_["worst_of_official"]]
+    tag = {pick[0]: "本模型水平居中的一次", pick[1]: "本模型水平最差的一次", pick[2]: "官方模型水平最差的一次"}
+
+    def broken(t, y):                                   # a line that stops where the seconds stop
+        gap = np.flatnonzero(np.diff(t) > 1.5) + 1
+        return np.insert(t, gap, np.nan), np.insert(y, gap, np.nan)
+
+    def spans(t):                                       # the stretches of consecutive seconds, as (start, length)
+        cut = np.flatnonzero(np.diff(t) > 1.5) + 1
+        return [(g[0], g[-1] - g[0] + 1.0) for g in np.split(t, cut) if len(g)]
+
+    fig, axes = plt.subplots(3, 1, figsize=(13.2, 5.5), gridspec_kw={"hspace": 0.62})
+    fig.subplots_adjust(left=0.055, right=0.855, top=0.93, bottom=0.095)
+    numbers = {"what": "1 s points on the real time axis; observed counts where either side has them", "official": str(a.official), "ours": str(a.usable), "examples": {}}
+    for j, (ax, o) in enumerate(zip(axes, pick)):
+        lc = fits.getdata(a.usable / f"{o}_he_lc.fits", "LC_26_100")
+        tu, cu, bu = np.asarray(lc["TIME"], float), np.asarray(lc["COUNTS"], float), np.asarray(lc["BKG"], float)
+        to, co, bo = [], [], []
+        for e in sorted(d.parent for d in a.official.glob(f"{o}/*/DONE")):
+            l, b = fits.getdata(product(e, "lc"), 1), fits.getdata(product(e, "bkg_lc"), 1)
+            to.append(np.asarray(l["TIME"], float)); co.append(np.asarray(l["COUNTS"], float)); bo.append(np.asarray(b["Rate"], float))
+        to, co, bo = np.concatenate(to), np.concatenate(co), np.concatenate(bo)
+        k = np.argsort(to); to, co, bo = to[k], co[k], bo[k]
+        k = np.argsort(tu); tu, cu, bu = tu[k], cu[k], bu[k]
+        t0 = min(tu[0], to[0])
+        x = lambda t: (t - t0) / 1e3                    # noqa: E731
+        ax.plot(x(to), co, ".", ms=1.6, color=GREY, alpha=0.55, rasterized=True, zorder=1)
+        ax.plot(x(tu), cu, ".", ms=1.6, color=GREY, alpha=0.55, rasterized=True, zorder=1, label="实测（1 s 一点）")
+        for t, y, c, z, name in ((to, bo, OFF, 3, "官方模型 (hebkgmap)"), (tu, bu, OURS, 4, "本模型")):
+            tb, yb = broken(t, y)                       # broken in seconds, drawn in ks
+            ax.plot(x(tb), yb, color=c, lw=1.7, zorder=z, label=name)
+        every = np.concatenate([co, cu])
+        lo_, hi_ = np.percentile(every, [0.3, 99.7])
+        h = hi_ - lo_
+        ax.set_ylim(lo_ - 0.40 * h, hi_ + 0.06 * h)
+        for row, (t, c, name) in enumerate(((to, OFF, "官方好时间"), (tu, OURS, "本模型可用时间"))):
+            y = lo_ - (0.12 + 0.17 * row) * h
+            ax.broken_barh([(x(a_), w / 1e3) for a_, w in spans(t)], (y - 0.045 * h, 0.09 * h), color=c, lw=0)
+            ax.text(1.008, y, f"{name} {len(t) / 1e3:.1f} ks", transform=ax.get_yaxis_transform(), va="center", ha="left", fontsize=9, color=c, fontweight="bold")
+        numbers["examples"][o] = {"official_good_s": int(len(to)), "usable_s": int(len(tu)), "ratio": float(len(tu) / len(to)), "span_s": float(max(tu[-1], to[-1]) - t0),
+                                  "mean_official": float(100 * (co.sum() / bo.sum() - 1)), "mean_ours": float(100 * (cu.sum() / bu.sum() - 1))}
+        ax.set_title(f"{o}，{tag[o]}", fontsize=10, loc="left", pad=3)
+        ax.set_xlim(-0.01 * x(max(tu[-1], to[-1])), 1.01 * x(max(tu[-1], to[-1])))
+        ax.set_ylabel("计数率 (s$^{-1}$)")
+        ax.tick_params(labelsize=9)
+        if j == 0:
+            ax.legend(loc="upper center", bbox_to_anchor=(0.62, 1.33), ncol=3, fontsize=9.5, frameon=False, handlelength=1.6, markerscale=5)
+    axes[-1].set_xlabel("从这次观测开始算起的时间 (ks)，真实时间轴，好时间不拼接")
+    print(numbers["examples"])
+    save(fig, a.out, "curves_time", numbers)
+
+
 def spectra(a):
     """Spectra of three blank-sky observations in the official good time, as XSPEC shows them (plot ldata ratio delchi):
     the observed spectrum with the two backgrounds over it, observed / model - 1, and (observed - model) / error. The
@@ -510,6 +572,7 @@ def main():
     ap.add_argument("--examples", type=Path, help="assess.json: take the example observations by its frozen rule (our median, our worst, the official's worst)")
     ap.add_argument("--product", type=Path, help="with --official: ours from the products of product_in_gti.py instead of the direct output")
     ap.add_argument("--flags", type=Path, default=Path("E:/NeuBacH/inputs_v1/cache_all_lcs2/meta.parquet"))
+    ap.add_argument("--usable", type=Path, help="for curves_time: ours as the default product in its own usable time, 1 s (product_in_gti.py --usable)")
     ap.add_argument("--out", type=Path, default=Path("out/report/stage"))
     a = ap.parse_args()
     for name in a.names:

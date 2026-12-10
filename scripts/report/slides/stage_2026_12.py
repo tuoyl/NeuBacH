@@ -110,12 +110,19 @@ try:
         d.notes(s, src_note + "。" + ours_note + "。误差的取法：官方本底谱用 hebkgmap 写出的 STAT_ERR（含盲探测器的统计和它自己的系统误差项），合并能道时平方相加，与 XSPEC 分组时相同；本模型用产品的 SYS_ERR。官方模型的残差与它自己给的误差基本相符；本模型的残差和给出的误差都更小。")
 
         # ------------------------------------------------------------ light curves
-        s = new("光变直接对比：26–100 keV，64 s 一点")
-        d.picture(s, fig("curves"), 24, 100, 912, 372)
+        # the user, 2026-12-11: real time axis, 1 s a point, the good times not joined, so that their difference shows
+        ct = numbers("curves_time")
+        s = new("光变直接对比：26–100 keV，1 s 一点，真实时间轴")
+        d.picture(s, fig("curves_time"), 24, 98, 912, 380)
         p = cu["pooled"]
-        T(s, 24, 66, 912, 28, [[("本模型逐秒跟随粒子环境，没有网格边界处的台阶：", {}), (f"64 s 残差 {p['rms_official']:.1f}% → {p['rms_ours']:.1f}%（计数涨落本身 {p['poisson']:.1f}%）", {"color": ORANGE, "bold": True})]], size=16)
-        T(s, 24, 480, 912, 44, [[(f"{p['observations']} 次观测、{p['blocks']} 个时间点合计" + (f"；模型自带误差：官方 {p['stated_error_official']:.1f}%，本模型 {p['stated_error_ours']:.1f}%；χ²/点：{p['chi2_official']:.1f}，{p['chi2_ours']:.1f}" if "stated_error_official" in p else "") + "。", {"bold": True, "color": NAVY}), (delchi_note, {}), ("官方模型按 5°×5° 经纬度网格查表并用盲探测器定标，网格之间和盲探测器统计不足时出现台阶和整体偏移。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
-        d.notes(s, src_note + "。" + ours_note + "。误差的取法：官方本底光变用 hebkgmap 写出的 Error，它按 16 s 一个点给出（盲探测器在这 16 s 里的统计），点之间取作独立，64 s 一点含 4 个；本模型用产品的 BKG_SYS（按 128 s 的点标定，用在 64 s 上）。阴影是各自的误差带。")
+        ex = list(ct["examples"].values())
+        T(s, 24, 66, 912, 28, [[("好时间不拼接：", {}), ("三次观测里官方好时间 " + "、".join(f"{e['official_good_s'] / 1e3:.1f}" for e in ex) + " ks，本模型可用时间 "
+                                 + "、".join(f"{e['usable_s'] / 1e3:.1f}" for e in ex) + " ks", {"color": ORANGE, "bold": True})]], size=16)
+        T(s, 24, 482, 912, 44, [[("灰点：实测，1 s 一点；橙线：官方模型，只在官方好时间内有；蓝线：本模型，覆盖它自己的可用时间（含官方判据剔除的、本底升高的两端）。图下两条色带是各自给出本底的时间。", {}),
+                                 (f"在官方好时间内合计（{p['observations']} 次观测，64 s 一点）：残差 {p['rms_official']:.1f}% → {p['rms_ours']:.1f}%，计数涨落本身 {p['poisson']:.1f}%。", {"bold": True, "color": NAVY}),
+                                 (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        d.notes(s, src_note + "。" + ours_note + "。这一页的本模型曲线是默认产品在它自己的可用时间内的 1 s 光变（不是限制在官方好时间内的那一份）；官方一侧是 helcgen 的 1 s 光变和 hebkgmap 的本底光变。"
+                "三次观测按事先定的规则取：本模型水平居中的一次、本模型最差的一次、官方模型最差的一次。64 s 残差的合计数字在官方好时间内算，两边用同样的秒。")
 
         # ------------------------------------------------------------ usable time
         sv = tm.get("server")

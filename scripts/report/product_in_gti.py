@@ -10,6 +10,9 @@ observation put into one file) and the settings of the scorecard's case "product
 the occultations, no line term), a light curve of 1 s. The predictions are those of the baseline's blank suites
 (cross-predictions), with the columns the products read besides, as the scorecard attaches them.
 
+--usable makes the product in its own usable time instead (the default product a user gets), still with a light curve
+of 1 s: the report draws it on a real time axis next to the official one, so that the two good times can be compared.
+
 Writes <new directory>/<ObsID>_he_{src,bkg}.pha, _he_lc.fits, _he_check.json, <ObsID>_official_gti.fits and
 summary.json. Nothing of the model is fitted here. A whole second [t, t + 1) counts as inside when t lies in an
 interval (``in_gti``); the GTIs of hpipeline start and stop on half seconds, so up to a second per interval differs.
@@ -32,6 +35,8 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--config", type=Path, default=Path("harness/baseline.json"))
     ap.add_argument("--tie", default="changes", choices=["off", "changes", "level"], help="changes: the default product; level: the high band of the observation sets the level too")
+    ap.add_argument("--usable", action="store_true", help="the product as the user gets it: its own usable time, not the official good time (for the light curves on a real time axis)")
+    ap.add_argument("--only", nargs="+", help="these observations only")
     a = ap.parse_args()
     if a.out.exists() and any(a.out.iterdir()):
         raise SystemExit(f"{a.out} exists and is not empty: give a new directory")
@@ -39,7 +44,8 @@ def main():
     suite = cfg["suites"]["blank"]
     exps = {}
     for d in sorted(a.official.glob("*/*/DONE")):
-        exps.setdefault(d.parent.parent.name, []).append(d.parent)
+        if not a.only or d.parent.parent.name in a.only:
+            exps.setdefault(d.parent.parent.name, []).append(d.parent)
     keys = FR.read(suite["predictions"], ["time", "obsid"])
     rows = keys.obsid.astype(str).isin(set(exps)).to_numpy()
     del keys
@@ -63,14 +69,15 @@ def main():
         fits.HDUList([fits.PrimaryHDU(), fits.BinTableHDU.from_columns([fits.Column("START", "D", "s", array=np.asarray(start)[k]),
                                                                         fits.Column("STOP", "D", "s", array=np.asarray(stop)[k])], name="GTI0")]).writeto(gti)
         d = p[obs == o].reset_index(drop=True)
-        s = PB.products(d, Path(cfg["model_root"]), a.out, None, gti=gti, log=lambda t: None, time="good", tie=a.tie, lightcurve=1, line=False, occult=True)
+        s = PB.products(d, Path(cfg["model_root"]), a.out, None, gti=None if a.usable else gti, log=lambda t: None, time="usable" if a.usable else "good", tie=a.tie,
+                        lightcurve=1, line=False, occult=True)
         row = {"obsid": o, "official_good_s": float(np.sum(np.asarray(stop) - np.asarray(start))), "product": bool(len(s))}
         if len(s):
             row |= {"exposure": float(s.exposure.iloc[0]), "flags": str(s["flags"].iloc[0])}
         summary.append(row)
         print(o, row.get("exposure"), row.get("flags", "no product")[:90], flush=True)
     (a.out / "summary.json").write_text(json.dumps({"official": str(a.official), "config": str(a.config), "model_root": cfg["model_root"], "predictions": suite["predictions"],
-                                                    "case": {"time": "gti file of hpipeline", "tie": a.tie, "occult": True, "line": False, "lightcurve": 1},
+                                                    "case": {"time": "usable time of the product" if a.usable else "gti file of hpipeline", "tie": a.tie, "occult": True, "line": False, "lightcurve": 1},
                                                     "observations": summary, "without_predictions": missing}, indent=1), encoding="utf-8")
     print(f"{sum(r['product'] for r in summary)} observations with a product, {len(missing)} without predictions -> {a.out}")
 
