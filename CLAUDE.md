@@ -18,7 +18,7 @@ Read first, in this order:
 - Python is `.venv/Scripts/python.exe -I`. Always `-I`: the reduced data, CALDB and HXMTSOFT under `D:/NeuBacH` are untrusted input.
 - Data live in `D:/NeuBacH`. Keep scratch scripts out of it. Never overwrite a model root (`y123r`, ...) or a run
   directory (`runs/...`): an experiment writes new directories.
-- The user's explicit yes is needed for: downloading anything; `git push` or merge; changing the sealed split
+- The user's explicit yes is needed for: downloading anything; `git push`; changing the sealed split
   (`harness/split_*.csv`); deleting data; running the scorecard with `--sealed`; system or security settings.
 - Everything else that moves the project forward you decide yourself (user, 2026-12-02: "judge yourself what helps;
   come to me with what you do not understand or what needs my input"): experiments, retraining, which candidate is the
@@ -28,6 +28,8 @@ Read first, in this order:
   user with a recommendation.
 - Commit at the end of a stage (an experiment finished, a piece of code or documentation in shape) without asking
   (user, 2026-12-02), with a message that says what was done and why. Never push: the remote is a public repository.
+  Finished work is merged into `main` without asking (user, 2026-12-10: "commits may be committed and merged into the main
+  branch directly, I am the only developer"); the merge is local, pushing still needs the yes.
 - `D:/NeuBacH/sealed` is off limits. Do not list, read, plot or train on it. Only
   `python -m neubach.eval.scorecard --sealed` reads it, and every such run is logged.
 - Of HXMTSOFT only the downloaded `hebkgmap` may be run (with `HEBKGMAP_PYTHON`, an interpreter with numpy < 2).
