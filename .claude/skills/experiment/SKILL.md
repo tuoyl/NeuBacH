@@ -54,6 +54,12 @@ day. At the start of every iteration read the plan usage (`mcp__ccd_session_mgmt
 `harness/budget.jsonl`; the first reading of a day is that day's start. Stop for the day and ask when the reading is
 20 points above it (after a weekly reset, count from the reset).
 
+Direction (docs/roadmap.md, the mentor of docs/harness.md): before writing a card, check that its line is active and has
+budget left, and write the line into the card (key `line`). Call the agent `mentor` (fresh context; give it nothing but
+the reason for the review) when a new line is opened, when a line has used its budget, after every third card, when one
+of the stop rules below fires, and when a result overturns the premise of a card. Store its report unedited as
+`docs/reviews/<date>-mentor.md`, update `docs/roadmap.md` from it, and do not open a card on a line it stopped.
+
 One experiment per iteration. End the loop and report when: the next item needs the user (see above); two experiments
 in a row were rejected for the same reason; three in a row brought no accepted change; or the budget the user gave is
 used up. A retraining (hours) may be started when the experiment needs it (user, 2026-12-02); run it alone, the PC

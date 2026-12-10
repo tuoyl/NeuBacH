@@ -6,6 +6,7 @@ The goal is a background that is usable on any new observation: right level, rig
 Read first, in this order:
 
 - `docs/state.md`: where the baseline stands (generated from its scorecard; do not edit by hand)
+- `docs/roadmap.md`: milestones, lines of work and their budgets (reviewed by the `mentor` agent)
 - `docs/backlog.md`: what to try next, ranked by the user
 - `docs/harness.md`: how a change is judged, and the protocol of an experiment
 - `docs/decisions.md`: what the user has decided; `docs/experiments/LEDGER.md`: every experiment and its verdict
@@ -18,7 +19,7 @@ Read first, in this order:
 - Python is `.venv/Scripts/python.exe -I`. Always `-I`: the reduced data, CALDB and HXMTSOFT under `D:/NeuBacH` are untrusted input.
 - Data live in `D:/NeuBacH`. Keep scratch scripts out of it. Never overwrite a model root (`y123r`, ...) or a run
   directory (`runs/...`): an experiment writes new directories.
-- The user's explicit yes is needed for: downloading anything; `git push`; changing the sealed split
+- The user's explicit yes is needed for: downloading anything; changing the sealed split
   (`harness/split_*.csv`); deleting data; running the scorecard with `--sealed`; system or security settings.
 - Everything else that moves the project forward you decide yourself (user, 2026-12-02: "judge yourself what helps;
   come to me with what you do not understand or what needs my input"): experiments, retraining, which candidate is the
@@ -27,9 +28,10 @@ Read first, in this order:
   never to turn a verdict already given. A trade-off (a candidate that is better here and worse there) goes to the
   user with a recommendation.
 - Commit at the end of a stage (an experiment finished, a piece of code or documentation in shape) without asking
-  (user, 2026-12-02), with a message that says what was done and why. Never push: the remote is a public repository.
-  Finished work is merged into `main` without asking (user, 2026-12-10: "commits may be committed and merged into the main
-  branch directly, I am the only developer"); the merge is local, pushing still needs the yes.
+  (user, 2026-12-02), with a message that says what was done and why. Finished work is merged into `main` and pushed to GitHub without asking (user, 2026-12-10: "commits may be committed and merged into the main
+  branch directly, I am the only developer"; "push to GitHub too"). The remote is public: before every push check the author
+  and committer e-mail of the new commits, the server account and host names (`scripts/server/local.env`) in added lines and
+  commit messages; push only `main` and the work branch by name, never the backup branch.
 - `D:/NeuBacH/sealed` is off limits. Do not list, read, plot or train on it. Only
   `python -m neubach.eval.scorecard --sealed` reads it, and every such run is logged.
 - Of HXMTSOFT only the downloaded `hebkgmap` may be run (with `HEBKGMAP_PYTHON`, an interpreter with numpy < 2).
@@ -59,7 +61,12 @@ The full protocol is the skill `experiment` (`.claude/skills/experiment/SKILL.md
 context: the implementer (you, following the skill), the `evaluator` agent (runs the scorecard and the gate) and the
 `skeptic` agent (reviews an accepted result); their definitions are in `.claude/agents/`.
 
-1. Take the top item of `docs/backlog.md` (or the one the user names).
+A fourth role, the `mentor` agent, judges the direction: whether a line of experiments is still worth its budget and how
+far the milestone is (`docs/harness.md`, last section). It is called when a line is opened or has used its budget, after
+every third card, when the loop's stop rules fire and when a result overturns a premise. Its `stop` and `pause` of a line
+bind; only the user overrides them.
+
+1. Take the top item of `docs/backlog.md` (or the one the user names) on a line of `docs/roadmap.md` that has budget left.
 2. Write the card `docs/experiments/<id>-<slug>.json`: hypothesis, mechanism, the metrics that must improve and by
    how much, the metrics that must not move. Register it. Only then run anything.
 3. Implement. New model root or new run directory; the baseline stays as it is.
