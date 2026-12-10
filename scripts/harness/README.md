@@ -19,6 +19,7 @@ Here is what goes around them:
 | `state_range.py` | where a period sits in the range of the activation states of the fit (housekeeping only): is it an extrapolation? |
 | `forward_inertia.py` | the forward residual against the recent dose over the dose history, with the prediction it gives for another period |
 | `raise_readings.py` | readings on a forward period against the end of the fit: time since the SAA, month, rigidity, bins, term by term, the factor each term needs, monitor by monitor |
+| `refit_report.py` | the report-only table of a refit (0054): the residual of every band month by month from the per-observation rows of scorecards |
 | `release_forward.py` | the release of the sealed forward set into development (split v2; done 2026-12-10) |
 | `sealed_figure.py` | the figure of a sealed comparison from the summary rows of `sealed_read.py card` |
 
