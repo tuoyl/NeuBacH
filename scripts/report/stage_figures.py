@@ -140,6 +140,12 @@ def server(a):
     key = flagged_seconds(a, set(ours.obsid))
     by_exp = {x: g.sort_values("time") for x, g in ours.groupby("exp_id")}
     spec, rows = {}, []
+    prod = {}                      # --product: ours is the default product made inside the official good time (product_in_gti.py)
+    if a.product:
+        for f in sorted(a.product.glob("*_he_bkg.pha")):
+            o = f.name.split("_")[0]
+            lc = fits.getdata(a.product / f"{o}_he_lc.fits", "LC_26_100")
+            prod[o] = (np.asarray(fits.getdata(f, "SPECTRUM")["RATE"], float), pd.Series(np.asarray(lc["BKG"], float), index=np.asarray(lc["TIME"], float).round().astype("int64")))
     for e in exps:
         o, x = e.parent.name, e.name
         if x not in by_exp:
@@ -167,6 +173,8 @@ def server(a):
         if not np.array_equal(T, np.asarray(bl["Time"], float)):
             raise SystemExit(f"{x}: the light curve and its background have different times")
         band = np.where(ok, p[:, lo].sum(axis=1), np.nan)
+        if a.product:
+            band = prod[o][1].reindex(t).to_numpy() if o in prod else np.full(len(t), np.nan)
         first = np.floor(T - 0.5 + 1e-6).astype("int64")
         frac = (T - 0.5) - first                                   # the part of the bin that lies in the second after ``first``
         pos = pd.Series(np.arange(len(t)), index=t)
@@ -176,17 +184,19 @@ def server(a):
         mine = np.where(frac < 1e-6, v0, (1 - frac) * v0 + frac * v1)
         whole = np.asarray(lc["FRACEXP"], float) > 0.999          # a bin at the edge of the good time that is only partly exposed is not used
         rows.append(pd.DataFrame({"obsid": o, "time": T, "obs": np.asarray(lc["COUNTS"], float), "official": np.asarray(bl["Rate"], float), "ours": mine})[whole])
-    out_ = sorted(o for o, r in spec.items() if r["covered"] < 0.99 * r["gti"] or r["flagged"] > 0.01 * r["gti"])
-    a.flagged = {"rule": "more than 1 % of the official good time without our prediction, or flagged by the model's products",
+    out_ = sorted(o for o, r in spec.items() if r["covered"] < 0.99 * r["gti"] or r["flagged"] > 0.01 * r["gti"] or (a.product and o not in prod))
+    a.flagged = {"rule": "more than 1 % of the official good time without our prediction, or flagged by the model's products, or (with --product) no product",
                  "observations": {o: {"good_s": spec[o]["gti"], "with_prediction_s": spec[o]["covered"], "flagged_s": spec[o]["flagged"]} for o in out_}}
     spec = {o: r for o, r in spec.items() if o not in out_}
-    for r in spec.values():        # as a rate per live second on the exposure of the official spectrum: the two do not cover exactly the same seconds
-        r["ours"] = r["ours"] * r["exposure"] / r["live_ours"]
+    for o, r in spec.items():      # as a rate per live second on the exposure of the official spectrum: the two do not cover exactly the same seconds
+        r["ours"] = prod[o][0] * r["exposure"] if a.product else r["ours"] * r["exposure"] / r["live_ours"]
     m = pd.concat(rows, ignore_index=True)
     m = m[m.obsid.isin(spec) & np.isfinite(m.ours)]
     year = (EPOCH + pd.to_timedelta([r["start"] for r in spec.values()], unit="s")).year
     a.sample = {"source_of_official": "server", "software": "hxmtsoft v2.07 with its CALDB, as deployed on the server (scripts/server/official_job.sh)",
                 "observations": len(spec), "years": [int(year.min()), int(year.max())], "official_good_ks": float(sum(r["gti"] for r in spec.values()) / 1e3),
+                "ours": f"the default product (tie on the changes, corrected by the occultations) made inside the official good time: {a.product}" if a.product
+                else f"the direct output of the model: {a.predictions}",
                 "left_out": a.flagged}
     print(f"server outputs: {len(spec)} observations of {int(year.min())}-{int(year.max())}, {a.sample['official_good_ks']:.0f} ks of official good time; left out {out_}")
     return m, spec, (kev, mid, width, lo)
@@ -237,40 +247,55 @@ def blocks(g, step=64):
     return b[b.n >= step // 2].sort_values("time")
 
 
+def delchi(ax, x, ob, er, models, shift):
+    """The lower panel of XSPEC's ``plot ldata delchi``: (data - model) / error, every point with its error bar of 1.
+    ``er`` is the counting error of the data. Returns chi2 per point of each model."""
+    out, top = {}, 0.0
+    for (k, mo, c), d in zip(models, shift):
+        z = (ob - mo) / er
+        ax.errorbar(d(x), z, 1.0, fmt="o", ms=2.4, lw=0.7, color=c, zorder=3)
+        out[k] = float(np.mean(z ** 2))
+        top = max(top, float(np.abs(z).max()))
+    ax.axhline(0, color="#16A34A", lw=0.9, zorder=2)
+    lim = max(4.0, np.ceil(top + 1.5))
+    ax.set_ylim(-lim, lim)
+    return out
+
+
 def curves(a):
-    """Light curves of three blank-sky observations, 26-100 keV, 64 s: observed, the official background, ours."""
+    """Light curves of three blank-sky observations, 26-100 keV, 64 s: the observed one with the two backgrounds over
+    it, and below (observed - model) / counting error, as XSPEC's delchi."""
     m, spec, _ = seconds(a)
     expo = m.groupby("obsid").size().sort_values(ascending=False)
     pick = list(expo.index[::max(len(expo) // 6, 1)][:3]) if a.official else list(expo.index[::6][:3])     # by rank of exposure: chosen without looking at the result
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 5.0), gridspec_kw={"height_ratios": [2.2, 1], "hspace": 0.08, "wspace": 0.2}, sharex="col")
+    fig, axes = plt.subplots(2, 3, figsize=(13.2, 5.2), gridspec_kw={"height_ratios": [2.0, 1], "hspace": 0.06, "wspace": 0.2}, sharex="col")
     numbers = {**a.sample, "examples": {}}
     for j, o in enumerate(pick):
         b = blocks(m[m.obsid == o].sort_values("time"))
         x = np.arange(len(b)) * 64 / 1e3
         top, bot = axes[0, j], axes[1, j]
-        top.errorbar(x, b.obs / b.n, np.sqrt(b.obs) / b.n, fmt="o", ms=2.5, lw=0.7, color=INK, label="实测", zorder=3)
-        top.plot(x, b.official / b.n, color=OFF, lw=1.8, label="官方模型")
-        top.plot(x, b.ours / b.n, color=OURS, lw=1.8, label="本模型")
-        for k, c, dx in (("official", OFF, 0.012), ("ours", OURS, -0.012)):
-            bot.errorbar(x + dx, 100 * (b.obs / b[k] - 1), 100 * np.sqrt(b.obs) / b[k], fmt="o", ms=2.2, lw=0.6, color=c)
-        bot.axhline(0, color=INK, lw=0.7)
-        bot.set_ylim(-9, 9)
+        ob, er = (b.obs / b.n).to_numpy(), (np.sqrt(b.obs) / b.n).to_numpy()
+        models = [("official", (b.official / b.n).to_numpy(), OFF), ("ours", (b.ours / b.n).to_numpy(), OURS)]
+        top.errorbar(x, ob, er, fmt="o", ms=2.6, lw=0.7, color=INK, label="实测", zorder=3)
+        top.plot(x, models[0][1], color=OFF, lw=1.9, label="官方模型 (hebkgmap)")
+        top.plot(x, models[1][1], color=OURS, lw=1.9, label="本模型")
+        chi = delchi(bot, x, ob, er, models, (lambda v: v + 0.012, lambda v: v - 0.012))
         bot.set_xlabel("好时间首尾相接后的时间 (ks)")
         r = {k: 100 * (b.obs / b[k] - 1) for k in ("official", "ours")}
         numbers["examples"][o] = {"blocks": int(len(b)), "mean_official": float(100 * (b.obs.sum() / b.official.sum() - 1)), "mean_ours": float(100 * (b.obs.sum() / b.ours.sum() - 1)),
                                       "rms_official": float(np.sqrt(np.mean(r["official"] ** 2))), "rms_ours": float(np.sqrt(np.mean(r["ours"] ** 2))),
-                                      "poisson": float(100 * np.mean(np.sqrt(b.obs) / b.obs))}
-        n = numbers["examples"][o]
-        top.set_title(f"{o}\n64 s 残差：官方 {n['rms_official']:.1f}%，本模型 {n['rms_ours']:.1f}%", fontsize=10.5, loc="left")
+                                      "poisson": float(100 * np.mean(np.sqrt(b.obs) / b.obs)), "chi2_official": chi["official"], "chi2_ours": chi["ours"]}
+        top.set_title(f"{o}\n$\\chi^2$/点：官方 {chi['official']:.1f}，本模型 {chi['ours']:.1f}", fontsize=10.5, loc="left")
+        top.set_ylim(top.get_ylim()[0], top.get_ylim()[1] + 0.16 * np.ptp(top.get_ylim()))
         if j == 0:
             top.set_ylabel("26–100 keV 计数率 (s$^{-1}$)")
-            bot.set_ylabel("实测/模型 − 1 (%)")
-            top.legend(loc="upper right", ncol=3, fontsize=9.5, handlelength=1.4, columnspacing=1.0)
+            bot.set_ylabel("(实测 − 模型)/误差")
+            top.legend(loc="upper right", ncol=3, fontsize=9, handlelength=1.4, columnspacing=1.0)
     # every observation: the 64 s residuals pooled, and what counting noise alone gives
     allb = pd.concat([blocks(g.sort_values("time")) for _, g in m.groupby("obsid")])
     numbers["pooled"] = {"observations": int(m.obsid.nunique()), "blocks": int(len(allb)), "poisson": float(100 * np.sqrt(np.mean(1 / allb.obs))),
                          **{f"rms_{k}": float(100 * np.sqrt(np.mean((allb.obs / allb[k] - 1) ** 2))) for k in ("official", "ours")},
-                         }
+                         **{f"chi2_{k}": float(np.mean((allb.obs - allb[k]) ** 2 / allb.obs)) for k in ("official", "ours")}}
     for k in ("official", "ours"):
         numbers["pooled"][f"beyond_noise_{k}"] = float(np.sqrt(max(numbers["pooled"][f"rms_{k}"] ** 2 - numbers["pooled"]["poisson"] ** 2, 0)))
     print(numbers["pooled"])
@@ -278,59 +303,61 @@ def curves(a):
 
 
 def spectra(a):
-    """Spectra of three blank-sky observations in the official good time and the residual of every observation."""
+    """Spectra of three blank-sky observations in the official good time, as XSPEC shows them (plot ldata delchi): the
+    observed spectrum with the two backgrounds over it, and below (observed - model) / counting error of the observed
+    spectrum, every point with its error bar of 1. A second figure, ``levels``: the 26-100 keV level of every observation."""
     m, spec, (kev, mid, width, lo) = seconds(a)
     ids = sorted(spec)
     expo = pd.Series({o: spec[o]["exposure"] for o in ids}).sort_values(ascending=False)
     pick = list(expo.index[::max(len(expo) // 6, 1)][:3]) if a.official else list(expo.index[::6][:3])     # by rank of exposure: chosen without looking at the result
-    fig = plt.figure(figsize=(13.2, 5.0))
-    gs = fig.add_gridspec(2, 4, height_ratios=[2.2, 1], hspace=0.08, wspace=0.28, width_ratios=[1, 1, 1, 1.05])
+    fig, axes = plt.subplots(2, 3, figsize=(13.2, 5.2), gridspec_kw={"height_ratios": [2.0, 1], "hspace": 0.06, "wspace": 0.2}, sharex="col")
     numbers = {**a.sample, "examples": {}}
     for j, o in enumerate(pick):
-        top, bot = fig.add_subplot(gs[0, j]), fig.add_subplot(gs[1, j])
+        top, bot = axes[0, j], axes[1, j]
         ob, of, ou, ex = spec[o]["obs"], spec[o]["official"], spec[o]["ours"], spec[o]["exposure"]
-        top.errorbar(mid, ob / ex / width, np.sqrt(ob) / ex / width, fmt="o", ms=2.2, lw=0.6, color=INK, label="实测", zorder=3)
-        top.step(kev, np.r_[of, of[-1]] / ex / np.r_[width, width[-1]], where="post", color=OFF, lw=1.5, label="官方模型")
+        top.errorbar(mid, ob / ex / width, np.sqrt(ob) / ex / width, xerr=width / 2, fmt="none", lw=0.9, color=INK, label="实测", zorder=3)
+        top.step(kev, np.r_[of, of[-1]] / ex / np.r_[width, width[-1]], where="post", color=OFF, lw=1.5, label="官方模型 (hebkgmap)")
         top.step(kev, np.r_[ou, ou[-1]] / ex / np.r_[width, width[-1]], where="post", color=OURS, lw=1.5, label="本模型")
         top.set_xscale("log")
         top.set_yscale("log")
-        top.tick_params(labelbottom=False, which="both")
-        for model, c, dx in ((of, OFF, 1.012), (ou, OURS, 0.988)):
-            bot.errorbar(mid * dx, 100 * (ob / model - 1), 100 * np.sqrt(ob) / model, fmt="o", ms=2.2, lw=0.6, color=c)
-        bot.axhline(0, color=INK, lw=0.7)
         bot.set_xscale("log")
-        bot.set_ylim(-9, 9)
+        chi = delchi(bot, mid, ob, np.sqrt(ob), [("official", of, OFF), ("ours", ou, OURS)], (lambda v: v * 1.012, lambda v: v * 0.988))
         bot.set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"])
         bot.set_xlabel("能量 (keV)")
         rms = {k: float(np.sqrt(np.mean((100 * (ob / mo - 1)) ** 2))) for k, mo in (("official", of), ("ours", ou))}
-        numbers["examples"][o] = {"exposure_s": float(ex), **{f"rms_{k}": v for k, v in rms.items()}}
-        top.set_title(f"{o}，{ex / 1e3:.1f} ks\n各道残差：官方 {rms['official']:.1f}%，本模型 {rms['ours']:.1f}%", fontsize=10.5, loc="left")
+        numbers["examples"][o] = {"exposure_s": float(ex), **{f"rms_{k}": v for k, v in rms.items()}, **{f"chi2_{k}": v for k, v in chi.items()}}
+        top.set_title(f"{o}，{ex / 1e3:.1f} ks\n$\\chi^2$/道：官方 {chi['official']:.1f}，本模型 {chi['ours']:.1f}", fontsize=10.5, loc="left")
         for ax_ in (top, bot):
             ax_.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         if j == 0:
             top.set_ylabel("计数率 (s$^{-1}$ keV$^{-1}$)")
-            bot.set_ylabel("实测/模型 − 1 (%)")
+            bot.set_ylabel("(实测 − 模型)/误差")
             top.legend(loc="upper right", fontsize=9.5)
-    # every observation: the residual of the 26-100 keV level, and of each of the 39 bins
-    ax = fig.add_subplot(gs[:, 3])
+    # every observation: chi2 per bin of its spectrum, the residual of the 26-100 keV level, and of each of the 39 bins
     lev = {k: np.array([100 * (spec[o]["obs"][lo].sum() / spec[o][k][lo].sum() - 1) for o in ids]) for k in ("official", "ours")}
     span = 5 if max(np.percentile(np.abs(lev["official"]), 90), np.percentile(np.abs(lev["ours"]), 90)) < 5 else 10
     edges = np.linspace(-span, span, 11)
+    fig2, ax = plt.subplots(figsize=(5.4, 4.0))
     ax.hist([np.clip(lev["official"], -span + 0.01, span - 0.01), np.clip(lev["ours"], -span + 0.01, span - 0.01)], edges, color=[OFF, OURS], rwidth=0.86,
             label=[f"官方模型：均值 {lev['official'].mean():+.1f}%，标准差 {lev['official'].std(ddof=1):.1f}%", f"本模型：均值 {lev['ours'].mean():+.1f}%，标准差 {lev['ours'].std(ddof=1):.1f}%"])
     for k in ("official", "ours"):
         numbers[f"level_{k}"] = {"mean": float(lev[k].mean()), "sd": float(lev[k].std(ddof=1)), "largest": float(np.abs(lev[k]).max()),
                                  "rms": float(np.sqrt(np.mean(lev[k] ** 2))), "beyond_range": int((np.abs(lev[k]) >= span).sum())}
         per_bin = np.array([100 * (spec[o]["obs"] / spec[o][k] - 1) for o in ids])
-        numbers[f"bins_{k}"] = {"rms_all": float(np.sqrt(np.nanmean(per_bin ** 2))), "mean_by_bin": [float(v) for v in np.nanmean(per_bin, axis=0)]}
+        chi2 = np.array([np.mean((spec[o]["obs"] - spec[o][k]) ** 2 / spec[o]["obs"]) for o in ids])
+        numbers[f"bins_{k}"] = {"rms_all": float(np.sqrt(np.nanmean(per_bin ** 2))), "mean_by_bin": [float(v) for v in np.nanmean(per_bin, axis=0)],
+                                "chi2_median": float(np.median(chi2)), "chi2_mean": float(chi2.mean())}
+    numbers["chi2_smaller_with_ours"] = int(sum(np.mean((spec[o]["obs"] - spec[o]["ours"]) ** 2 / spec[o]["obs"]) < np.mean((spec[o]["obs"] - spec[o]["official"]) ** 2 / spec[o]["obs"]) for o in ids))
     numbers["per_observation"] = {o: {"official": float(lev["official"][i]), "ours": float(lev["ours"][i]), "exposure_s": float(spec[o]["exposure"])} for i, o in enumerate(ids)}
     ax.axvline(0, color=INK, lw=0.7)
     ax.set_xlabel("每次观测 26–100 keV 的残差 (%)")
     ax.set_ylabel("观测数")
-    ax.set_title(f"{len(ids)} 次空天区观测\n每次观测的本底水平偏差", fontsize=10, loc="left")
+    ax.set_title(f"{len(ids)} 次空天区观测：每次观测的本底水平偏差", fontsize=10, loc="left")
     ax.legend(loc="upper left", fontsize=8.5)
     ax.set_ylim(0, ax.get_ylim()[1] * 1.3)
     ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+    fig2.tight_layout()
+    save(fig2, a.out, "levels", {k: numbers[k] for k in numbers if k not in ("examples", "per_observation")})
     save(fig, a.out, "spectra", numbers)
 
 
@@ -340,6 +367,7 @@ def main():
     ap.add_argument("names", nargs="+")
     ap.add_argument("--run", type=Path, default=Path("D:/NeuBacH/runs/0052-unified-against-trees"))
     ap.add_argument("--official", type=Path)
+    ap.add_argument("--product", type=Path, help="with --official: ours from the products of product_in_gti.py instead of the direct output")
     ap.add_argument("--flags", type=Path, default=Path("E:/NeuBacH/inputs_v1/cache_all_lcs2/meta.parquet"))
     ap.add_argument("--out", type=Path, default=Path("out/report/stage"))
     a = ap.parse_args()
