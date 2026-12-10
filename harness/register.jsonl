@@ -44,3 +44,4 @@
 {"id": "0046", "sha256": "7045b5f96fca6a19cc538cc7", "when": "2026-12-07T20:19:04", "file": "docs\\experiments\\0046-forward-unified.json", "code": "170e5b83c5ba041fe1e16182"}
 {"id": "0047", "sha256": "94c5ebdde3306ee9f31d03b4", "when": "2026-12-09T18:39:01", "file": "docs\\experiments\\0047-blind-csi.json", "code": "170e5b83c5ba041fe1e16182"}
 {"id": "0048", "sha256": "c46b0a3d772cdbda55ae0333", "when": "2026-12-09T23:51:41", "file": "docs\\experiments\\0048-csi-ratio.json", "code": "170e5b83c5ba041fe1e16182"}
+{"id": "0049", "sha256": "c639295531897fae5368078e", "when": "2026-12-10T02:20:55", "file": "docs\\experiments\\0049-source-out-of-csi.json", "code": "170e5b83c5ba041fe1e16182"}
