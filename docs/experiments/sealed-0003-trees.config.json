@@ -1,0 +1,35 @@
+{
+ "name": "sealed run 3, T: the baseline trees (0007; trees of D:/NeuBacH/y17_25r, calibrations by era) on the sealed blank sky, inputs rebuilt by scripts/m2/recipes/new_observations.sh (gain trend with the development peaks)",
+ "model_root": "D:/NeuBacH/y17_25r_e",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_forward": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/m2u/trees.parquet",
+   "table": "D:/NeuBacH/sealed/_root/m2u/root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/m2u/root/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ]
+  },
+  "sealed_interleaved": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/m2u/trees.parquet",
+   "table": "D:/NeuBacH/sealed/_root/m2u/root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/m2u/root/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    null,
+    415411200.0
+   ]
+  }
+ }
+}

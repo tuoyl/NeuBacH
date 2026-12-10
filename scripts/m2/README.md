@@ -28,3 +28,9 @@ Take them from there when a fit is to be repeated, not from memory: the defaults
 Dose states: `scripts/physics_study/dose_states.py` (`D:/NeuBacH/m2_forward/states.npz`, to day 4803 of the mission;
 `states_to_4850.npz` for the last Crab observation). Caches: `D:/NeuBacH/m2_forward/cache` (usable time, the fits of
 2026-12-03), `cache_all`, `cache_crab`, `cache_crab_new2` (every second).
+
+New observations (not in any fit): `recipes/new_observations.sh` takes reduced data to predictions in one pass
+(build.py with the gain trend of the development peaks, wide_band.py, input_table.py, cache.py --all, add_states.py,
+`template_rows.py`, predict.py); `recipes/dry_run_list.py` and `recipes/dry_run_compare.py` are its dry run on
+development data (docs/experiments/sealed-0003-dry-run.md). A gain table made from a sparse list alone is wrong for
+about a quarter of its observations: always give build.py `--peaks-with`.

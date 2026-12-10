@@ -105,3 +105,16 @@ T 重新评分的原因：第 1 次运行（`D:/NeuBacH/runs/sealed-0001-baselin
 - 它证明不了的：2025-02 之后的状态量和抬轨。这部分在封存步骤里只报告计数：没有状态量的秒数、没有预言的观测数。
 
 演练重现了就往下做，不必再复核；一次修复之后仍不重现，回到导师。
+
+## 补充二（2026-12-10，演练之后，仍在任何读封存数据的步骤之前；`sealed-0003-dry-run.md`）
+
+演练第一遍没过容差，原因是封存表的建法：增益表只用清单里的曝光，稀疏的清单里约四分之一的观测增益被错换（统一模型的预言差到 2.2%，树差到 2.5%，线区 8%）。修复后第二遍全部通过（预言与存下的一致到 3e-5）。由此改动如下，**待导师复核**：
+
+1. **封存观测的输入整个重建**：`sh scripts/m2/recipes/new_observations.sh D:/NeuBacH/sealed <封存清单> trees:D:/NeuBacH/y17_25r D:/NeuBacH/sealed/_root/m2u E:/NeuBacH/m2_allm1/fits/all/model.pt`，环境变量取默认值（`PEAKS`、`SHARES`、`BLIND`、`STATES`）。与演练的命令只差路径。清单是第 1 次运行建表时用的那一份（`D:/NeuBacH/sealed/_root/ids.txt`）。
+2. **T 改为“基线的树在重建的表上”**：预言是脚本的 `m2u/trees.parquet`（树 `D:/NeuBacH/y17_25r/models_live`，与基线根目录 `y17_25r_e` 的树逐文件相同），定标仍是基线的（`model_root` `D:/NeuBacH/y17_25r_e`）。第 1 次运行的预言不再评分。
+3. **两个配置文件**（本次提交）：`sealed-0003-trees.config.json`、`sealed-0003-unified.config.json`。两者相同：`table`（`m2u/root/table.parquet`）、`reduced`、检验集的划分。不同三处：`model_root`；`predictions`（`m2u/trees.parquet` 对 `m2u/predictions.parquet`）；`wide_band`（`m2u/root/wide_band.parquet` 对 `m2u/wide_band.parquet`，后者是事例重复的秒只数一次的版本；封存观测里没有这种秒时两者相同）。
+4. **补充一第 7 条改写**（T 对第 1 次运行）：预言——`sealed_forward` 上 T 在误差内重现第 1 次运行（清单密，增益有邻居；产品代码的改动只碰少数观测）；`sealed_interleaved` 上 T 不比第 1 次运行差，默认产品 `sigma_26-100` 在 0.85–1.03 之间（第 1 次运行 1.026），`sigma_64-73` 在 0.65–0.85 之间（第 1 次运行 0.839）。T 对第 1 次运行只用 `sealed_read.py card` 并排读汇总数，不判定。如果 `sealed_forward` 上不重现，先报告，再读 U0。
+5. **U0 的预言不改**（它们来自开发数据上的成对读数，那里的增益是对的）。U0 对 T 的差在 `sealed_interleaved` 上可能比原来预言的小，因为树也得到了修正后的输入；方向不变。
+6. **封存步骤里读什么**：只读各步日志里的计数行——曝光数、秒数、离群数、修复了几个曝光、没有状态量的秒数、没有预言的秒数和观测数——以及报错信息。两个配置的观测数在第一次 `--sealed` 调用之前按个数比对（都来自同一张表，应相同）。
+7. **要用户确认的同意多了一项**：在 `D:/NeuBacH/sealed/_root/m2u` 下从约化数据重建封存观测的表（第 1 次运行时做过同样的事，建法不同）。
+8. 第 1、2 次封存运行在 `sealed_interleaved` 上的结论（“训练期内树更好”）因此要打折扣：那里的输入有同样的毛病的可能性很大，没有在封存数据上验证。记入 `docs/decisions.md`。

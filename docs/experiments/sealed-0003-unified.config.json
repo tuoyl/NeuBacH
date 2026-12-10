@@ -1,0 +1,35 @@
+{
+ "name": "sealed run 3, U0: the reference of the unified model (0050, fits all of E:/NeuBacH/m2_allm1, four seeds, no line term) on the sealed blank sky, inputs rebuilt by scripts/m2/recipes/new_observations.sh (gain trend with the development peaks)",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_forward": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/m2u/predictions.parquet",
+   "table": "D:/NeuBacH/sealed/_root/m2u/root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/m2u/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ]
+  },
+  "sealed_interleaved": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/m2u/predictions.parquet",
+   "table": "D:/NeuBacH/sealed/_root/m2u/root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/m2u/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    null,
+    415411200.0
+   ]
+  }
+ }
+}

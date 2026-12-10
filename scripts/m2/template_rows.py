@@ -5,7 +5,7 @@
 A template of predictions (tree predictions of the same seconds) made before ``neubach.data.ehk.repair_saa`` holds the
 timers as the level-1 flag gave them; a table built since (build.py, load_exposure) holds them counted again where the
 flag missed a passage (experiment 0042). The file holds every second of the exposures in which saa_flag, t_saa, tn_saa
-or mask_good differ anywhere, with these columns as the table has them: predict.py --rows puts them in place of those
+or mask_good (those of them the template holds) differ anywhere, with these columns as the table has them: predict.py --rows puts them in place of those
 of the template, and the cache made from the table holds the inputs already. For a table that was itself made before
 the repair, saa_rows.py reads the exposures again instead.
 
@@ -26,11 +26,12 @@ def main():
     table, template, out = (Path(a) for a in sys.argv[1:4])
     if out.exists():
         raise SystemExit(f"{out} exists")
-    new = pq.read_table(table, columns=COLUMNS).to_pandas().drop_duplicates("time")
-    old = pq.read_table(template, columns=["time"] + SWAP).to_pandas().drop_duplicates("time").set_index("time").reindex(new.time.to_numpy())
+    swap = [c for c in SWAP if c in pq.ParquetFile(template).schema_arrow.names]
+    new = pq.read_table(table, columns=["time", "exp_id", "obsid"] + swap).to_pandas().drop_duplicates("time")
+    old = pq.read_table(template, columns=["time"] + swap).to_pandas().drop_duplicates("time").set_index("time").reindex(new.time.to_numpy())
     here = old.mask_good.notna().to_numpy()
     differ = np.zeros(len(new), bool)
-    for c in SWAP:
+    for c in swap:
         a, b = new[c].to_numpy(float), old[c].to_numpy(float)
         differ |= here & ~np.isclose(a, b, equal_nan=True)
     per = pd.Series(differ).groupby(new.exp_id.to_numpy()).sum()
