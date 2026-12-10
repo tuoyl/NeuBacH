@@ -22,7 +22,7 @@ def numbers(name):
 
 
 SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍，空天区上本底水平和光变的残差约减半；"),
-           ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周52个实验。")]
+           ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周53个实验。")]
 
 
 def fig(name):
@@ -51,6 +51,9 @@ try:
     src_note = "官方模型的数字：" + ("本机按 hebkgmap 源码复算（待换成服务器上 hxmtsoft v2.07 的真实输出）" if recomputed else "服务器上 hxmtsoft v2.07 的 hpipeline 的真实输出")
     years = "–".join(str(y) for y in sp["years"]) + " 年" if sp and sp.get("years") else ""
     left = list((sp or {}).get("left_out", {}).get("observations", []))
+    product = bool(sp) and str(sp.get("ours", "")).startswith("the default product")
+    ours_note = "本模型：交付的默认产品（高能段约束随时间的变化、地球遮挡时段校正水平），在官方好时间内生成，每次观测由没见过它的拟合来预测" if product else "本模型：统一模型（基线 0050）的直接输出，三折交叉预测"
+    delchi_note = "下栏同 XSPEC 的 delchi：(实测 − 模型)/实测的计数误差，每点的误差棒为 1。"
 
     def stat(s, x, y, w, h, label, big, sub, small=None, big_size=40):
         d.card(s, x, y, w, h, fill=WHITE)
@@ -85,25 +88,26 @@ try:
         T(s, 616, 298, 306, 26, "还不够好的地方", size=15, bold=True, color=CYAN)
         T(s, 616, 330, 310, 190, [
             f"Crab 上 4 项标准未达标：能谱拟合 χ²/dof {M('crab_tested.product.chi2_dof'):.2f}（要求 ≤1.2），2020 年后的 Crab {M('crab_after.product.chi2_dof'):.1f}（要求 ≤1.5）",
-            "2025-03 抬轨后的半年，73 keV 以上本底高估约 1%：需并入新数据重拟合（正在检验）",
+            "2025-03 抬轨后的半年，73 keV 以上本底给高 0.4–1.0%；并入头三个月重拟合后约减半（0.1–0.5%），没有消除，且 64–73 keV 变差（实验 0054，闸门未通过）",
             "封存集上 49 项变好、8 项受保护的指标变差：作为取舍接受，已记录在案"], size=13, color=WHITE, bullet=True, after=9)
-        d.notes(s, src_note + "。本模型：统一模型（基线 0050）的直接输出，三折交叉预测；默认产品的数字来自基线评分卡 " + RUN + "。"
+        d.notes(s, src_note + "。" + ours_note + "；下排默认产品的数字来自基线评分卡 " + RUN + "。"
                 + (f" 有 {len(left)} 次观测（{', '.join(left)}）在官方好时间里有超过 1% 的时间被本模型的产品标记为不可用或没有预言，两个模型都不计入。" if left else ""))
 
         # ------------------------------------------------------------ spectra
         s = new("能谱直接对比：官方好时间内，同样的时间")
         d.picture(s, fig("spectra"), 24, 100, 912, 372)
         T(s, 24, 66, 912, 28, [[((f"各能道残差的均方根 {sp['bins_official']['rms_all']:.1f}% → {sp['bins_ours']['rms_all']:.1f}%（含计数涨落）；" if "bins_official" in sp else ""), {}), (f"每次观测整体水平偏差的弥散 {sp['level_official']['sd']:.1f}% → {sp['level_ours']['sd']:.1f}%", {"color": ORANGE, "bold": True})]], size=16)
-        T(s, 24, 480, 912, 44, [[("三次观测按曝光排序等间隔取，不挑结果。", {}), ("橙：官方模型；蓝：本模型（交叉预测）；黑：实测。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
-        d.notes(s, src_note)
+        chi = (f"每次观测能谱的 χ²/道（中位数）：官方 {sp['bins_official']['chi2_median']:.1f}，本模型 {sp['bins_ours']['chi2_median']:.1f}；{sp['observations']} 次观测里 {sp['chi2_smaller_with_ours']} 次本模型的更小。" if "chi2_smaller_with_ours" in sp else "")
+        T(s, 24, 480, 912, 44, [[("三次观测按曝光排序等间隔取，不挑结果。橙：官方模型；蓝：本模型；黑：实测。", {}), (delchi_note, {}), (chi, {"bold": True, "color": NAVY}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        d.notes(s, src_note + "。" + ours_note + "。χ² 只用实测的计数误差，不含模型自己给的误差，所以两个模型都远大于 1；它在这里只用来比较两个模型。")
 
         # ------------------------------------------------------------ light curves
         s = new("光变直接对比：26–100 keV，64 s 一点")
         d.picture(s, fig("curves"), 24, 100, 912, 372)
         p = cu["pooled"]
         T(s, 24, 66, 912, 28, [[("本模型逐秒跟随粒子环境，没有网格边界处的台阶：", {}), (f"64 s 残差 {p['rms_official']:.1f}% → {p['rms_ours']:.1f}%（计数涨落本身 {p['poisson']:.1f}%）", {"color": ORANGE, "bold": True})]], size=16)
-        T(s, 24, 480, 912, 44, [[(f"{p['observations']} 次观测、{p['blocks']} 个时间点合计。官方模型按 5°×5° 经纬度网格查表并用盲探测器定标，网格之间和盲探测器统计不足时出现台阶和整体偏移。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
-        d.notes(s, src_note)
+        T(s, 24, 480, 912, 44, [[(f"{p['observations']} 次观测、{p['blocks']} 个时间点合计" + (f"，χ²/点：官方 {p['chi2_official']:.1f}，本模型 {p['chi2_ours']:.1f}" if "chi2_official" in p else "") + "。", {"bold": True, "color": NAVY}), (delchi_note, {}), ("官方模型按 5°×5° 经纬度网格查表并用盲探测器定标，网格之间和盲探测器统计不足时出现台阶和整体偏移。", {}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        d.notes(s, src_note + "。" + ours_note + "。")
 
         # ------------------------------------------------------------ usable time
         sv = tm.get("server")
@@ -201,26 +205,26 @@ try:
     # the numbers
     d.card(s, 640, 100, 296, 424, fill=DARK)
     T(s, 656, 112, 270, 22, "两周内（2026-11-27 至 12-10）", size=13, color="C9D6EA")
-    T(s, 656, 134, 270, 76, [[("52", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
+    T(s, 656, 134, 270, 76, [[("53", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
     T(s, 656, 214, 270, 22, "预先登记的实验", size=14, color=WHITE, bold=True)
-    T(s, 656, 240, 270, 44, [[("13", {"color": CYAN, "bold": True, "size": 20}), (" 个通过闸门　", {}), ("36", {"color": ORANGE, "bold": True, "size": 20}), (" 个被否决", {})]], size=13, color=WHITE)
+    T(s, 656, 240, 270, 44, [[("13", {"color": CYAN, "bold": True, "size": 20}), (" 个通过闸门　", {}), ("37", {"color": ORANGE, "bold": True, "size": 20}), (" 个被否决", {})]], size=13, color=WHITE)
     ln = s.Shapes.AddLine(656, 292, 920, 292)
     ln.Line.ForeColor.RGB = int("5A4A33", 16)
     ln.Line.Weight = 0.75
-    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　8 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("204", "次代码提交　181 个单元测试")]
+    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　9 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("213", "次代码提交　184 个单元测试")]
     yy = 302
     for a, b in stats:
         T(s, 656, yy, 62, 30, a, size=19, color=CYAN, bold=True, align=3, anchor=3)
         T(s, 722, yy, 206, 30, b, size=12, color=WHITE, anchor=3)
         yy += 36
     T(s, 656, 488, 270, 30, "否决率约七成：闸门在替人把关，而不是替 AI 报喜", size=11.5, color="C9D6EA")
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（52 个编号：13 accept、36 reject、另有基线、撤回、未评分各项）；docs/reviews（8 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 204 次提交；评分卡 244 个指标；单元测试 181 个。")
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（53 个编号：13 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（9 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 213 次提交；评分卡 244 个指标；单元测试 184 个。")
 
     # ---------------------------------------------------------------- limits and next stage
     s = new("下阶段：冻结第一版并交付")
     T(s, 24, 66, 912, 28, [[("目标是任何新观测都能直接用的本底：", {}), ("水平对、谱形对、误差真实、在源上成立", {"color": ORANGE, "bold": True})]], size=16)
     stages = [("已完成", "12 月 10 日", "统一模型成为基线", ["一个模型覆盖 2017–2025 年，取代逐能道的树模型", "封存集检验 3 次；空天区各项指标达标", "官方好时间 2 倍的可用时间"]),
-              ("进行中", "12 月", "冻结第一版并交付", ["抬轨后并入 3 个月新数据重拟合，检验 73 keV 以上能否回到 ±0.5%（实验 0054）", "一条命令：从约化数据到本底能谱、光变和误差", "交付文档：用法、适用范围、误差、已知局限"]),
+              ("进行中", "12 月", "冻结第一版并交付", ["抬轨后 73 keV 以上：并入 3 个月新数据重拟合只能减半（实验 0054），交付时写明适用范围；拟合是否延到 2025-08 待定", "一条命令：从约化数据到本底能谱、光变和误差", "交付文档：用法、适用范围、误差、已知局限"]),
               ("之后", "依赖外部条件", "扩展与验证", ["第二个硬源上验证源的贡献，响应的经验修正", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
     x, w, g, y, h = 24, 296, 12, 104, 296
     for i, (tag, when, head, items) in enumerate(stages):
