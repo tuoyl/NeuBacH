@@ -10,7 +10,8 @@ Per passage and quantity: rate = quadratic(t) + step x (t > 0), 300 s on each si
 with COR > 6 and more than 600 s from the SAA. The background has a step of its own at a passage (about 1 % of the rate,
 alike for the passages of one observation); it shows in the particle monitors that hold no source, so the step of each CsI
 band is regressed on the steps of three of them (csia summed, veto, large_evt) over the passages of blank sky, and the same
-regression is taken off the Crab's steps. Observations with the Crab off the axis (median NaI step at 102-154 keV below
+regression is taken off the Crab's steps. Observations in which the Crab passes the limb slowly and is still behind the
+atmosphere 30 s later (they were first taken for off-axis ones; see limb_net.py) are left out (median NaI step at 102-154 keV below
 38 / s) are left out. Errors by leaving one observation out. 2026-12-10: docs/decisions.md, docs/experiments/0049-source-out-of-csi.md.
 """
 import json
