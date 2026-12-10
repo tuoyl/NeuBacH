@@ -243,7 +243,9 @@ def judge(cand_run: Path, base_run: Path, rules: dict, card_file: Path | None = 
             c, b = read_products(cand_run, key, obsids), read_products(base_run, key, obsids)
             if c is not None and b is not None:
                 rows[key] = background_part(rows[key], cand["metrics"][key], c, b)
-    differ =sorted({k.rsplit(".", 1)[0] for k, m in cand["metrics"].items() if k in base["metrics"] and m.get("observations") != base["metrics"][k].get("observations")})
+        if "background_part" not in rows[key]:                       # say which reading was used
+            rows[key] |= {"background_part": None, "note": "not read at the baseline's covariance: the spectra of one of the runs are missing or the runs hold other observations"}
+    differ = sorted({k.rsplit(".", 1)[0] for k, m in cand["metrics"].items() if k in base["metrics"] and m.get("observations") != base["metrics"][k].get("observations")})
     card = json.loads(Path(card_file).read_text(encoding="utf-8")) if card_file else None
     if differ and not (card or {}).get("observations_change"):
         errors.append("evaluated on other observations than the baseline: " + ", ".join(differ[:4]) + (" ..." if len(differ) > 4 else ""))
