@@ -21,7 +21,7 @@ def numbers(name):
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
 
 
-SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍，空天区上本底水平和光变的残差约减半；"),
+SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍；空天区单次观测的本底水平偏差由约1.9%降到0.7%，但还没有达到每次观测都可用；"),
            ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周53个实验。")]
 
 
@@ -46,7 +46,7 @@ try:
 
     card = json.load(open(os.path.join(RUN, "scorecard.json"), encoding="utf-8"))["metrics"]
     M = lambda k: card[k]["value"]  # noqa: E731
-    sp, cu, tm = numbers("spectra"), numbers("curves"), numbers("time")
+    sp, cu, tm, asx = numbers("spectra"), numbers("curves"), numbers("time"), numbers("assess")
     recomputed = bool(sp) and sp.get("source_of_official") != "server"
     src_note = "官方模型的数字：" + ("本机按 hebkgmap 源码复算（待换成服务器上 hxmtsoft v2.07 的真实输出）" if recomputed else "服务器上 hxmtsoft v2.07 的 hpipeline 的真实输出")
     years = "–".join(str(y) for y in sp["years"]) + " 年" if sp and sp.get("years") else ""
@@ -63,7 +63,7 @@ try:
 
     # ---------------------------------------------------------------- is it better
     if sp and cu and tm:
-        s = new("新模型比官方模型好吗：在空天区上，是的")
+        s = new("比官方模型好吗：更准，但单次观测还不够")
         T(s, 24, 66, 912, 28, [[("空天区的真值已知（观测到的就是本底）：", {}), ("把两个模型放在同样的时间段上，和实测直接比", {"color": ORANGE, "bold": True})]], size=16)
         w, g, y, h = 219, 12, 104, 172
         arrow = lambda a, b: [[(f"{a:.1f}%", {"color": ORANGE}), (" → ", {"color": MUTED, "size": 26}), (f"{b:.1f}%", {"color": NAVY})]]  # noqa: E731
@@ -81,15 +81,17 @@ try:
             [("本底水平弥散 ", {}), (f"{M('blank.product.sigma_26-100'):.2f}%", {"bold": True, "color": NAVY}), (f"（2017–2020，291 次）、", {}), (f"{M('blank_new.product.sigma_26-100'):.2f}%", {"bold": True, "color": NAVY}), ("（2020–2025，403 次）", {})],
             [("64–73 keV 线区的弥散 ", {}), (f"{M('blank.product.sigma_64-73'):.2f}%", {"bold": True, "color": NAVY}), ("；整体偏差 ", {}), (f"{M('blank.product.bias_26-100'):+.2f}%", {"bold": True, "color": NAVY})],
             [("新增时段的光变误差同样真实：z = ", {}), (f"{M('blank.product.lc_z_added'):.2f}", {"bold": True, "color": NAVY}), ("（好时间内 ", {}), (f"{M('blank.product.lc_z_good'):.2f}", {}), ("）", {})],
-            [("不再靠盲探测器定水平：", {"bold": True, "color": NAVY}), ("盲探测器只用来给出“超出适用范围”的标记", {})],
-            [("16 项事先定下的验收标准，达标 ", {}), ("12 项", {"bold": True, "color": NAVY}), ("；每次观测都由没见过它的拟合来预测", {})]], size=14, color=INK, bullet=True, after=9)
+            [("不单靠盲探测器定水平：", {"bold": True, "color": NAVY}), ("它只是 27 个监测量之一；官方模型的水平锚在它上面", {})],
+            [("每次观测都由没见过它的拟合来预测（三折交叉）；", {}), ("评价只看空天区", {"bold": True, "color": NAVY}), ("，Crab 与标定耦合，不用来评价", {})]], size=14, color=INK, bullet=True, after=9)
         T(s, 36, 498, 544, 20, "上排第 2、3 个数字里" + src_note, size=10, color=MUTED)
         d.card(s, 602, 290, 334, 234, fill=DARK)
         T(s, 616, 298, 306, 26, "还不够好的地方", size=15, bold=True, color=CYAN)
+        ol, ul = (asx or {}).get("official_low", {}), (asx or {}).get("ours_low", {})
+        nleft = len((asx or {}).get("left_out", {}).get("observations", []))
         T(s, 616, 330, 310, 190, [
-            f"Crab 上 4 项标准未达标：能谱拟合 χ²/dof {M('crab_tested.product.chi2_dof'):.2f}（要求 ≤1.2），2020 年后的 Crab {M('crab_after.product.chi2_dof'):.1f}（要求 ≤1.5）",
-            "2025-03 抬轨后的半年，73 keV 以上本底给高 0.4–1.0%；并入头三个月重拟合后约减半（0.1–0.5%），没有消除，且 64–73 keV 变差（实验 0054，闸门未通过）",
-            "封存集上 49 项变好、8 项受保护的指标变差：作为取舍接受，已记录在案"], size=13, color=WHITE, bullet=True, after=9)
+            (f"单次观测仍有整条谱一起偏的水平误差：{asx['observations']} 次观测里 {100 * ul['share_beyond_1']:.0f}% 偏差超过 1%（官方 {100 * ol['share_beyond_1']:.0f}%），最差 {ul['largest']:.1f}%（官方 {ol['largest']:.1f}%）；新定的逐次观测验收未通过" if asx else "单次观测仍有整条谱一起偏的水平误差"),
+            (f"原因未明：不随曝光变小，与天区、指向、仪器状态、盲探测器都无关，有几小时到几天的记忆；另有平均偏低 {ul['mean']:+.2f}%（45 keV 以下最明显）" if asx else "水平偏移的原因未明"),
+            (f"{nleft} 次观测未进比较（官方好时间里部分时间没有预言或被标记）；" if nleft else "") + "2025-03 抬轨后 73 keV 以上给高 0.4–1.0%，重拟合只能减半（实验 0054）"], size=13, color=WHITE, bullet=True, after=9)
         d.notes(s, src_note + "。" + ours_note + "；下排默认产品的数字来自基线评分卡 " + RUN + "。"
                 + (f" 有 {len(left)} 次观测（{', '.join(left)}）在官方好时间里有超过 1% 的时间被本模型的产品标记为不可用或没有预言，两个模型都不计入。" if left else ""))
 
@@ -98,7 +100,7 @@ try:
         d.picture(s, fig("spectra"), 24, 100, 912, 372)
         T(s, 24, 66, 912, 28, [[((f"各能道残差的均方根 {sp['bins_official']['rms_all']:.1f}% → {sp['bins_ours']['rms_all']:.1f}%（含计数涨落）；" if "bins_official" in sp else ""), {}), (f"每次观测整体水平偏差的弥散 {sp['level_official']['sd']:.1f}% → {sp['level_ours']['sd']:.1f}%", {"color": ORANGE, "bold": True})]], size=16)
         chi = (f"模型自带误差（每道，中位数）：官方 {sp['bins_official']['stated_error_median']:.1f}%，本模型 {sp['bins_ours']['stated_error_median']:.1f}%；χ²/道（中位数）：{sp['bins_official']['chi2_median']:.1f}，{sp['bins_ours']['chi2_median']:.1f}；{sp['observations']} 次观测里 {sp['rms_smaller_with_ours']} 次本模型的残差更小。" if "rms_smaller_with_ours" in sp else "")
-        T(s, 24, 480, 912, 44, [[("三次观测按曝光排序等间隔取，不挑结果。橙：官方模型；蓝：本模型；黑：实测。", {}), (delchi_note, {}), (chi, {"bold": True, "color": NAVY}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
+        T(s, 24, 480, 912, 44, [[("三次观测按事先定的规则取：本模型水平居中的一次、本模型最差的一次、官方模型最差的一次。橙：官方模型；蓝：本模型；黑：实测。", {}), (delchi_note, {}), (chi, {"bold": True, "color": NAVY}), (src_note, {"color": MUTED})]], size=11.5, color=INK)
         d.notes(s, src_note + "。" + ours_note + "。误差的取法：官方本底谱用 hebkgmap 写出的 STAT_ERR（含盲探测器的统计和它自己的系统误差项），合并能道时平方相加，与 XSPEC 分组时相同；本模型用产品的 SYS_ERR。官方模型的残差与它自己给的误差基本相符；本模型的残差和给出的误差都更小。")
 
         # ------------------------------------------------------------ light curves
@@ -211,21 +213,21 @@ try:
     ln = s.Shapes.AddLine(656, 292, 920, 292)
     ln.Line.ForeColor.RGB = int("5A4A33", 16)
     ln.Line.Weight = 0.75
-    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　9 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("213", "次代码提交　184 个单元测试")]
+    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　10 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("227", "次代码提交　184 个单元测试")]
     yy = 302
     for a, b in stats:
         T(s, 656, yy, 62, 30, a, size=19, color=CYAN, bold=True, align=3, anchor=3)
         T(s, 722, yy, 206, 30, b, size=12, color=WHITE, anchor=3)
         yy += 36
     T(s, 656, 488, 270, 30, "否决率约七成：闸门在替人把关，而不是替 AI 报喜", size=11.5, color="C9D6EA")
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（53 个编号：13 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（9 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 213 次提交；评分卡 244 个指标；单元测试 184 个。")
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（53 个编号：13 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（10 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 227 次提交；评分卡 244 个指标；单元测试 184 个。")
 
     # ---------------------------------------------------------------- limits and next stage
-    s = new("下阶段：冻结第一版并交付")
+    s = new("下阶段：先解决单次观测的水平，再冻结交付")
     T(s, 24, 66, 912, 28, [[("目标是任何新观测都能直接用的本底：", {}), ("水平对、谱形对、误差真实、在源上成立", {"color": ORANGE, "bold": True})]], size=16)
-    stages = [("已完成", "12 月 10 日", "统一模型成为基线", ["一个模型覆盖 2017–2025 年，取代逐能道的树模型", "封存集检验 3 次；空天区各项指标达标", "官方好时间 2 倍的可用时间"]),
-              ("进行中", "12 月", "冻结第一版并交付", ["抬轨后 73 keV 以上：并入 3 个月新数据重拟合只能减半（实验 0054），交付时写明适用范围；拟合是否延到 2025-08 待定", "一条命令：从约化数据到本底能谱、光变和误差", "交付文档：用法、适用范围、误差、已知局限"]),
-              ("之后", "依赖外部条件", "扩展与验证", ["第二个硬源上验证源的贡献，响应的经验修正", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
+    stages = [("已完成", "12 月 10 日", "统一模型成为基线", ["一个模型覆盖 2017–2025 年，取代逐能道的树模型", "与服务器上 hpipeline 的真实输出逐次观测对比（124 次空天区）", "官方好时间 2 倍的可用时间"]),
+              ("进行中", "12 月", "单次观测的水平", ["验收改为逐次观测：90% 的观测水平偏差在 0.7% 内，超过 1% 的不多于 5%", "只用不依赖源的信息，不用观测自己的高能段定水平", "找原因：逐探测器的能谱（服务器）、地磁与太阳活动指数", "之后冻结第一版：一条命令、适用范围、已知局限"]),
+              ("之后", "依赖外部条件", "扩展与验证", ["抬轨后 73 keV 以上的前向水平", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
     x, w, g, y, h = 24, 296, 12, 104, 296
     for i, (tag, when, head, items) in enumerate(stages):
         xx = x + i * (w + g)
