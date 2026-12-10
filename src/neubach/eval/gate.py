@@ -12,6 +12,9 @@ anything is run, what is expected (docs/harness.md):
      "targets":  [{"metric": "crab_after.product.chi2_dof", "by": 0.3}],        must get better by at least this much
      "controls": [{"metric": "blank.product.sigma_26-100", "within": 0.03}]}    must not move by more than this
 
+A control with ``"side": "worse"`` is read on one side: the row may get better, and fails when it is worse than the baseline
+by more than ``within`` (in the sense of ``worse_by``: for a row with a target value, further from it).
+
 From card 0053 on a registration is refused when the card lacks what the rules after 0051 ask for (``card_faults``).
 
 ``judge`` compares every metric the two scorecards share (``neubach.eval.scorecard``). Which way is worse comes from
@@ -353,6 +356,13 @@ def judge(cand_run: Path, base_run: Path, rules: dict, card_file: Path | None = 
         for c in card.get("controls", []):
             r = rows.get(c["metric"])
             moved = None if r is None else abs((r["candidate"] if r.get("background_part") is None else r["background_part"]) - r["baseline"])
+            if c.get("side") == "worse":                             # one-sided: it may get better, it must not get worse by more than the width
+                by = None if r is None else r["worse_by"]
+                ok = by is not None and by <= c["within"]
+                controls.append({"metric": c["metric"], "within": c["within"], "side": "worse", "moved": moved, "worse_by": by, "ok": bool(ok)})
+                if not ok:
+                    reasons.append(f"control worse: {c['metric']} " + ("is not in both scorecards or has no direction" if by is None else f"by {by:.3g}, allowed {c['within']:.3g}"))
+                continue
             ok = moved is not None and moved <= c["within"]
             controls.append({"metric": c["metric"], "within": c["within"], "moved": moved, "ok": bool(ok)})
             if not ok:

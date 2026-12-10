@@ -322,3 +322,20 @@ def test_register_checks_the_rules_written_after_0051(tmp_path, monkeypatch):
         G.register(f)                                                                  # a card from 0053 on is refused with its faults
     f.write_text(json.dumps(old))
     assert G.register(f)["id"] == "0052"                                               # older cards register as before
+
+
+def test_a_one_sided_control_fails_only_when_the_row_is_worse(tmp_path, monkeypatch):
+    # the bias is a target-type row: from -0.5 to +0.2 it crosses zero and is better, at +0.9 it is worse by 0.4
+    card = dict(CARD, id="0002", controls=[{"metric": "blank.product.bias", "within": 0.1, "side": "worse"},
+                                           {"metric": "blank.product.time_ratio", "within": 0.01, "side": "worse"}])
+    f = register(tmp_path, monkeypatch, card, when="2026-11-27T09:00:00")
+    base = write(tmp_path, "base", card_of(scale=0.5, shift=-0.5))
+    better = card_of(scale=0.4, shift=0.2)
+    better.metrics["blank.product.time_ratio"]["value"] = 2.2                 # better by far more than the width: passes
+    v = G.judge(write(tmp_path, "better", better), base, RULES, f, check_files=False)
+    assert [c["ok"] for c in v["controls"]] == [True, True] and v["controls"][0]["worse_by"] < 0 and v["controls"][0]["side"] == "worse"
+    v = G.judge(write(tmp_path, "worse", card_of(scale=0.4, shift=0.9)), base, RULES, f, check_files=False)
+    assert not v["controls"][0]["ok"] and any("control worse" in r for r in v["reasons"])
+    two_sided = dict(card, id="0003", controls=[{"metric": "blank.product.bias", "within": 0.1}])
+    f = register(tmp_path, monkeypatch, two_sided, when="2026-11-27T09:00:00")
+    assert not G.judge(tmp_path / "better", base, RULES, f, check_files=False)["controls"][0]["ok"]    # the same movement, read on both sides
