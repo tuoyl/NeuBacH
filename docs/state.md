@@ -1,17 +1,23 @@
 # 现状（由基线评分卡生成，不要手改）
 
-- 基线：0052: the reference of the unified model (0050), scored again to be judged against the trees of the baseline without the six observations
-- 运行目录：`D:/NeuBacH/runs/0052-unified-against-trees`，生成于 2026-12-10T07:47:16
-- 代码 `1213a190a3d1a6d5bf4ba0c4`，模型 `8ae78090e2f76e36a9573764`，提交 `705b19b`（另有 0 个未提交的文件）
-- 单元测试：181 passed, 72 warnings in 95.99s (0:01:35)
-- 一页图：`D:/NeuBacH/runs/0052-unified-against-trees/scorecard.png`
+- 基线：0050: the unified model (E:/NeuBacH/m2_allm1, fits all, four seeds), baseline since 2026-12-10 by the user's decision after sealed run 3 (scored as 0052)
+- 运行目录：`D:/NeuBacH/runs/base-0050-rules7`，生成于 2026-12-10T21:26:17
+- 代码 `b268aeb4553d8eb0b7068ede`，模型 `8ae78090e2f76e36a9573764`，提交 `f7efc0d`（另有 0 个未提交的文件）
+- 单元测试：185 passed, 72 warnings in 109.61s (0:01:49)
+- 一页图：`D:/NeuBacH/runs/base-0050-rules7/scorecard.png`
 
 ± 后面是对观测自举的 1σ。指标的含义见 `docs/harness.md` 第 2 节。
 
-## 绝对标准：12 / 16 项达标
+## 绝对标准：11 / 17 项达标
 
 - 达标　`tests.failed` = 0（要求 0 – 0）
 - 达标　`blank.product.sigma_26-100` = 0.637% ± 0.028（要求 ≤ 0.7）
+- **未达标**　`blank.product.obs_p90_26-100` = 0.916% ± 0.046（要求 ≤ 0.7）
+- **未达标**　`blank.product.obs_beyond1_26-100` = 7.11% ± 1.7（要求 ≤ 5）
+- **未达标**　`blank.product.obs_worst_26-100` = 1.54% ± 0.11（要求 ≤ 1.5）
+- **未达标**　`blank_new.product.obs_p90_26-100` = 0.997% ± 0.073（要求 ≤ 0.7）
+- **未达标**　`blank_new.product.obs_beyond1_26-100` = 10.2% ± 2（要求 ≤ 5）
+- **未达标**　`blank_new.product.obs_worst_26-100` = 2.31% ± 0.31（要求 ≤ 1.5）
 - 达标　`blank.product.sigma_64-73` = 0.507% ± 0.024（要求 ≤ 1）
 - 达标　`blank.product.bias_26-100` = -0.103% ± 0.042（要求 -0.2 – 0.2）
 - 达标　`blank.product.chi2_dof` = 0.981 ± 0.016（要求 0.85 – 1.15）
@@ -21,11 +27,6 @@
 - 达标　`blank.product.inject_10.pull` = 1.07 ± 0.05（要求 0.85 – 1.15）
 - 达标　`blank.product.inject_10.bias` = 0.0173 sigma ± 0.065（要求 -0.2 – 0.2）
 - 达标　`blank.product.time_ratio` = 2.14x ± 0.055（要求 ≥ 2）
-- **未达标**　`crab_tested.product.chi2_dof` = 1.21 ± 0.066（要求 ≤ 1.2）
-- 达标　`crab_tested.product.index_scatter` = 0.00363 ± 0.0009（要求 ≤ 0.004）
-- **未达标**　`crab_tested.product.lc_chi2_bin` = 0.846 ± 0.04（要求 0.85 – 1.15）
-- **未达标**　`crab_after.product.chi2_dof` = 2.18 ± 0.54（要求 ≤ 1.5）
-- **未达标**　`crab_after.product.index_scatter` = 0.00586 ± 0.0014（要求 ≤ 0.004）
 
 ## 空天区 2017-11 至 2020-06，只用树（官方好时间）（283 次观测）
 
