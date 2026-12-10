@@ -4,12 +4,13 @@
     python -I scripts/m2/line_state.py <cut, mission seconds> <new directory>
         --inside <predictions of the blank sky of the training period> [--veto <table.parquet>]
         --blank <forward predictions of the blank sky>
-        [--source <name>=<predictions.parquet> ...]
+        [--source <name>=<predictions.parquet> ...] [--delay <days>]
 
 What the fit does not carry of the lines is measured as counts per second of live time in the usable seconds
 (``neubach.products.exposure.usable``) of the blank sky after ``cut``, campaign by campaign, and added to the three line
 bins in every second of an observation: good time, the time the products add and the seconds with the Earth in front.
-An observation takes what the campaigns that ended five days before its start say. Inside the training the term is 0.
+An observation takes what the campaigns that ended five days before its start say (``--delay``: another number of days,
+to read what blank sky that arrives later costs). Inside the training the term is 0.
 
 Written to the new directory (never into an existing one):
     sums.parquet                         usable seconds per blank-sky observation: start, live, counts, prediction
@@ -84,6 +85,7 @@ def main(argv=None) -> None:
     ap.add_argument("--veto", type=Path)
     ap.add_argument("--blank", type=Path, required=True)
     ap.add_argument("--source", action="append", default=[])
+    ap.add_argument("--delay", type=float, default=5.0)
     a = ap.parse_args(argv)
     if a.out.exists():
         sys.exit(f"{a.out} exists: an experiment writes a new directory")
@@ -104,7 +106,7 @@ def main(argv=None) -> None:
     rows = []
     for name, (file, new) in files.items():
         t = starts(file)
-        term = pd.DataFrame(M2.line_state(m.start, m[S].to_numpy(float), m[P].to_numpy(float), m.live, a.cut, t.to_numpy(float)), index=t.index,
+        term = pd.DataFrame(M2.line_state(m.start, m[S].to_numpy(float), m[P].to_numpy(float), m.live, a.cut, t.to_numpy(float), delay=a.delay), index=t.index,
                             columns=[f"term_{i}" for i in M2.LINE_BINS])
         rows.append(term.assign(start=t, set=name).reset_index())
         after = term[(t >= a.cut).to_numpy()]

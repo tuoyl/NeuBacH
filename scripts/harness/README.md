@@ -11,6 +11,7 @@ Here is what goes around them:
 | `forward_ladder.py` | the forward test in one figure: the observations from 2023 on under three sets of trees (`docs/harness.md` section 9) |
 | `forward_compare.py` | a candidate of the forward test against its reference and the baseline in period, quarter by quarter |
 | `crab_by_date.py` | chi2 per degree of freedom of the power-law fit of every Crab observation against its date, from scorecards |
+| `occulted_line.py` | the 64-73 keV lines behind the Earth on a source: occulted residual of the line band minus that of 26-100 keV in the product's own occulted seconds, per observation and as a mean with its error, from the check files of scorecard runs (standard reading of a card that touches the line region) |
 
 Files in `harness/`: `baseline.json` (configuration of the scorecard: model root and the tables of every suite),
 `rules.json` (tolerances, guarded metrics, standards), `split_v1.csv` (the sealed split), `register.jsonl` (experiment
