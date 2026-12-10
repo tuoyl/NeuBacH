@@ -42,6 +42,10 @@ hostname; date
 latest() { ls $1 2>/dev/null | sort | tail -n 1; }
 TMP=$(mktemp -d "$W/official_tmp.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' EXIT
+# no terminal in a batch job: the FTOOLS must not prompt; their parameter files go to the scratch directory of this job,
+# not to ~/pfiles of the shared account
+mkdir -p "$TMP/pfiles"
+export HEADASNOQUERY=1 HEADASPROMPT=/dev/null PFILES="$TMP/pfiles;$HEADAS/syspfiles"
 status=0
 for E in "$L1"/"$OBS"[0-9][0-9]-*; do
     [ -d "$E/HE" ] || continue
@@ -74,8 +78,12 @@ for E in "$L1"/"$OBS"[0-9][0-9]-*; do
             hebkgmap spec "$TMP/he_screen$tag.fits" "$ehk" "$gti" "$dt" "spec$tag.txt" 0 255 "he_bkg_spec$tag"
             hebkgmap lc "$TMP/he_screen$tag.fits" "$ehk" "$gti" "$dt" "lc$tag.txt" $PILO $PIHI "he_bkg_lc$tag"
         done
-    ) > "$D/chain.log" 2>&1 && touch "$D/DONE" || { echo "FAILED $X (see $D/chain.log)"; status=1; }
+    ) > "$D/chain.log" 2>&1
+    rc=$?    # not in an && list: there set -e of the subshell would be switched off
+    if [ $rc -eq 0 ] && ls "$D"/he_bkg_spec* "$D"/he_bkg_lc* > /dev/null 2>&1; then touch "$D/DONE"; else echo "FAILED $X (see $D/chain.log)"; status=1; fi
     rm -f "$TMP"/he_pi.fits "$TMP"/he_screen*.fits
+    rm -f "$D"/spec.txt "$D"/lc.txt "$D"/spec_wide.txt "$D"/lc_wide.txt      # the file-count quota of the account is tight
     echo "$X $(ls "$D" | wc -l) files"; date
 done
+echo "job end $status"
 exit $status
