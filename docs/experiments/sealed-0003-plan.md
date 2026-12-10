@@ -137,3 +137,16 @@ T 重新评分的原因：第 1 次运行（`D:/NeuBacH/runs/sealed-0001-baselin
 6. **第 1、2 次封存运行（改补充二第 8 条）。** “很可能受了影响”没有依据：演练的清单不是封存清单的类比（封存清单是一张 92 个曝光的表，末尾 61 个是密集的）；第 1 次运行自己的 `sealed_interleaved.trees.sigma_64-73`（0.976 ± 0.13）也容不下演练那种幅度的三次观测；两次运行用的是同一张表，“结构化模型输给树”的结论没有理由打折扣。改为：**可能影响少数几次观测，没有验证；第 3 次运行用上面的计数量出来；在那之前第 1、2 次运行的结论不改。**
 7. **限制（加两条）。** (a) `sealed_forward` 的增益来自一张合建的表：每个曝光都有它之后的曝光作邻居，真实用户处理最新的一次观测时没有。类比（同一脚本）：单独一个曝光，峰位史在它之前 5 / 30 / 90 / 180 天结束，19 例里有 1 / 5 / 16 / 19 例某个探测器的增益偏离超过 1 %。U0 和 T 用同一张表，这不偏向任何一方，所以不挡这次运行；它是结果的一条写明的限制，也是 L6 的第一个技术问题。导师第五次复核的地平线表同样是在“两侧都有邻居”的增益下量的。(b) 6a42a17（结果提交之后）：`--peaks-with` 时高压系数取峰位所在根目录的 `csi_gain.parquet`，与产品路径相同；两次观测上验证过表与开发集的表逐值相同，第三遍是它在 26 次观测上的检验。
 8. **要用户确认的**（导师的次序）：(1) 封存运行——在 `_root/m2u` 下从约化数据重建输入；两张 `--sealed` 评分卡；只读计数，包括新旧增益表之差的计数；规则“两个检验集上只有 `lc_z_after` 变差算作不比树差”。(2) M1 (2) 作为写明的地平线（约六个月），加上增益的这条限制。(3) 交付的模型是否必须处理它的拟合所用的最后一批空天区之后的观测，延迟多久（公开期多长、谁重拟合）。
+
+## 补充四（2026-12-10，记分卡阶段的演练之后，仍在任何读封存数据的步骤之前；`sealed-0003-dry-run.md` 末尾）
+
+第三遍和记分卡阶段的演练做完：预言和评分都在事先定的容差内（A 对 C 按 1911 秒的规则），流程的链没有再改。演练查出一处缺口并补上，封存运行的步骤因此改成下面这样。
+
+1. **配对。** 有机箱故障（事件送两遍、或没有 CsI 事件）的观测，统一模型的文件里是修复过的，树的文件里那些秒标为故障被剔掉；两张卡的观测列表会不同，闸门“无法判定”（开发数据上就是这样）。做法：流程跑完之后、第一次 `--sealed` 调用之前，`sealed_counts.py --pair` 把两个已提交的配置各写一份副本到 `D:/NeuBacH/sealed/_root/m2u/paired/`，两边带同一个 `without`——凡有一秒被修复过的观测。只打印每个检验集排除了几次。两张 `--sealed` 评分卡用这两份副本（除 `without` 外与已提交的配置逐字相同）。排除的次数写进结果；修复过的观测上统一模型多出来的可用时间不计入比较。
+2. **如果闸门仍然“无法判定”（观测不同）**：不再跑任何封存评分卡；两张卡用 `sealed_read.py card` 并排读，结果按“未判定”写，回到导师和用户。
+3. **封存步骤的命令（定稿）。**
+   - `sh scripts/m2/recipes/new_observations.sh D:/NeuBacH/sealed D:/NeuBacH/sealed/_root/ids.txt trees:D:/NeuBacH/y17_25r D:/NeuBacH/sealed/_root/m2u E:/NeuBacH/m2_allm1/fits/all/model.pt`（输出只看最后一行）
+   - `python -I scripts/harness/sealed_counts.py D:/NeuBacH/sealed/_root/m2u --old-gain D:/NeuBacH/sealed/_root/csi_gain.parquet --out out/harness/sealed-0003/counts.json --pair docs/experiments/sealed-0003-trees.config.json docs/experiments/sealed-0003-unified.config.json D:/NeuBacH/sealed/_root/m2u/paired`
+   - 评估代理：`scorecard <paired/…trees.config.json> D:/NeuBacH/runs/sealed-0003-trees --sealed`，`scorecard <paired/…unified.config.json> D:/NeuBacH/runs/sealed-0003-unified --sealed`，`gate judge` U0 对 T；只通过 `sealed_read.py` 读。
+4. **计数的预言（补充三第 4 条的计数，运行前写下）。** “gain trend with 729 exposures”；清单 92 个曝光；两份预言文件的观测数相同；可用而没有预言的秒 0；没有状态量的秒 0。任何一条不符：停下，只报告计数。
+5. 地球台阶的三个量（`raw.earth_step_*`）是参考量，不在主要量里；演练里它们对“表里多出的秒”敏感，封存运行没有这种秒。

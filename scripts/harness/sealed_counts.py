@@ -1,6 +1,7 @@
 """What may be read of a work directory of scripts/m2/recipes/new_observations.sh on sealed observations: counts.
 
     python -I scripts/harness/sealed_counts.py <work dir> [--split <mission second>] [--old-gain <csi_gain.parquet>] [--out <json>]
+                                               [--pair <config.json> <config.json> <out dir>]
 
 The logs of the recipe hold lines per exposure (input_table.py names every repaired exposure and what changed), so
 they are never printed whole: only the lines that match the fixed patterns below are read, and of each only the
@@ -11,6 +12,11 @@ the forward suite; default 415411200 = 2025-03-01):
   pairing    observations and seconds of the trees' file and of the unified model's, seconds without a prediction
   --old-gain exposures in which the gain of a detector differs by more than 1 % and 2 % from an earlier gain table
              of the same exposures (the sealed table of runs 1 and 2: how many observations its sparse trend moved)
+  --pair     the two configurations of a paired comparison (trees, unified model) written again into <out dir> with
+             the same "without" in every suite: the observations that hold a second repaired by input_table.py. The
+             unified model predicts their repaired seconds, the trees' file (made on the table before the repairs)
+             flags them as faulty, so the two scorecards would hold other observations and the gate could not judge
+             (found by the dry run of the scorecard stage). Printed: their number per suite, not their names.
 A log that ends in an error gives its last line. Mentor's sixth review, 2026-12-10 (H17).
 """
 import json
@@ -110,9 +116,27 @@ def files(work: Path, split: float, old_gain: Path | None) -> dict:
     return res
 
 
+def pair(work: Path, split: float, configs, out: Path) -> dict:
+    rows = work / "inputs" / "rows.parquet"
+    ids = sorted(pd.read_parquet(rows, columns=["exp_id"]).exp_id.astype(str).str[:11].unique()) if rows.exists() else []
+    start = pq.read_table(work / "predictions.parquet", columns=["time", "obsid"]).to_pandas()
+    start = start.groupby(start.obsid.astype(str)).time.min().reindex(ids)
+    out.mkdir(parents=True, exist_ok=True)
+    for c in configs:
+        cfg = json.loads(Path(c).read_text(encoding="utf-8"))
+        for suite in cfg["suites"].values():
+            suite["without"] = ids
+        (out / Path(c).name).write_bytes((json.dumps(cfg, indent=1) + "\n").encode("utf-8"))
+    return {"left_out": {"before": int((start < split).sum()), "from": int((start >= split).sum())}, "configurations": [str(out / Path(c).name) for c in configs]}
+
+
 def main():
     args = sys.argv[1:]
     opt = {}
+    if "--pair" in args:
+        i = args.index("--pair")
+        opt["--pair"] = args[i + 1:i + 4]
+        del args[i:i + 4]
     for k in ("--split", "--old-gain", "--out"):
         if k in args:
             i = args.index(k)
@@ -120,6 +144,8 @@ def main():
             del args[i:i + 2]
     work, split = Path(args[0]), float(opt.get("--split", 415411200.0))
     res = {"logs": logs(work), "split": split} | files(work, split, Path(opt["--old-gain"]) if "--old-gain" in opt else None)
+    if "--pair" in opt:
+        res["pair"] = pair(work, split, opt["--pair"][:2], Path(opt["--pair"][2]))
     print(json.dumps(res, indent=1))
     if "--out" in opt:
         Path(opt["--out"]).write_text(json.dumps(res, indent=1))
