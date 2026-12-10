@@ -248,6 +248,33 @@ def _local_trend(t: np.ndarray, y: np.ndarray, w: np.ndarray, width: float) -> n
     return out
 
 
+def sparse_exposures(listed, other=None, window_days: float = 30.0, need: int = 3) -> list[str]:
+    """Exposures of a list whose gain ``gain_table`` would take from a line through a few far points.
+
+    ``listed``, ``other``: rows with ``exp_id`` and ``time`` (s), any number per exposure; ``other`` is the history
+    that gives the trend besides the list (the peaks of a model root). An exposure of the list is sparse when fewer
+    than ``need`` other exposures (of the list or of the history) lie within ``window_days`` of it while the list holds
+    an exposure further away than that. The trend of such an exposure is a line through the few far exposures of
+    the list, which the local fit prefers to the history because they are nearer: four observations months apart
+    after the end of the history got a gain 6.8 % off and a background 2 to 8 % off (docs/decisions.md, 2026-12-10).
+    An observation on its own after the history is not sparse: its trend is the history's, extrapolated, and its
+    background was measured to agree with a dense batch to 0.06 % rms up to 195 days (0055-reference-alone).
+    """
+    t = listed.groupby("exp_id").time.median()
+    every = t.to_numpy(float)
+    if other is not None and len(other):
+        o = other[~other.exp_id.isin(t.index)].groupby("exp_id").time.median().to_numpy(float)
+        every = np.concatenate([every, o])
+    width = window_days * 86400.0
+    out = []
+    for name, ti in t.items():
+        near = int((np.abs(every - ti) <= width).sum()) - 1
+        far = bool((np.abs(t.to_numpy(float) - ti) > width).any())
+        if near < need and far:
+            out.append(name)
+    return out
+
+
 def gain_table(peaks, window_days: float = 30.0, n_sigma: float = 5.0):
     """Gain of every detector in every exposure relative to the common channel scale:
     a feature at common channel c sits at raw channel ``gain * c``.

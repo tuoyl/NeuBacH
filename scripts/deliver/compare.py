@@ -68,7 +68,8 @@ def main() -> None:
                 w, b = differ(arrays(p), arrays(q))
                 worst = max(worst, w); bad += [f"{suffix}: {x}" for x in b]
         p, q = new / (o + "_he_check.json"), ref / (o + "_he_check.json")
-        if not q.exists() or json.load(open(p)) != json.load(open(q)):
+        own = lambda f: {k: v for k, v in json.load(open(f)).items() if k != "gain_reach"}     # added by products.py, in no judged run
+        if not q.exists() or own(p) != own(q):
             bad.append("_he_check.json")
         wrong += bool(bad)
         print(f"{o}  largest difference {worst:.3g}  " + ("identical" if not bad else "DIFFERS: " + "; ".join(bad[:6])), flush=True)
