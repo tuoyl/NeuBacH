@@ -1,0 +1,40 @@
+{
+ "id": "0052",
+ "line": "L7",
+ "title": "The reference of the unified model (0050) judged against the trees of the baseline, pair by pair: the registered row for the decision on the swap",
+ "observations_change": true,
+ "hypothesis": "On development data the unified model is better than the trees of the baseline in most metrics and worse in three guarded ones. This has been read (out/harness/0045/verdict_record_vs_0007_without_six.json: cannot judge, no card) but never judged on a registered card, and that reading predates 0050. The card changes nothing in the model: it scores the reference of the unified model again and lets the gate judge it against the trees. Its result is known in advance from two finished runs, and it is expected to be a reject on exactly three guarded metrics; it is the judged row the user's decision on the swap (a trade-off) needs, not a test of anything new.",
+ "mechanism": "Candidate: the configuration of 0050 (root E:/NeuBacH/m2_allm1, Crab predictions E:/NeuBacH/crab_m2allm1 and crab_new_m2allm1), scored again after this registration with the present code. Baseline of the comparison: D:/NeuBacH/runs/ref-0007-without-six (the trees of 0007, the six observations of the short-pulse state dropped inside their groups so that the lists pair; scored 2026-12-07). Runs that gave numbers for scored metrics before this registration, all of them: D:/NeuBacH/runs/0045-calibration-without-short-state and its reading against the trees; D:/NeuBacH/runs/0050-source-out-of-csi-v2; and the reading of 0050 against the trees with the gate's own comparison, made today without writing a verdict (scratch e52/reading.py, out/harness/0052/reading_before_card.json): 232 metrics in both, the lists of observations differ only in blank.raw (the baseline's raw step metrics lack the six observations; those rows are unpaired, hence observations_change), 74 metrics better, 3 guarded metrics worse: blank.trees.bias_50-64 -0.062 -> -0.339 (worse by 0.276, noise 0.058, all resamples), blank_new.product.lc_z_after 1.007 -> 0.834 (0.159, noise 0.049, 99.3 %), crab_after.product.lc_beyond_3 0.041 -> 0.123 (0.082, noise 0.049, all resamples). The scorecard of 2026-12-10 holds 18 metrics more (batch_*), which the baseline lacks and the gate skips. Mentor's conditions for this card (docs/reviews/2026-12-10-mentor-2.md, -3.md), each with its state: 'paired card against ref-0007-without-six' - met; 'three worse metrics named in advance' - met (above); 'both chi2 readings reported' - to be met by the evaluator's report (rule version 4: background_part and error_part of every crab_*.*.chi2_dof, beside the plain values); 'one round and no fits' - met; 'run after L3 card 1' - met (0051 has its verdict); 'the term of 0051 is 0 inside training, so 0051 does not change its candidate' - met, the candidate is 0050 as it stands.",
+ "change": "No code, no fit, no prediction. New files: docs/experiments/0052-unified-against-trees.{json,config.json,md,evaluator.md}; the config is that of 0050 with another name. Run D:/NeuBacH/runs/0052-unified-against-trees, judged against D:/NeuBacH/runs/ref-0007-without-six. Also touched after the verdict: docs/roadmap.md, docs/backlog.md, docs/decisions.md, docs/experiments/LEDGER.md, harness/budget.jsonl, harness/register.jsonl.",
+ "targets": [
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "by": 0.12,
+   "note": "trees 0.920, unified 0.672 in run 0050 (better by 0.248, noise of the paired difference 0.085, all resamples): the amount asked is about half of what is known, and more than its noise"
+  },
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "by": 0.07,
+   "note": "trees 1.013, unified 0.872 (0.141, noise 0.039, all resamples)"
+  },
+  {
+   "metric": "blank.product.sigma_154-258",
+   "by": 0.15,
+   "note": "trees 1.141, unified 0.840 (0.301, noise 0.071, all resamples)"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.01,
+   "note": "trees 2.134, unified 2.135; width about four times the noise of the paired difference (0.0026)"
+  },
+  {
+   "metric": "blank.product.chi2_dof",
+   "within": 0.05,
+   "note": "trees 0.964, unified 0.981 (moved 0.017, noise 0.017); width about three times the noise"
+  }
+ ],
+ "controls_note": "Line L7 of docs/roadmap.md (budget 0 / 1, mentor: continue, 1 round, next). Nothing here is emulated and nothing can surprise except a failure to reproduce: the candidate is expected to reproduce run 0050 metric by metric (as the forward reference did when scored again today), and the evaluator reports any metric that does not. Predicted verdict, written before the run: reject, with the three guarded metrics named above worse and no other; targets and controls met. Any other guarded metric worse, or a named one no longer worse, is news and is reported as such. To be reported beside the verdict: the number of metrics better; the absolute standards met on each side; for every crab_*.*.chi2_dof the plain values and the reading at the baseline's covariance with its error part (the unified model's error model differs from the trees', so the error part is expected to be non-zero here and is not predicted in size: it is a reading, not a target); blank.product.bias_26-100 (trees -0.056, unified -0.103) and the two index_scatter of the Crab products (0.0033 -> 0.0036, 0.0052 -> 0.0059), which lean worse within their noise. Decision rule written before the result: the gate's verdict stands and nothing is adopted by the implementer on it. A reject on the three named metrics makes the swap a trade-off, which goes to the user with a recommendation and with the sealed score still to come; the baseline stays 0007 until the user decides.",
+ "cost": "No fits. One scorecard of the four suites (about 26 min)."
+}
