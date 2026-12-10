@@ -370,3 +370,13 @@ def test_a_one_sided_control_fails_only_when_the_row_is_worse(tmp_path, monkeypa
     two_sided = dict(card, id="0003", controls=[{"metric": "blank.product.bias", "within": 0.1}])
     f = register(tmp_path, monkeypatch, two_sided, when="2026-11-27T09:00:00")
     assert not G.judge(tmp_path / "better", base, RULES, f, check_files=False)["controls"][0]["ok"]    # the same movement, read on both sides
+
+
+def test_single_observation_leaves_flagged_out():
+    import numpy as np
+    from neubach.eval.scorecard import single_observation
+
+    level = np.array([0.2, -0.4, 1.3, -2.5, 0.1, 9.0])
+    r = single_observation(level, np.array([0, 0, 0, 0, 0, 1], bool))
+    assert r["worst"] == 2.5 and r["beyond1"] == 40.0
+    assert abs(r["p90"] - np.percentile([0.2, 0.4, 1.3, 2.5, 0.1], 90)) < 1e-12

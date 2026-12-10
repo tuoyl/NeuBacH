@@ -370,6 +370,17 @@ def batch_scatter(k: np.ndarray, o: np.ndarray, b: np.ndarray) -> float:
     return float(np.sqrt(max((np.diff(x) ** 2).mean() - (v[1:] + v[:-1]).mean(), 0.0) / 2))
 
 
+def single_observation(level: np.ndarray, flagged: np.ndarray) -> dict:
+    """How far the level of one observation is off (the user, 2026-12-10: what counts is the single observation).
+    ``level``: observed / predicted - 1 in per cent, one value an observation; flagged observations are left out (the
+    product tells the user they are outside its range). The 90th percentile of the absolute value, the share of the
+    observations beyond 1 per cent (in per cent) and the worst one."""
+    x = np.abs(np.asarray(level, float)[~np.asarray(flagged, bool)])
+    if not len(x):
+        raise ValueError("no unflagged observation")
+    return {"p90": float(np.percentile(x, 90)), "beyond1": float(100 * (x > 1.0).mean()), "worst": float(x.max())}
+
+
 def blank_metrics(card: Card, prefix: str, obsids: list, r: dict, usable: bool, start=None) -> None:
     from scipy.stats import chi2 as chi2_dist
 
@@ -387,6 +398,13 @@ def blank_metrics(card: Card, prefix: str, obsids: list, r: dict, usable: bool, 
                  criterion=kind(band), label=f"mean residual, {band} keV")
         card.add(f"{prefix}.sigma_{band}", lambda i, ob=ob, bb=bb: 100 * sigma_sys(ob[i] / bb[i] - 1, np.sqrt(ob[i]) / bb[i]), obsids, unit="%", better="lower",
                  criterion=kind(band), label=f"error per observation beyond counting noise, {band} keV")
+    # the single observation: the level of 26-100 keV of every unflagged observation, not the scatter of the sample
+    ob, bb, fl = o[:, BANDS["26-100"]].sum(1), b[:, BANDS["26-100"]].sum(1), np.asarray(r["flags"]) > 0
+    lev = 100 * (ob / bb - 1)
+    for name, label in (("p90", "90th percentile of the absolute level of an observation"), ("beyond1", "observations whose level is off by more than 1 per cent"),
+                        ("worst", "the observation whose level is furthest off")):
+        card.add(f"{prefix}.obs_{name}_26-100", lambda i, name=name: single_observation(lev[i], fl[i])[name], obsids, unit="%", better="lower", criterion="level",
+                 label=f"{label}, 26-100 keV, unflagged observations")
     # shape with the level taken out: the 64-73 keV bins against their neighbours, and the low against the high bins
     for name, a, c, label in (("line", SRC.LINE, SRC.SIDE, "64-73 keV against its neighbours"), ("tilt", slice(0, 8), slice(16, 30), "27-50 against 73-154 keV")):
         oa, ba, oc, bc = o[:, a].sum(1), b[:, a].sum(1), o[:, c].sum(1), b[:, c].sum(1)
