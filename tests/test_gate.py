@@ -8,6 +8,7 @@ import pytest
 
 from neubach.eval import gate as G
 from neubach.eval import scorecard as SC
+from neubach.products import response as R
 
 RULES = {"share_worse": 0.99, "share_better": 0.975, "z_worse": 2.5, "z_better": 2.0, "slack": {"%": 0.03, "": 0.02, "default": 0.02}, "slack_relative": 0.02,
          "guards": ["blank.*", "tests.failed"], "absolute": {"blank.product.sigma": [None, 0.7]}}
@@ -244,3 +245,43 @@ def test_observations_left_out_keep_the_order_of_the_others(monkeypatch, tmp_pat
     reference = list(SC.run_products(pred, tmp_path, tmp_path, None, ("usable", True, True, True), without=gone).obsid)
     before = list(SC.run_products(pred[~pred.obsid.isin(gone)], tmp_path, tmp_path, None, ("usable", True, True, True)).obsid)
     assert reference == candidate and before != candidate and len(candidate) == 38
+
+
+def _source_products(shift: float = 0.0, error: float = 0.02, n: int = 12, seed: int = 3) -> list[dict]:
+    """Spectra of a power-law source on a background that is wrong by a tilt (a different one per observation), with a
+    predicted background moved by ``shift`` and a stated error of ``error``."""
+    rng = np.random.default_rng(seed)
+    edges = np.geomspace(25.0, 260.0, 21)
+    response = 100.0 * np.eye(20)
+    tilt = np.linspace(-1, 1, 20)
+    out = []
+    for _ in range(n):
+        truth = 5e4 * np.ones(20) * (1 + 0.02 * rng.normal() * tilt)
+        source = 1000.0 * (R.powerlaw(edges, 8.76, 2.11) @ response)
+        out.append({"observed": truth + source, "background": 5e4 * np.ones(20) * (1 + shift), "covariance": error ** 2 * (np.eye(20) + np.outer(tilt, tilt)),
+                    "exposure": 1000.0, "energy": edges, "response": response})
+    return out
+
+
+def test_a_source_chi2_is_read_at_the_covariance_of_the_baseline():
+    base = _source_products()
+    chi, dof = G.fits_per_observation(base, [p["covariance"] for p in base])
+    metric = {"better": "target", "target": 1.0}
+    row = {"candidate": None, "baseline": float(chi.sum() / dof.sum())}
+    # smaller stated errors and the same background: the candidate's own chi2 is larger, the background part does not move
+    smaller = _source_products(error=0.01)
+    own = G.fits_per_observation(smaller, [p["covariance"] for p in smaller])
+    r = G.background_part(row | {"candidate": float(own[0].sum() / own[1].sum())}, metric, smaller, base)
+    assert r["candidate"] > 2 * r["baseline"] and r["background_part"] == pytest.approx(r["baseline"], rel=1e-9) and r["worse_by"] == pytest.approx(0, abs=1e-9)
+    assert r["error_part"] == pytest.approx(r["candidate"] - r["baseline"]) and r["share_worse"] is None
+    # a background that is off by a slope no power law takes up, with the same stated errors: all of the change is the background's
+    off = _source_products()
+    for p in off:
+        p["background"] = p["background"] * (1 + 0.03 * np.linspace(-1, 1, 20) ** 2)
+    own = G.fits_per_observation(off, [p["covariance"] for p in off])
+    r = G.background_part(row | {"candidate": float(own[0].sum() / own[1].sum())}, metric, off, base)
+    assert r["background_part"] == pytest.approx(r["candidate"]) and r["error_part"] == pytest.approx(0, abs=1e-9)
+    assert r["worse_by"] == pytest.approx(abs(r["candidate"] - 1) - abs(r["baseline"] - 1)) and r["share_worse"] is not None
+    # other observations than the baseline's: not read this way, the row stays as it was
+    r = G.background_part(row | {"candidate": 1.0, "worse_by": 0.5}, metric, base[:-1], base)
+    assert r["background_part"] is None and r["worse_by"] == 0.5 and "other observations" in r["note"]

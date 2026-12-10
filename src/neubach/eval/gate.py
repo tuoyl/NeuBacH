@@ -30,6 +30,10 @@ is written to <candidate run>/verdict.json and, with ``--ledger``, as a line of 
 comparison is printed and nothing can be accepted. The standards of ``absolute`` in the rules (what "usable" means)
 are reported for the candidate and do not enter the verdict. Exit code: 0 accept, 1 reject, 2 cannot judge.
 
+The metrics named by ``at_baseline_covariance`` in the rules (the chi2 / dof of the power-law fits of a bright source)
+are compared with the candidate's spectra and the baseline's covariance (``background_part``): everything but the size
+of the stated errors. The value of the candidate's own scorecard stays in the row and in the standards.
+
 ``verify`` tells whether the model files and input tables of a run are still those of its scorecard.
 """
 
@@ -98,6 +102,59 @@ def compare(cand: dict, cand_boot: dict, base: dict, base_boot: dict) -> dict[st
             elif row["worse_by"] == 0:
                 row["z"] = 0.0
         out[key] = row
+    return out
+
+
+def fits_per_observation(products: list[dict], covariances: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """chi2 and degrees of freedom of the power-law fit of every observation, as ``neubach.eval.source.run_case`` fits
+    it, with the covariance given for it (its own, or that of another run)."""
+    from neubach.eval import source as SRC
+    from neubach.products import fit as F
+    from neubach.products import response as R
+
+    chi, dof = [], []
+    for p, cov in zip(products, covariances):
+        f = F.fit_source(p["observed"], p["background"], lambda x, p=p: p["exposure"] * (R.powerlaw(p["energy"], x[0], x[1]) @ p["response"]), SRC.CANONICAL, cov)
+        chi.append(f.chi2)
+        dof.append(f.dof)
+    return np.asarray(chi, float), np.asarray(dof, float)
+
+
+def read_products(run: Path, key: str, obsids: list[str]) -> list[dict] | None:
+    """The spectra a source metric ``<suite>.<case>.<name>`` of ``run`` was computed from, or None if one is missing."""
+    from neubach.products import background as PB
+
+    suite, case = key.split(".")[:2]
+    files = [Path(run) / suite / case / f"{o}_he_bkg.pha" for o in obsids]
+    return [PB.read(f) for f in files] if all(f.exists() for f in files) else None
+
+
+def background_part(row: dict, metric: dict, cand: list[dict], base: list[dict]) -> dict:
+    """``row`` of a chi2 / dof of power-law fits, read at the baseline's covariance: the candidate's spectra (its
+    background, its time selection, its response) with the stated errors of the baseline, so what is compared is
+    everything but the size of the errors. The chi2 of a bright source is set by the response and by the size of the
+    stated errors, so a candidate with smaller (truer) errors reads worse and one with inflated errors reads better
+    without its background being any different; whether errors are true is judged where it can be (blank sky,
+    injections, light curves). The resamples are those of the scorecard. ``cand``, ``base``: the spectra of the same
+    observations in the same order."""
+    n = len(cand)
+    if n != len(base) or not all(np.shape(a["covariance"]) == np.shape(b["covariance"]) for a, b in zip(cand, base)):
+        return row | {"background_part": None, "note": "not read at the baseline's covariance: the two runs hold other observations or bins"}
+    (cc, cd), (bc, bd) = fits_per_observation(cand, [b["covariance"] for b in base]), fits_per_observation(base, [b["covariance"] for b in base])
+    value = lambda chi, dof, i: chi[i].sum() / dof[i].sum()  # noqa: E731
+    every = np.arange(n)
+    at_base, base_again = float(value(cc, cd, every)), float(value(bc, bd, every))
+    if abs(base_again - row["baseline"]) > 1e-6 * max(1.0, abs(row["baseline"])):
+        return row | {"background_part": None, "note": f"not read at the baseline's covariance: the baseline's value is not reproduced ({base_again:.6g})"}
+    draws = np.random.default_rng(SC.SEED + n).integers(0, n, (SC.BOOT, n))
+    d = np.array([badness(value(cc, cd, i), metric) - badness(value(bc, bd, i), metric) for i in draws])
+    moved = d[np.isfinite(d) & (np.abs(d) > 1e-12)]
+    out = row | {"background_part": at_base, "error_part": row["candidate"] - at_base, "worse_by": float(badness(at_base, metric) - badness(base_again, metric)),
+                 "se": float(np.nanstd(d)), "paired": True, "share_worse": None, "share_better": None,
+                 "note": "worse_by, z and the shares are those of the candidate's background at the baseline's covariance"}
+    if len(moved) >= len(d) // 10:
+        out["share_worse"], out["share_better"] = float((moved > 0).mean()), float((moved < 0).mean())
+    out["z"] = out["worse_by"] / out["se"] if out["se"] else (0.0 if out["worse_by"] == 0 else None)
     return out
 
 
@@ -178,7 +235,15 @@ def judge(cand_run: Path, base_run: Path, rules: dict, card_file: Path | None = 
     if check_files:
         errors += ["baseline: " + e for e in verify(base_run)]
     rows = compare(cand, cand_boot, base, base_boot)
-    differ = sorted({k.rsplit(".", 1)[0] for k, m in cand["metrics"].items() if k in base["metrics"] and m.get("observations") != base["metrics"][k].get("observations")})
+    for key in [k for k in rows if any(fnmatch(k, p) for p in rules.get("at_baseline_covariance", []))]:
+        suite, case = key.split(".")[:2]
+        listed = [[r["obsid"] for r in card_["suites"].get(suite, {}).get("cases", {}).get(case, {}).get("observations", [])] for card_ in (cand, base)]
+        if listed[0] and listed[0] == listed[1] and cand["metrics"][key].get("observations") == base["metrics"][key].get("observations"):
+            obsids = listed[0]
+            c, b = read_products(cand_run, key, obsids), read_products(base_run, key, obsids)
+            if c is not None and b is not None:
+                rows[key] = background_part(rows[key], cand["metrics"][key], c, b)
+    differ =sorted({k.rsplit(".", 1)[0] for k, m in cand["metrics"].items() if k in base["metrics"] and m.get("observations") != base["metrics"][k].get("observations")})
     card = json.loads(Path(card_file).read_text(encoding="utf-8")) if card_file else None
     if differ and not (card or {}).get("observations_change"):
         errors.append("evaluated on other observations than the baseline: " + ", ".join(differ[:4]) + (" ..." if len(differ) > 4 else ""))
@@ -218,7 +283,7 @@ def judge(cand_run: Path, base_run: Path, rules: dict, card_file: Path | None = 
                 reasons.append(f"target not met: {t['metric']} " + ("is not in both scorecards" if r is None else f"better by {-r['worse_by']:.3g} (asked {t['by']:.3g})" + share))
         for c in card.get("controls", []):
             r = rows.get(c["metric"])
-            moved = None if r is None else abs(r["candidate"] - r["baseline"])
+            moved = None if r is None else abs((r["candidate"] if r.get("background_part") is None else r["background_part"]) - r["baseline"])
             ok = moved is not None and moved <= c["within"]
             controls.append({"metric": c["metric"], "within": c["within"], "moved": moved, "ok": bool(ok)})
             if not ok:
@@ -232,7 +297,8 @@ def judge(cand_run: Path, base_run: Path, rules: dict, card_file: Path | None = 
     return {"verdict": verdict, "when": clock.strftime("%Y-%m-%dT%H:%M:%S"), "candidate": str(cand_run), "baseline": str(base_run),
             "card": None if card is None else {"id": card["id"], "title": card["title"], "file": str(card_file)},
             "errors": errors, "reasons": reasons, "targets": targets, "controls": controls, "worse": worse, "better": better,
-            "absolute": absolute, "rules": {k: rules[k] for k in ("share_worse", "share_better", "z_worse", "z_better", "slack", "slack_relative")}, "metrics": rows}
+            "absolute": absolute, "rules": {k: rules[k] for k in ("share_worse", "share_better", "z_worse", "z_better", "slack", "slack_relative")}
+            | {"at_baseline_covariance": rules.get("at_baseline_covariance", [])}, "metrics": rows}
 
 
 def ledger_line(v: dict) -> str:
@@ -246,6 +312,7 @@ def report(v: dict) -> str:
     lines = [f"verdict: {v['verdict'].upper()}"] + [f"  cannot judge: {e}" for e in v["errors"]] + [f"  {r}" for r in v["reasons"]]
     rows = v["metrics"]
     show = lambda k: (f"    {k:44s} {rows[k]['baseline']:9.4g} -> {rows[k]['candidate']:9.4g} {rows[k]['unit']:6s}"  # noqa: E731
+                      + ("" if rows[k].get("background_part") is None else f"  ({rows[k]['background_part']:.4g} at the baseline's covariance)")
                       + ("" if rows[k]["share_worse"] is None else f"  worse in {100 * rows[k]['share_worse']:.0f}% of the resamples")
                       + ("" if rows[k]["z"] is None else f"  ({rows[k]['z']:+.1f} sigma)"))
     for title, keys in (("worse (guarded)", v["worse"]), ("better", v["better"])):
