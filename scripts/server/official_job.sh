@@ -8,7 +8,7 @@
 #   hep_sub -g hxmt -wt mid -m 6000 -n <lines> -o "<log>/%{ProcId}.out" -e "<log>/%{ProcId}.err" official_job.sh -argu <list> "%{ProcId}"
 #
 # A line of the list: an ObsID and the path of its level-1 directory (the one that holds the exposure directories
-# <ObsID>-<date>-<nn>-<nn>). For every exposure with HE events:
+# <ObsID><nn>-<date>-<nn>-<nn>). For every exposure with HE events:
 #
 #   hepical     PI of the events, spikes removed
 #   hegtigen    the official good time: ELV>10 && COR>8 && SAA_FLAG==0 && TN_SAA>300 && T_SAA>300 && ANG_DIST<=0.04
@@ -43,7 +43,7 @@ latest() { ls $1 2>/dev/null | sort | tail -n 1; }
 TMP=$(mktemp -d "$W/official_tmp.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' EXIT
 status=0
-for E in "$L1"/"$OBS"-*; do
+for E in "$L1"/"$OBS"[0-9][0-9]-*; do
     [ -d "$E/HE" ] || continue
     X=$(basename "$E"); D=$OUT/$OBS/$X
     [ -e "$D/DONE" ] && { echo "$X done"; continue; }
