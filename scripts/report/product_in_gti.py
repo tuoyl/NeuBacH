@@ -1,6 +1,6 @@
 """The default product of the model inside the good time of the official software.
 
-    python -I scripts/report/product_in_gti.py <hpipeline outputs> <new directory> [--config harness/baseline.json]
+    python -I scripts/report/product_in_gti.py <hpipeline outputs> <new directory> [--config harness/baseline.json] [--tie level]
 
 For the report's direct comparison with the official background: a user of the official software has the spectrum and
 the background hpipeline makes in its good time; a user of this model has the files of ``neubach.products.background``.
@@ -31,6 +31,7 @@ def main():
     ap.add_argument("official", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--config", type=Path, default=Path("harness/baseline.json"))
+    ap.add_argument("--tie", default="changes", choices=["off", "changes", "level"], help="changes: the default product; level: the high band of the observation sets the level too")
     a = ap.parse_args()
     if a.out.exists() and any(a.out.iterdir()):
         raise SystemExit(f"{a.out} exists and is not empty: give a new directory")
@@ -62,14 +63,14 @@ def main():
         fits.HDUList([fits.PrimaryHDU(), fits.BinTableHDU.from_columns([fits.Column("START", "D", "s", array=np.asarray(start)[k]),
                                                                         fits.Column("STOP", "D", "s", array=np.asarray(stop)[k])], name="GTI0")]).writeto(gti)
         d = p[obs == o].reset_index(drop=True)
-        s = PB.products(d, Path(cfg["model_root"]), a.out, None, gti=gti, log=lambda t: None, time="good", tie="changes", lightcurve=1, line=False, occult=True)
+        s = PB.products(d, Path(cfg["model_root"]), a.out, None, gti=gti, log=lambda t: None, time="good", tie=a.tie, lightcurve=1, line=False, occult=True)
         row = {"obsid": o, "official_good_s": float(np.sum(np.asarray(stop) - np.asarray(start))), "product": bool(len(s))}
         if len(s):
             row |= {"exposure": float(s.exposure.iloc[0]), "flags": str(s["flags"].iloc[0])}
         summary.append(row)
         print(o, row.get("exposure"), row.get("flags", "no product")[:90], flush=True)
     (a.out / "summary.json").write_text(json.dumps({"official": str(a.official), "config": str(a.config), "model_root": cfg["model_root"], "predictions": suite["predictions"],
-                                                    "case": {"time": "gti file of hpipeline", "tie": "changes", "occult": True, "line": False, "lightcurve": 1},
+                                                    "case": {"time": "gti file of hpipeline", "tie": a.tie, "occult": True, "line": False, "lightcurve": 1},
                                                     "observations": summary, "without_predictions": missing}, indent=1), encoding="utf-8")
     print(f"{sum(r['product'] for r in summary)} observations with a product, {len(missing)} without predictions -> {a.out}")
 

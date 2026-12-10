@@ -146,7 +146,8 @@ def server(a):
             o = f.name.split("_")[0]
             lc = fits.getdata(a.product / f"{o}_he_lc.fits", "LC_26_100")
             sp_, tt = fits.getdata(f, "SPECTRUM"), np.asarray(lc["TIME"], float).round().astype("int64")
-            prod[o] = (np.asarray(sp_["RATE"], float), pd.Series(np.asarray(lc["BKG"], float), index=tt), np.asarray(sp_["SYS_ERR"], float), pd.Series(np.asarray(lc["BKG_SYS"], float), index=tt))
+            prod[o] = (np.asarray(sp_["RATE"], float), pd.Series(np.asarray(lc["BKG"], float), index=tt), np.asarray(sp_["SYS_ERR"], float), pd.Series(np.asarray(lc["BKG_SYS"], float), index=tt),
+                       np.asarray(fits.getdata(f, "COVAR"), float), json.loads((a.product / f"{o}_he_check.json").read_text(encoding="utf-8")))
     for e in exps:
         o, x = e.parent.name, e.name
         if x not in by_exp:
@@ -198,6 +199,8 @@ def server(a):
         r["ours"] = prod[o][0] * r["exposure"] if a.product else r["ours"] * r["exposure"] / r["live_ours"]
         r["official_err"] = np.sqrt(r["official_var"])
         r["ours_err"] = prod[o][2] * r["ours"] if a.product else np.zeros(len(mid))      # the direct output states no error
+        if a.product:
+            r["ours_cov"], r["check"] = prod[o][4], prod[o][5]
     m = pd.concat(rows, ignore_index=True)
     m = m[m.obsid.isin(spec) & np.isfinite(m.ours)]
     year = (EPOCH + pd.to_timedelta([r["start"] for r in spec.values()], unit="s")).year
@@ -395,6 +398,83 @@ def spectra(a):
     fig2.tight_layout()
     save(fig2, a.out, "levels", {k: numbers[k] for k in numbers if k not in ("examples", "per_observation")})
     save(fig, a.out, "spectra", numbers)
+
+
+def assess(a):
+    """Where the residual of each background is, on the blank sky inside the official good time: the level of an
+    observation (26-100 keV and 100-250 keV), the structure in energy that stays when all observations are averaged,
+    the scatter of a bin once the level of the observation is taken out, and the level against the error each
+    background states. With --product our level error comes from the covariance of the product."""
+    m, spec, (kev, mid, width, lo) = seconds(a)
+    ids = sorted(spec, key=lambda o: spec[o].get("start", 0.0))
+    hi = slice(21, len(mid))
+    date = EPOCH + pd.to_timedelta([spec[o].get("start", 0.0) for o in ids], unit="s")
+    num = {**a.sample, "bands": {"low": "26-100 keV (bins 0-20)", "high": "100-250 keV (bins 21-38)"}}
+    R, L, E, P = {}, {}, {}, {}
+    for k in ("official", "ours"):
+        R[k] = np.array([spec[o]["obs"] / spec[o][k] - 1 for o in ids])
+        for band, sl in (("low", lo), ("high", hi)):
+            ob = np.array([spec[o]["obs"][sl].sum() for o in ids])
+            mo = np.array([spec[o][k][sl].sum() for o in ids])
+            if k == "ours" and all("ours_cov" in spec[o] for o in ids):
+                ix = np.arange(len(mid))[sl]
+                em = np.array([np.sqrt(spec[o][k][ix] @ spec[o]["ours_cov"][np.ix_(ix, ix)] @ spec[o][k][ix]) for o in ids])
+            else:
+                em = np.array([np.sqrt((spec[o][f"{k}_err"][sl] ** 2).sum()) for o in ids])
+            L[k, band], E[k, band] = 100 * (ob / mo - 1), 100 * np.sqrt(ob + em ** 2) / mo
+            full = 100 * np.sqrt(ob + np.array([spec[o][f"{k}_err"][sl].sum() for o in ids]) ** 2) / mo      # the channels' errors taken as one common error
+            P[k, band] = L[k, band] / E[k, band]
+            num[f"{k}_{band}"] = {"mean": float(L[k, band].mean()), "error_of_mean": float(L[k, band].std(ddof=1) / np.sqrt(len(ids))), "sd": float(L[k, band].std(ddof=1)),
+                                  "rms": float(np.sqrt(np.mean(L[k, band] ** 2))), "largest": float(np.abs(L[k, band]).max()),
+                                  "stated_error_median": float(np.median(E[k, band])), "pull_rms": float(np.sqrt(np.mean(P[k, band] ** 2))),
+                                  "stated_error_if_common_median": float(np.median(full)), "pull_rms_if_common": float(np.sqrt(np.mean((L[k, band] / full) ** 2)))}
+        w = np.array([spec[o]["obs"] for o in ids])
+        mean_bin = 100 * (w.sum(0) / np.array([spec[o][k] for o in ids]).sum(0) - 1)             # all observations summed
+        shape = 100 * R[k] - np.array([100 * (spec[o]["obs"].sum() / spec[o][k].sum() - 1) for o in ids])[:, None]   # the level of the observation taken out
+        noise = 100 * np.sqrt(np.mean(1 / w, axis=0))
+        num[f"{k}_structure"] = {"summed_residual_by_bin": [float(v) for v in mean_bin], "rms": float(np.sqrt(np.mean(mean_bin ** 2))), "largest": float(np.abs(mean_bin).max()),
+                                 "shape_scatter_by_bin": [float(v) for v in shape.std(0, ddof=1)], "shape_scatter_median": float(np.median(shape.std(0, ddof=1))),
+                                 "shape_beyond_counting_median": float(np.median(np.sqrt(np.maximum(shape.std(0, ddof=1) ** 2 - noise ** 2, 0)))),
+                                 "counting_median": float(np.median(noise))}
+        R[k, "mean"], R[k, "shape"], R[k, "sem"] = mean_bin, shape.std(0, ddof=1), 100 * R[k].std(0, ddof=1) / np.sqrt(len(ids))
+    num["observations_where_ours_is_nearer"] = {band: int((np.abs(L["ours", band]) < np.abs(L["official", band])).sum()) for band in ("low", "high")}
+    occ = np.array([bool(spec[o].get("check", {}).get("occultation", {}).get("applied", False)) for o in ids])
+    if any("check" in spec[o] for o in ids):
+        num["ours_by_occultation"] = {name: {"observations": int(s_.sum()), "mean": float(L["ours", "low"][s_].mean()) if s_.any() else None,
+                                             "sd": float(L["ours", "low"][s_].std(ddof=1)) if s_.sum() > 1 else None, "rms": float(np.sqrt(np.mean(L["ours", "low"][s_] ** 2))) if s_.any() else None}
+                                      for name, s_ in (("corrected by its occultations", occ), ("no occulted seconds", ~occ))}
+    num["by_year"] = {int(y): {"observations": int((date.year == y).sum()), **{f"{k}_{band}_mean": float(L[k, band][date.year == y].mean()) for k in ("official", "ours") for band in ("low", "high")},
+                               **{f"{k}_low_sd": float(L[k, "low"][date.year == y].std(ddof=1)) if (date.year == y).sum() > 1 else None for k in ("official", "ours")}} for y in sorted(set(date.year))}
+    num["per_observation"] = {o: {"date": str(date[i].date()), "official_low": float(L["official", "low"][i]), "ours_low": float(L["ours", "low"][i]),
+                                  "official_high": float(L["official", "high"][i]), "ours_high": float(L["ours", "high"][i]), "occultation_applied": bool(occ[i])} for i, o in enumerate(ids)}
+    fig, ax = plt.subplots(2, 2, figsize=(13.2, 7.4), gridspec_kw={"hspace": 0.32, "wspace": 0.2})
+    name = {"official": "官方模型", "ours": "本模型"}
+    x = np.arange(len(ids))
+    for k, c, dx in (("official", OFF, -0.15), ("ours", OURS, 0.15)):
+        n = num[f"{k}_low"]
+        ax[0, 0].errorbar(x + dx, L[k, "low"], E[k, "low"], fmt="o", ms=3, lw=0.8, color=c, label=f"{name[k]}：均值 {n['mean']:+.2f}%，弥散 {n['sd']:.2f}%，自带误差 {n['stated_error_median']:.2f}%" + (f"–{n['stated_error_if_common_median']:.1f}%" if k == "official" else ""))
+        ax[0, 1].errorbar(mid * (1 + dx / 12), R[k, "mean"], R[k, "sem"], fmt="o", ms=3, lw=0.8, color=c, label=f"{name[k]}：均方根 {num[f'{k}_structure']['rms']:.2f}%，最大 {num[f'{k}_structure']['largest']:.1f}%")
+        ax[1, 0].step(kev, np.r_[R[k, "shape"], R[k, "shape"][-1]], where="post", color=c, lw=1.6, label=f"{name[k]}：中位数 {num[f'{k}_structure']['shape_scatter_median']:.2f}%")
+        ax[1, 1].hist(np.clip(P[k, "low"], -5.9, 5.9), np.linspace(-6, 6, 25), histtype="stepfilled", alpha=0.35, color=c, label=f"{name[k]}：均方根 {num[f'{k}_low']['pull_rms']:.2f}" + (f"（各道误差独立）；同向时 {num[f'{k}_low']['pull_rms_if_common']:.2f}" if k == "official" else ""))
+    if (~occ).any() and occ.any():
+        ax[0, 0].plot(x[~occ] + 0.15, L["ours", "low"][~occ], "o", ms=8, mfc="none", mec=OURS, mew=1.0, label="本模型：没有地球遮挡时段可用的观测")
+    ax[1, 0].step(kev, np.r_[100 * np.sqrt(np.mean(1 / w, axis=0)), 0], where="post", color=GREY, lw=1.0, ls="--", label="计数涨落")
+    ax[0, 0].axhline(0, color="#16A34A", lw=0.9); ax[0, 1].axhline(0, color="#16A34A", lw=0.9)
+    step = max(len(ids) // 8, 1)
+    ax[0, 0].set_xticks(x[::step], [str(d.date())[:7] for d in date[::step]], fontsize=8.5)
+    ax[0, 0].set_ylabel("26–100 keV 实测/模型 − 1 (%)"); ax[0, 0].set_title(f"(a) 每次观测的整体水平（{len(ids)} 次，按时间排序）", fontsize=10.5, loc="left")
+    ax[0, 1].set_xscale("log"); ax[0, 1].set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"]); ax[0, 1].xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax[0, 1].set_xlabel("能量 (keV)"); ax[0, 1].set_ylabel("全部观测合并后 实测/模型 − 1 (%)"); ax[0, 1].set_title("(b) 平均之后留下的能谱结构（系统偏差）", fontsize=10.5, loc="left")
+    ax[1, 0].set_xscale("log"); ax[1, 0].set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"]); ax[1, 0].xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax[1, 0].set_xlabel("能量 (keV)"); ax[1, 0].set_ylabel("各道残差在观测之间的弥散 (%)"); ax[1, 0].set_title("(c) 扣掉每次观测的整体水平后，谱形的涨落", fontsize=10.5, loc="left")
+    ax[1, 1].set_xlabel("26–100 keV 水平残差 / 误差"); ax[1, 1].set_ylabel("观测数"); ax[1, 1].set_title("(d) 水平残差与各自给出的误差是否相符（相符时均方根为 1）", fontsize=10.5, loc="left")
+    for q in ax.ravel():
+        q.legend(fontsize=8.5, loc="best")
+        q.grid(color="#E5E7EB", lw=0.6); q.set_axisbelow(True)
+    save(fig, a.out, "assess", num)
+    print({k: num[k] for k in ("official_low", "ours_low", "official_high", "ours_high", "observations_where_ours_is_nearer")})
+    print({k: {a_: b_ for a_, b_ in num[k].items() if "by_bin" not in a_} for k in ("official_structure", "ours_structure")})
+    print(num.get("ours_by_occultation")); print(num["by_year"])
 
 
 def main():

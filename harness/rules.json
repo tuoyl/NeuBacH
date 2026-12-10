@@ -1,13 +1,13 @@
 {
- "version": 4,
- "status": "confirmed by the user on 2026-11-27. Version 2 (2026-12-02, agreed by the user): the suite blank_new of the baseline of 0007 (blank sky after 2020-10) is guarded. Version 3 (2026-12-07, decided by the user with the adoption of the error model of 0038; for cards registered after 0040): a stated error (*.error) is not counted as worse when it grows while the pull beside it in the baseline run is above 1.15. Version 4 (2026-12-10, decided by the agent, for cards registered after 0050): the chi2 / dof of the power-law fits of the Crab is compared with the candidate's spectra at the baseline's covariance (at_baseline_covariance), so a change of the size of the stated errors alone does not count. Changes are recorded in docs/decisions.md",
+ "version": 5,
+ "status": "confirmed by the user on 2026-11-27. Version 2 (2026-12-02, agreed by the user): the suite blank_new of the baseline of 0007 (blank sky after 2020-10) is guarded. Version 3 (2026-12-07, decided by the user with the adoption of the error model of 0038; for cards registered after 0040): a stated error (*.error) is not counted as worse when it grows while the pull beside it in the baseline run is above 1.15. Version 4 (2026-12-10, decided by the agent, for cards registered after 0050): the chi2 / dof of the power-law fits of the Crab is compared with the candidate's spectra at the baseline's covariance (at_baseline_covariance), so a change of the size of the stated errors alone does not count. Changes are recorded in docs/decisions.md Version 5 (2026-12-10, decided by the user; for cards registered after 0054): Crab does not judge the model, because its residual is coupled with the calibration; blank sky is the only criterion. The suites crab_tested and crab_after are no longer guarded and carry no absolute standard; the scorecard still computes them as information, and a card may not take one of them as a target.",
  "share_worse": 0.99,
  "share_better": 0.975,
  "z_worse": 2.5,
  "z_better": 2.0,
  "slack": {"%": 0.03, "x": 0.02, "mCrab": 0.03, "sigma": 0.1, "": 0.02, "default": 0.02},
  "slack_relative": 0.02,
- "guards": ["blank.*", "blank_new.*", "crab_tested.*", "crab_after.*", "sealed_*", "tests.failed"],
+ "guards": ["blank.*", "blank_new.*", "sealed_*", "tests.failed"],
  "not_guarded": ["*.chi2_tail", "*.chi2_worst"],
  "at_baseline_covariance": ["crab_*.*.chi2_dof"],
  "error_guarded_while_pull": [0.85, 1.15],
@@ -22,11 +22,6 @@
   "blank.product.lc_z_after": [0.85, 1.15],
   "blank.product.inject_10.pull": [0.85, 1.15],
   "blank.product.inject_10.bias": [-0.2, 0.2],
-  "blank.product.time_ratio": [2.0, null],
-  "crab_tested.product.chi2_dof": [null, 1.2],
-  "crab_tested.product.index_scatter": [null, 0.004],
-  "crab_tested.product.lc_chi2_bin": [0.85, 1.15],
-  "crab_after.product.chi2_dof": [null, 1.5],
-  "crab_after.product.index_scatter": [null, 0.004]
+  "blank.product.time_ratio": [2.0, null]
  }
 }
