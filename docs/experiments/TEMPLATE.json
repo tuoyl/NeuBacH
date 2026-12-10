@@ -5,11 +5,40 @@
  "mechanism": "the physical or instrumental reason, and what it implies besides the target (what must not change)",
  "change": "files and steps",
  "targets": [
-  {"metric": "crab_after.product.chi2_dof", "by": 0.3}
+  {
+   "metric": "crab_after.product.chi2_dof",
+   "by": 0.3
+  }
  ],
  "controls": [
-  {"metric": "blank.product.sigma_26-100", "within": 0.03}
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.03
+  }
  ],
  "observations_change": false,
- "cost": "scorecard only | retraining (hours)"
+ "cost": "scorecard only | retraining (hours)",
+ "mentor_conditions": [
+  {
+   "condition": "the mentor's condition on this registration, quoted",
+   "status": "met | not met | deviated",
+   "asked": "docs/reviews/<review>.md when not met"
+  }
+ ],
+ "runs_before_registration": [
+  {
+   "what": "every run that gave a number for a scored metric, broken ones too",
+   "when": "2026-01-01T00:00:00",
+   "emulation": false
+  }
+ ],
+ "thresholds_commit": "the commit that holds thresholds and widths; needed with an emulation and older than it",
+ "readings": [
+  {
+   "name": "a pass / fail reading outside the scorecard",
+   "threshold": 0.0,
+   "error": 0.0,
+   "note": "threshold at least twice the error of the same reading on the reference"
+  }
+ ]
 }

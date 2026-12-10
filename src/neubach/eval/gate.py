@@ -12,6 +12,8 @@ anything is run, what is expected (docs/harness.md):
      "targets":  [{"metric": "crab_after.product.chi2_dof", "by": 0.3}],        must get better by at least this much
      "controls": [{"metric": "blank.product.sigma_26-100", "within": 0.03}]}    must not move by more than this
 
+From card 0053 on a registration is refused when the card lacks what the rules after 0051 ask for (``card_faults``).
+
 ``judge`` compares every metric the two scorecards share (``neubach.eval.scorecard``). Which way is worse comes from
 the metric itself: "lower" and "higher" as they say, "target" by the distance to the target. Whether a difference
 is real comes from the bootstrap over observations, pair by pair when both scorecards hold the same observations: the
@@ -197,6 +199,66 @@ def card_hash(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:24]
 
 
+CARD_RULES_FROM = 53              # cards from this number on are checked by ``card_faults`` (the rules after 0051)
+STATUS = ("met", "not met", "deviated")
+
+
+def commit_time(commit: str) -> float | None:
+    """Committer time of a commit of this repository that HEAD descends from; None when there is no such commit."""
+    import subprocess
+
+    git = lambda *a: subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, text=True)  # noqa: E731
+    if git("merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+        return None
+    return float(git("show", "-s", "--format=%ct", commit).stdout.strip())
+
+
+def card_faults(card: dict, commit_time=commit_time) -> list[str]:
+    """What a card lacks under the rules written after 0051 (docs/harness.md): the things a registration can check.
+
+    - ``mentor_conditions``: every condition the mentor put on this registration, quoted, with ``status`` "met", "not
+      met" or "deviated"; one that is not met names the review that answered it (``asked``, a file of docs/reviews).
+      An empty list says the mentor set none.
+    - ``runs_before_registration``: every run before the registration that gave a number for a scored metric, the
+      broken ones too (``what``, ``when``; ``emulation`` true when it ran product or scorecard code on scored
+      observations). An empty list says there was none.
+    - ``thresholds_commit``: the commit that holds the thresholds and the widths of the controls. Needed with an
+      emulation, and older than the first of them.
+    - ``readings``: the pass / fail readings outside the scorecard, each with its ``threshold`` and the error the same
+      reading has on the reference (``error``): the threshold is at least twice that error.
+    - at least one control; a target marked ``emulated`` needs a reading.
+    """
+    faults = []
+    for key in ("mentor_conditions", "runs_before_registration", "readings"):
+        if not isinstance(card.get(key), list):
+            faults.append(f"the card needs the list {key!r} (empty when there is none)")
+    for c in card.get("mentor_conditions") or []:
+        if not c.get("condition") or c.get("status") not in STATUS:
+            faults.append(f"a mentor condition needs its text and a status of {STATUS}")
+        elif c["status"] != "met" and not (c.get("asked") and (REPO / c["asked"]).is_file()):
+            faults.append(f"a condition that is {c['status']} goes back to the mentor before the registration ('asked': the review): {c['condition'][:60]}")
+    runs = card.get("runs_before_registration") or []
+    if any(not r.get("what") or not r.get("when") for r in runs):
+        faults.append("a run before the registration needs 'what' and 'when'")
+    first = min((clock.mktime(clock.strptime(r["when"][:19], "%Y-%m-%dT%H:%M:%S")) for r in runs if r.get("emulation") and r.get("when")), default=None)
+    if first is not None:
+        t = commit_time(card["thresholds_commit"]) if card.get("thresholds_commit") else None
+        if t is None:
+            faults.append("with an emulation the card names the commit of its thresholds and widths ('thresholds_commit', an ancestor of HEAD)")
+        elif t > first:
+            faults.append("the thresholds and widths were committed after the first emulation")
+    for r in card.get("readings") or []:
+        if not r.get("name") or "threshold" not in r or "error" not in r:
+            faults.append("a reading needs 'name', 'threshold' and the 'error' of the same reading on the reference")
+        elif abs(r["threshold"]) < 2 * abs(r["error"]):
+            faults.append(f"the threshold of {r['name']} ({r['threshold']}) is below twice its error on the reference ({r['error']})")
+    if not card.get("controls"):
+        faults.append("the card needs at least one control, where the risk is")
+    if any(t.get("emulated") for t in card.get("targets", [])) and not card.get("readings"):
+        faults.append("a target emulated before the registration needs an independent reading with a threshold fixed in advance")
+    return faults
+
+
 def register(path: Path) -> dict:
     card = json.loads(Path(path).read_text(encoding="utf-8"))
     for k in ("id", "title", "hypothesis", "mechanism", "targets"):
@@ -205,6 +267,11 @@ def register(path: Path) -> dict:
     for t in card["targets"]:
         if "metric" not in t or "by" not in t or t["by"] <= 0:
             raise SystemExit("every target needs a metric and the amount it has to get better by")
+    number = "".join(ch for ch in str(card["id"])[:4] if ch.isdigit())
+    if number and int(number) >= CARD_RULES_FROM:
+        faults = card_faults(card)
+        if faults:
+            raise SystemExit("the card cannot be registered:" + "".join(f"\n  - {f}" for f in faults))
     rec = {"id": card["id"], "sha256": card_hash(path), "when": clock.strftime("%Y-%m-%dT%H:%M:%S"), "file": str(path), "code": SC.tree_hash(REPO / "src", "*.py")}
     REGISTER.parent.mkdir(exist_ok=True)
     with open(REGISTER, "a", encoding="utf-8") as f:

@@ -298,3 +298,27 @@ def test_the_scatter_between_campaigns_ignores_a_trend_and_sees_noise_per_campai
     noisy = SC.batch_scatter(k, rng.poisson(b * trend * (1 + 0.01 * rng.normal(size=40))[k]).astype(float), b)
     assert quiet < 0.002 and 0.007 < noisy < 0.013
     assert np.isnan(SC.batch_scatter(k[:6], b[:6], b[:6]))                                         # two campaigns: no reading
+
+
+def test_register_checks_the_rules_written_after_0051(tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "REGISTER", tmp_path / "register.jsonl")
+    old = dict(CARD, id="0052")
+    assert G.card_faults(dict(CARD, id="0053")) and "0052" == old["id"]                 # the lists are missing
+    full = dict(CARD, id="0053", controls=[{"metric": "blank.product.sigma_26-100", "within": 0.03}], mentor_conditions=[{"condition": "blind", "status": "met"}],
+                runs_before_registration=[{"what": "reference scorecard", "when": "2026-12-10T12:00:00"}],
+                readings=[{"name": "occulted line", "threshold": 0.8, "error": 0.4}])
+    assert G.card_faults(full) == []
+    assert any("twice" in f for f in G.card_faults(dict(full, readings=[{"name": "occulted line", "threshold": 0.5, "error": 0.4}])))
+    assert any("back to the mentor" in f for f in G.card_faults(dict(full, mentor_conditions=[{"condition": "blind", "status": "deviated"}])))
+    assert any("control" in f for f in G.card_faults(dict(full, controls=[])))
+    emulated = dict(full, runs_before_registration=[{"what": "emulation", "when": "2026-12-10T12:00:00", "emulation": True}])
+    assert any("thresholds_commit" in f for f in G.card_faults(emulated))
+    when = G.clock.mktime(G.clock.strptime("2026-12-10T12:00:00", "%Y-%m-%dT%H:%M:%S"))
+    assert G.card_faults(dict(emulated, thresholds_commit="abc"), commit_time=lambda c: when - 60) == []
+    assert any("after the first emulation" in f for f in G.card_faults(dict(emulated, thresholds_commit="abc"), commit_time=lambda c: when + 60))
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(dict(CARD, id="0053")))
+    with pytest.raises(SystemExit):
+        G.register(f)                                                                  # a card from 0053 on is refused with its faults
+    f.write_text(json.dumps(old))
+    assert G.register(f)["id"] == "0052"                                               # older cards register as before
