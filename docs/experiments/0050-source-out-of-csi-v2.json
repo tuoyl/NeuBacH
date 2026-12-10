@@ -1,0 +1,43 @@
+{
+ "id": "0050",
+ "title": "The source taken out of the CsI monitors, with a table of counts calibrated on Crab observations that are not scored and with the background's own step at the limb regressed out",
+ "hypothesis": "0049 removed the Crab's counts from the ten CsI monitors of the unified model before the prediction: crab_tested.product.chi2_dof 1.249 -> 1.205, the deficit of the net spectrum against the power law above 188 keV from -11..-17 % to -5..0 %, the ramp of the predicted background at the Crab's limb passages gone, blank sky unmoved, nothing guarded worse; the gate rejected it because the second target (crab_tested.trees.chi2_dof, -0.025) was better in 97.0 % of the resamples, 97.5 % asked. It was not adopted by exception: half of the limb passages behind its table belong to the scored observations, and split by observation the table turned out to be measured badly (the background has a step of its own at a passage, about 1 % of the rate and alike for the passages of one observation, so the errors per passage were too small by a factor of two; four observations with the Crab off the axis were mixed in; the two Crab sets differed by 5 sigma). If the bias is what 0049 says it is, a table measured properly on the 8 on-axis observations that are in no scored suite must give the same gain on the scored suites.",
+ "mechanism": "The table scripts/m2/crab_in_csi_v2.json (scripts/m2/limb/limb_table.py, set crab_new): per passage the step of each CsI band with the steps of three particle monitors that hold no source (CsI in coincidence with the shield, shield counters, large events) regressed out, coefficients from 1300 passages of blank sky; 116 passages of P0302290005, P0602122004/07/12/14/17, P0702840001/13 (2020-10 to 2025-04; none of them in crab_tested or crab_after); errors by leaving one observation out. Counts / s: total 97.9 +- 2.9, bands 16.2 +- 0.8, 19.6 +- 0.8, 18.6 +- 0.7, 10.9 +- 0.9, 7.9 +- 0.4, 3.6 +- 0.7, 1.5 +- 0.6, 1.8 +- 0.7, 1.2 +- 0.6; NaI 102-154 keV 41.5 +- 0.4. The same regression on the 17 on-axis observations of the scored set gives 105.6 +- 4.5 and 17.3 +- 0.6, 21.4, 19.6, 10.8, 7.9, 4.5, 2.7, 2.3, 0.3: the halves agree (total 1.5 sigma, band 0 1.1 sigma); before and after 2022 agree as well. The table of 0049 was 106.1 and 15.8, 19.3, 18.0, 10.8, 7.7, 4.6, 2.4, 1.8, 0.7. Everything else is 0049: scripts/m2/source_in_csi.py (--table), strength from the 102-154 keV net rate of the first pass, share of the 256 s window in view, predict.py --rows; no fit, blank-sky predictions are the reference's files. Emulation on the products of the reference run 0045 (per observation: the reference's fits with the monitors as measured / with the table's counts removed, good time; the background of each product divided by it; power law fitted again; bootstrap over observations as the gate does it, 4000 draws). Checked on 0049: the emulation with its table gives crab_tested.trees 1.3135 with 97.5 % of the draws better (real run 1.3135, 97.0 %), crab_tested.product 1.1992, 100 % (real 1.2047, 100 %), crab_after.trees +0.016 (real +0.016), crab_after.product +0.023 (real +0.030). With the new table: crab_tested.trees 1.3383 -> 1.3134 (better in 99.4 % of the draws), crab_tested.product 1.2486 -> 1.2000 (99.9 %), crab_after.trees 2.3245 -> 2.3212, crab_after.product 2.1558 -> 2.1718 (+0.016; slack of the gate 0.043). Expectation for the guarded metrics that might move the wrong way: crab_after.product.chi2_dof +0.01 to +0.03, below the slack; the scatter of index and flux and pair_chi2 of crab_after moved the wrong way inside the slack in 0049 and are expected to do so again; the blank suites' product metrics change in the fifth digit through the exposure loss read from the Crab, the injection pull by about +0.008 (0049: 1.069 -> 1.077). Tables computed before this card: three (set crab_new, set crab, both sets); emulated: the table of 0049 and the table of the set crab_new; no trial prediction with the new table was made. What the card does not show: that the counts scale with the 102-154 keV rate for a source of another spectrum; calibration and test are now different observations of the same source.",
+ "change": "New files scripts/m2/limb/limb_csi.py, limb_monitors.py, limb_table.py (the scratch scripts of the measurement, brought into the repository; limb_table.py reproduces the table from the stacks) and scripts/m2/crab_in_csi_v2.json; scripts/m2/source_in_csi.py takes --table. src/ is not touched. New root E:/NeuBacH/m2_allm1 by scripts/m2/root.py; fits, predictions_any_elevation.parquet and cross_live/test_predictions.parquet copied from the reference root E:/NeuBacH/m2_allh3. Crab directories E:/NeuBacH/crab_m2allm1 and crab_new_m2allm1: source_in_csi.py --table scripts/m2/crab_in_csi_v2.json on the caches E:/NeuBacH/bcsi2/r2cache_crab and r2cache_crab_new with --strength-from the reference's Crab predictions (E:/NeuBacH/crab_m2allh3, crab_new_m2allh3), predict.py with those predictions as template, the fits all (seeds 0-3) and the rows files E:/NeuBacH/inputs_v1/rows.parquet, E:/NeuBacH/saa_rows/rows.parquet and the new one; then scripts/m2/forward_all.sh with the settings of the reference (reference and all calibrations made again). Files: the four scripts and the table above, docs/experiments/0050-source-out-of-csi-v2.{json,config.json,md,evaluator.md}, docs/backlog.md, docs/decisions.md, docs/experiments/LEDGER.md, harness/budget.jsonl, harness/register.jsonl. The config of the scorecard differs from the reference's only in the names of the roots. Run D:/NeuBacH/runs/0050-source-out-of-csi-v2, judged against the reference D:/NeuBacH/runs/0045-calibration-without-short-state.",
+ "targets": [
+  {
+   "metric": "crab_tested.product.chi2_dof",
+   "by": 0.02,
+   "note": "reference 1.2486; emulation 1.2000 (-0.049), better in 99.9 % of the draws; the amount asked in 0049 is kept"
+  },
+  {
+   "metric": "crab_tested.trees.chi2_dof",
+   "by": 0.01,
+   "note": "reference 1.3383; emulation 1.3134 (-0.025), better in 99.4 % of the draws (0049: 97.5 % emulated, 97.0 % real); the target of 0049 is kept, not dropped"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.trees.sigma_26-100",
+   "within": 0.002,
+   "note": "reference 0.8723: the blank-sky predictions are the reference's files"
+  },
+  {
+   "metric": "blank_new.trees.sigma_26-100",
+   "within": 0.002,
+   "note": "reference 0.8713: as above"
+  },
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.005,
+   "note": "reference 0.6374: can change only through the two calibrations read from the Crab (0049: 0.00004)"
+  },
+  {
+   "metric": "blank.product.time_ratio",
+   "within": 0.005,
+   "note": "reference 2.135"
+  }
+ ],
+ "controls_note": "Targets and controls are those of 0049. Rule of 2026-12-10 applied: each target is written with its emulated share of resamples (99 % or more). Readings fixed before the result: (a) the ramp of the predicted background at the limb, Crab minus blank sky, on the predictions of the new root (scratch predstep.py as before 0049): within 2 sigma of zero in the three bands for both Crab sets; (b) the change of the prediction in the good time per band against the reference and against 0049; (c) chi2_dof of the four Crab cases with the diagonal of the error model only; (d) the residual of the net spectrum against the power law per bin, both suites; (e) calibration logs against the reference's and crab_probe_first.log; (f) the blank metrics that differ from the reference's. On accept the skeptic reviews before anything is reported. Decision rule written before the result: the gate's verdict stands; an accepted candidate that passes the skeptic becomes the reference of the unified model (not the baseline, which needs the forward test and the sealed set). If the gate rejects, the exception rule of the skill is read as it stands (mechanism confirmed by (a), controls unmoved, no guarded metric worse, gain on observations the table was not calibrated on).",
+ "cost": "No fits. Two predictions of the Crab (minutes), the chain of calibrations (about 50 min), the scorecard (about 26 min)."
+}
