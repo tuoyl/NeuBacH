@@ -53,6 +53,19 @@ TOL = {"gti_obs": 1.0, "gti_total": 0.5, "gti_one_only": 1.0, "lc_total": 0.1, "
        "bkg_level": 0.2, "bkg_bin": 1.0, "bkg_lc_64s": 0.3, "residual": 0.15, "scatter": 0.1}
 
 
+NAMES = {"gti": ("*_HE_gti.fits", "he_gti.fits"), "spec": ("*_HE_spec_g0.pha", "he_spec_g0.pha"), "bkg_spec": ("*_HE_specbkg.pha", "he_bkg_spec.pha"),
+         "lc": ("*_HE_lc_27*-101*keV_*_g0.lc", "he_lc_g0.lc"), "bkg_lc": ("*_HE_lcbkg_27*-101*keV_*_all.lc", "he_bkg_lc_all.lc")}
+
+
+def product(e, kind):
+    """A file of an exposure directory: as hpipeline names it (hpipeline_job.sh), or as official_job.sh named it."""
+    for pattern in NAMES[kind]:
+        f = sorted(e.glob(pattern))
+        if f:
+            return f[0]
+    raise FileNotFoundError(f"no {kind} in {e}")
+
+
 def rebin(pi):
     c = np.r_[0.0, np.cumsum(np.asarray(pi, float))]
     return c[EDGES[1:]] - c[EDGES[:-1]]
@@ -101,20 +114,20 @@ def main():
                                 "spec_server": np.zeros(len(S)), "expo_server": 0.0, "spec_ours": np.zeros(len(S)), "expo_ours": 0.0,
                                 "bkg_server": np.zeros(len(S)), "re": None})
         r["exposures"] += 1
-        g = fits.getdata(e / "he_gti.fits", "GTI0")
+        g = fits.getdata(product(e, "gti"), "GTI0")
         s0, s1 = np.asarray(g["START"], float), np.asarray(g["STOP"], float)
         w = np.zeros(len(t))
         for u, v in zip(s0, s1):
             w += np.clip(np.minimum(t + 1.0, v) - np.maximum(t, u), 0, 1)
         gti = float((s1 - s0).sum())
         r["gti_server"] += gti; r["gti_ours"] += float(good.sum()); r["only_server"] += gti - float(w[good].sum()); r["only_ours"] += float((1 - w[good]).sum())
-        lc = fits.getdata(e / "he_lc_g0.lc", 1)
+        lc = fits.getdata(product(e, "lc"), 1)
         r["lc_server"] += float(np.sum(lc["COUNTS"])); r["lc_ours"] += float((w[:, None] * counts[:, :LO]).sum())
-        with fits.open(e / "he_spec_g0.pha") as h:
+        with fits.open(product(e, "spec")) as h:
             r["spec_server"] += rebin(h["SPECTRUM"].data["COUNTS"]); expo = float(h["SPECTRUM"].header["EXPOSURE"])
         r["expo_server"] += expo
         r["spec_ours"] += (w[:, None] * counts).sum(axis=0); r["expo_ours"] += float((w * np.nan_to_num(live)).sum())
-        rate = np.asarray(fits.getdata(e / "he_bkg_spec.pha", "SPECTRUM")["RATE"], float)
+        rate = np.asarray(fits.getdata(product(e, "bkg_spec"), "SPECTRUM")["RATE"], float)
         r["bkg_server"] += rebin(rate) * expo
         z = a.recomputed / f"{x}.npz"
         if z.exists():
@@ -123,7 +136,7 @@ def main():
             # the re-implementation and the real script run here, both as rates per live second of their own seconds
             r["re"] = {"mine": rebin(z["mine_pi"]) / zlive.sum(), "heb": rebin(z["heb_rate"]), "server": rebin(rate),
                        "seconds_recomputed": int(len(zt)), "live_recomputed": float(zlive.sum())}
-            bl = fits.getdata(e / "he_bkg_lc_all.lc", 1)
+            bl = fits.getdata(product(e, "bkg_lc"), 1)
             T = np.asarray(bl["Time"], float)
             k = pd.DataFrame({"time": T, "server": np.asarray(bl["Rate"], float), "mine": on_bins(T, zt, z["mine_lc"].astype(float)),
                               "heb": on_bins(T, zt, z["heb_lc"].astype(float))}).dropna().sort_values("time")

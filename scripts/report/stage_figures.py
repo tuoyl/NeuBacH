@@ -88,6 +88,19 @@ def rebin(pi):
     return c[e[1:]] - c[e[:-1]]
 
 
+NAMES = {"gti": ("*_HE_gti.fits", "he_gti.fits"), "spec": ("*_HE_spec_g0.pha", "he_spec_g0.pha"), "bkg_spec": ("*_HE_specbkg.pha", "he_bkg_spec.pha"),
+         "lc": ("*_HE_lc_27*-101*keV_*_g0.lc", "he_lc_g0.lc"), "bkg_lc": ("*_HE_lcbkg_27*-101*keV_*_all.lc", "he_bkg_lc_all.lc")}
+
+
+def product(e, kind):
+    """A file of an exposure directory: as hpipeline names it (hpipeline_job.sh), or as official_job.sh named it."""
+    for pattern in NAMES[kind]:
+        f = sorted(e.glob(pattern))
+        if f:
+            return f[0]
+    raise FileNotFoundError(f"no {kind} in {e}")
+
+
 def server(a):
     """The outputs of the official software on the server (scripts/server/official_job.sh), next to ours.
 
@@ -120,20 +133,20 @@ def server(a):
         live_ = by_exp[x].live.to_numpy(float)
         ok = np.isfinite(p).all(axis=1) & np.isfinite(live_)
         bad = np.fromiter(((o, int(v)) in key for v in t), bool, len(t))
-        g = fits.getdata(e / "he_gti.fits", "GTI0")
+        g = fits.getdata(product(e, "gti"), "GTI0")
         w = np.zeros(len(t))
         for s0, s1 in zip(np.asarray(g["START"], float), np.asarray(g["STOP"], float)):
             w += np.clip(np.minimum(t + 1.0, s1) - np.maximum(t, s0), 0, 1)
-        with fits.open(e / "he_spec_g0.pha") as h:
+        with fits.open(product(e, "spec")) as h:
             counts, live = np.asarray(h["SPECTRUM"].data["COUNTS"], float), float(h["SPECTRUM"].header["EXPOSURE"])
-        rate = np.asarray(fits.getdata(next(iter(sorted(e.glob("he_bkg_spec*.pha")))), "SPECTRUM")["RATE"], float)
+        rate = np.asarray(fits.getdata(product(e, "bkg_spec"), "SPECTRUM")["RATE"], float)
         r = spec.setdefault(o, {"obs": np.zeros(len(mid)), "official": np.zeros(len(mid)), "ours": np.zeros(len(mid)), "exposure": 0.0, "gti": 0.0,
                                 "covered": 0.0, "flagged": 0.0, "live_ours": 0.0, "start": float(np.min(g["START"]))})
         r["obs"] += rebin(counts); r["official"] += rebin(rate) * live; r["ours"] += (w[ok, None] * p[ok]).sum(axis=0)
         r["exposure"] += live; r["gti"] += float(np.sum(np.asarray(g["STOP"], float) - np.asarray(g["START"], float)))
         r["covered"] += float(w[ok].sum()); r["flagged"] += float(w[bad].sum()); r["live_ours"] += float((w[ok] * live_[ok]).sum())
-        lc = fits.getdata(e / "he_lc_g0.lc", 1)
-        bl = fits.getdata(next(iter(sorted(e.glob("he_bkg_lc*_all.lc")))), 1)
+        lc = fits.getdata(product(e, "lc"), 1)
+        bl = fits.getdata(product(e, "bkg_lc"), 1)
         T = np.asarray(lc["TIME"], float)
         if not np.array_equal(T, np.asarray(bl["Time"], float)):
             raise SystemExit(f"{x}: the light curve and its background have different times")
