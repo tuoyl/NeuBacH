@@ -59,6 +59,7 @@ def main() -> None:
     a = ap.parse_args()
     card = json.loads((a.run / "scorecard.json").read_text(encoding="utf-8"))
     suites = card.get("suites") or card.get("details") or card
+    curves = {}
     out = {"run": str(a.run), "thresholds": {"p90": P90, "beyond": BEYOND, "share": SHARE, "worst": WORST, "gap_days": GAP, "share_day": SHARE_DAY}, "suites": {}}
     for name in ("blank", "blank_new"):
         if name not in suites or "cases" not in suites[name]:
@@ -84,6 +85,7 @@ def main() -> None:
                 hi = 100 * np.array([x["residual"][HIGH] for x in rows])
                 r["correlation_with_154-258"] = float(np.corrcoef(lev, hi)[0, 1])
             out["suites"][name][case] = r
+            curves[name, case] = np.sort(np.abs(lev))
             print(name, case, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()})
         rows = {r["obsid"]: r for r in suites[name]["cases"]["product"]["observations"] if not r["flags"]}
         step = {BAND: [], HIGH: []}
@@ -105,6 +107,27 @@ def main() -> None:
         out["suites"][name]["occultation_step"] = rc
         print(name, "R-c", json.dumps(rc)[:600])
     a.out.mkdir(parents=True, exist_ok=True)
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
+    plt.rcParams["axes.unicode_minus"] = False
+    names = {"blank": "空天区（全时期）", "blank_new": "空天区（2020-10 之后）"}
+    label = {"product": "默认产品", "product_level": "由本次观测 154–258 keV 定水平"}
+    fig, ax = plt.subplots(1, len(out["suites"]), figsize=(11.5, 5.0), sharey=True)
+    for q, name in zip(np.atleast_1d(ax), out["suites"]):
+        for case, c in (("product", "#0B5CAD"), ("product_level", "#D97706")):
+            v, r = curves[name, case], out["suites"][name][case]
+            q.step(v, 100 * np.arange(1, len(v) + 1) / len(v), where="post", color=c, lw=1.8,
+                   label=f"{label[case]}：90% 的观测在 {r['p90']:.2f}% 内，{100 * r['share_beyond']:.1f}% 超过 1%，最差 {r['worst']:.1f}%")
+        q.axvline(P90, color="#6B7280", lw=0.9, ls="--"); q.axvline(BEYOND, color="#DC2626", lw=0.9, ls="--"); q.axhline(90, color="#6B7280", lw=0.6, ls=":")
+        q.set_xlim(0, 2.4); q.set_ylim(0, 101); q.set_xlabel("每次观测 26–100 keV 水平偏差的绝对值 (%)")
+        q.set_title(f"{names.get(name, name)}，{out['suites'][name]['product']['observations']} 次观测", fontsize=10.5, loc="left")
+        q.legend(fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.17), frameon=False); q.grid(color="#E5E7EB", lw=0.6); q.set_axisbelow(True)
+        for side in ("top", "right"):
+            q.spines[side].set_visible(False)
+    np.atleast_1d(ax)[0].set_ylabel("观测的累计比例 (%)")
+    fig.tight_layout(); fig.savefig(a.out / "level_readings.png", dpi=170); plt.close(fig)
     (a.out / "level_readings.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     print("written", a.out / "level_readings.json")
 
