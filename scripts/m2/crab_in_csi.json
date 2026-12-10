@@ -1,0 +1,29 @@
+{
+ "what": "Step of the Crab at the Earth limb in the CsI of the 17 science detectors, counts per live second (Crab minus blank sky; 308 and 1300 passages, 2019-09 to 2025; measured 2026-12-10, docs/decisions.md); unit_102-154: the same step in the NaI at 102-154 keV",
+ "counts": {
+  "self_csi_s256": 106.059,
+  "csi_b0_s256": 15.803,
+  "csi_b1_s256": 19.257,
+  "csi_b2_s256": 17.998,
+  "csi_b3_s256": 10.81,
+  "csi_b4_s256": 7.704,
+  "csi_b5_s256": 4.603,
+  "csi_b6_s256": 2.351,
+  "csi_b7_s256": 1.814,
+  "csi_b8_s256": 0.712
+ },
+ "errors": {
+  "self_csi_s256": 7.925,
+  "csi_b0_s256": 0.55,
+  "csi_b1_s256": 0.672,
+  "csi_b2_s256": 0.742,
+  "csi_b3_s256": 0.573,
+  "csi_b4_s256": 0.502,
+  "csi_b5_s256": 0.551,
+  "csi_b6_s256": 0.414,
+  "csi_b7_s256": 0.323,
+  "csi_b8_s256": 0.284
+ },
+ "unit_102-154": 41.213,
+ "unit_error": 0.158
+}
