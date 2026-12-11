@@ -1,6 +1,6 @@
 """The numbers and figures of the delivery text, from the judged runs: nothing in docs/delivery is typed by hand.
 
-    python -I scripts/deliver/facts.py [--run D:/NeuBacH/runs/base-0050-rules8] [--forward D:/NeuBacH/runs/raise-reference-unified]
+    python -I scripts/deliver/facts.py [--run D:/NeuBacH/runs/base-0050-rules9] [--forward D:/NeuBacH/runs/raise-reference-unified]
             [--official out/report/stage_full/assess.json] [--direction out/harness/level_offset/readings.json] [--out docs/delivery]
 
 Written: <out>/facts.json and <out>/figs/{bands,single_observation,direction}.png.
@@ -55,7 +55,7 @@ def stated_level(directory: Path, obsid: str) -> tuple[float, float, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", type=Path, default=Path("D:/NeuBacH/runs/base-0050-rules8"))
+    ap.add_argument("--run", type=Path, default=Path("D:/NeuBacH/runs/base-0050-rules9"))
     ap.add_argument("--forward", type=Path, default=Path("D:/NeuBacH/runs/raise-reference-unified"))
     ap.add_argument("--official", type=Path, default=Path("out/report/stage_full/assess.json"))
     ap.add_argument("--direction", type=Path, default=Path("out/harness/level_offset/readings.json"))

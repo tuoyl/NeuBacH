@@ -1,13 +1,13 @@
 {
  "sources": {
-  "blank": "D:\\NeuBacH\\runs\\base-0050-rules8\\scorecard.json",
-  "blank_new": "D:\\NeuBacH\\runs\\base-0050-rules8\\scorecard.json",
+  "blank": "D:\\NeuBacH\\runs\\base-0050-rules9\\scorecard.json",
+  "blank_new": "D:\\NeuBacH\\runs\\base-0050-rules9\\scorecard.json",
   "blank_raise": "D:\\NeuBacH\\runs\\raise-reference-unified\\scorecard.json"
  },
  "periods": {
   "blank": {
    "label": "2017-11 至 2020-06（拟合期内，交叉预言）",
-   "created": "2026-12-11T01:15:48",
+   "created": "2026-12-11T02:16:15",
    "name": "0050: the unified model (E:/NeuBacH/m2_allm1, fits all, four seeds), baseline since 2026-12-10 by the user's decision after sealed run 3 (scored as 0052)",
    "bias": {
     "26-100": {
@@ -124,7 +124,7 @@
   },
   "blank_new": {
    "label": "2020-07 至 2025-02（拟合期内，交叉预言）",
-   "created": "2026-12-11T01:15:48",
+   "created": "2026-12-11T02:16:15",
    "name": "0050: the unified model (E:/NeuBacH/m2_allm1, fits all, four seeds), baseline since 2026-12-10 by the user's decision after sealed run 3 (scored as 0052)",
    "bias": {
     "26-100": {

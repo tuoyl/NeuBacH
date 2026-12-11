@@ -161,6 +161,7 @@ sh scripts/deliver/background.sh <约化数据目录> <ObsID 列表> <工作目�
    模型的直接输出在好时间内就是 +0.21 ± 0.05%，加上遮挡监测是 +0.11 ± 0.04%（`out/harness/level_product_steps/readings.json`）。
 7. **XSPEC 可直接拟合的误差形式还没有；只用 `SYS_ERR` 在 XSPEC 里拟合，源参数的误差是假的。** 注入检验（`out/harness/xspec_form/`，类 Crab、硬谱、截断谱，10 和 100 mCrab，拟合流量和谱形两个参数）：
    只用对角的 `SYS_ERR` 时，给出的流量误差只有协方差拟合的 0.6–0.9，实际偏差是给出误差的 1.8–2.9 倍；用 `COVAR` 拟合时是 0.9–1.2 倍（两组数都是拟合期内的观测）。
+   评分卡在全部未标记观测上读同一件事（六种注入里离 1 最远的）：流量 1.05 和 1.11，谱形参数 1.19 和 1.15；标准是 0.85–1.15，**谱形参数一项未达到**——用协方差拟合时，光子指数或折叠能量的误差要再放大约两成才是真的。
    所以现在要用 `neubach.products.fit` 或自己读 `COVAR`。协方差是 11 个形状带先验加每道独立的一项；只把“水平”一个形状交给 XSPEC 不够，比不交还差。
    抬轨之后的半年（2025-03 到 08，在“拟合期后 200 天”之内）里协方差不覆盖两个参数的拟合：实际偏差是给出误差的 1.2–2.1 倍，其中流量有 +0.7 到 +1.7σ 的偏移（见第 2 条）。截止到 2022 和 2023 年底的两次前向参照也一样（谱形参数和半年以外的观测：1.1–2.3 倍；头半年到九个月的流量 0.9–1.4 倍）。所以给出的误差只在拟合期内覆盖两个参数的能谱拟合；拟合期之后主要是偏移。产品目前不为它带标记。
 8. **SAA 之后头 1000 s** 的光变误差在 2020 年之后偏保守（残差/误差 0.83；2017–2020 是 0.98）。
@@ -200,7 +201,7 @@ sh scripts/deliver/background.sh <约化数据目录> <ObsID 列表> <工作目�
 
 | 内容 | 来源 |
 |---|---|
-| 拟合期内两个时期 | `D:/NeuBacH/runs/base-0050-rules8/scorecard.json` 及其产品文件 |
+| 拟合期内两个时期 | `D:/NeuBacH/runs/base-0050-rules9/scorecard.json` 及其产品文件 |
 | 抬轨后的半年 | `D:/NeuBacH/runs/raise-reference-unified/scorecard.json` |
 | 与官方模型的比较 | `out/report/stage_full/assess.json`（服务器 `hpipeline` 输出） |
 | 水平偏移的谱形 | `out/harness/level_offset/readings.json` |

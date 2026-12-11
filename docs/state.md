@@ -1,14 +1,14 @@
 # 现状（由基线评分卡生成，不要手改）
 
 - 基线：0050: the unified model (E:/NeuBacH/m2_allm1, fits all, four seeds), baseline since 2026-12-10 by the user's decision after sealed run 3 (scored as 0052)
-- 运行目录：`D:/NeuBacH/runs/base-0050-rules8`，生成于 2026-12-11T01:15:48
-- 代码 `632ce36f514321ff92eac1b7`，模型 `8ae78090e2f76e36a9573764`，提交 `6f53e79`（另有 0 个未提交的文件）
-- 单元测试：192 passed, 72 warnings in 96.49s (0:01:36)
-- 一页图：`D:/NeuBacH/runs/base-0050-rules8/scorecard.png`
+- 运行目录：`D:/NeuBacH/runs/base-0050-rules9`，生成于 2026-12-11T02:16:15
+- 代码 `92c06aaae28c863a92860126`，模型 `8ae78090e2f76e36a9573764`，提交 `142a2e9`（另有 0 个未提交的文件）
+- 单元测试：194 passed, 72 warnings in 102.81s (0:01:42)
+- 一页图：`D:/NeuBacH/runs/base-0050-rules9/scorecard.png`
 
 ± 后面是对观测自举的 1σ。指标的含义见 `docs/harness.md` 第 2 节。
 
-## 绝对标准：15 / 21 项达标
+## 绝对标准：17 / 25 项达标
 
 - 达标　`tests.failed` = 0（要求 0 – 0）
 - 达标　`blank.product.sigma_26-100` = 0.637% ± 0.028（要求 ≤ 0.7）
@@ -24,6 +24,10 @@
 - 达标　`blank.product.obs_pull_flagged_26-100` = 0.907 ± 0.11（要求 0.85 – 1.15）
 - 达标　`blank_new.product.obs_pull_26-100` = 0.883 ± 0.044（要求 0.85 – 1.15）
 - 达标　`blank_new.product.obs_pull_flagged_26-100` = 0.911 ± 0.09（要求 0.85 – 1.15）
+- 达标　`blank.product.inject_fit.flux_pull` = 1.05 ± 0.069（要求 0.85 – 1.15）
+- **未达标**　`blank.product.inject_fit.shape_pull` = 1.19 ± 0.094（要求 0.85 – 1.15）
+- 达标　`blank_new.product.inject_fit.flux_pull` = 1.11 ± 0.084（要求 0.85 – 1.15）
+- **未达标**　`blank_new.product.inject_fit.shape_pull` = 1.15 ± 0.072（要求 0.85 – 1.15）
 - 达标　`blank.product.chi2_dof` = 0.981 ± 0.016（要求 0.85 – 1.15）
 - 达标　`blank.product.lc_z_good` = 1 ± 0.024（要求 0.85 – 1.15）
 - 达标　`blank.product.lc_z_added` = 1.02 ± 0.04（要求 0.85 – 1.15）
