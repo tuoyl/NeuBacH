@@ -19,7 +19,7 @@
 
 ## 等服务器的两项
 
-- [ ] 第三次真 XSPEC 会话（`docs/experiments/0056-xspec-session-3.json`，文件在 `out/harness/xspec_session/third`）：`error`、`ignore`、三参数、按水平系住的产品。失败则改交付脚本或加一条限制，先交导师。
+- [x] （2026-12-11 通过，7 个情形都在容差内）第三次真 XSPEC 会话（`docs/experiments/0056-xspec-session-3.json`，文件在 `out/harness/xspec_session/third`）：`error`、`ignore`、三参数、按水平系住的产品。失败则改交付脚本或加一条限制，先交导师。
 - [ ] 抬轨后已释放的 61 次观测上与服务器 `hpipeline` 的前向比较（约一天）；结果进交付说明第 6 节。
 
 ## 冻结当天
