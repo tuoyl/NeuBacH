@@ -30,11 +30,11 @@ def load(directory: Path, fit_end: float | None = None) -> list[dict]:
             names, shape, c = [str(x).strip() for x in h["NUISANCE"].data["NAME"]], np.asarray(h["NUISANCE"].data["SHAPE"], float), np.asarray(h["NUISCOV"].data, float)
             rest = np.asarray(h["SPECTRUM"].data["REST_ERR"], float)
         b = np.asarray(p["background"], float)
-        v = XS.view(f)                                  # the error of the rest and the correlated part IN COUNTS, as the scorecard's fits use them
-        s, e = shape * b, np.asarray(v["error"], float)
-        if not np.allclose(s.T @ c @ s, v["shapes"].T @ v["shapes"], rtol=1e-3, atol=1e-6 * np.abs(v["shapes"].T @ v["shapes"]).max()):
-            s = shape * (e / np.where(rest > 0, rest, 1.0))    # the file's own unit, taken from its rest
-        assert np.allclose(s.T @ c @ s, v["shapes"].T @ v["shapes"], rtol=1e-3, atol=1e-5 * np.abs(v["shapes"].T @ v["shapes"]).max()), f
+        s, e = shape * b, rest * b                      # the file gives both as fractions of the background; in counts, as the scorecard's fits use them
+        v = XS.view(f)
+        if v.get("shapes") is not None:                 # products with the XSPEC files: the same thing read the other way
+            g = v["shapes"].T @ v["shapes"]
+            assert np.abs(s.T @ c @ s - g).max() < 1e-5 * np.abs(g).max() and np.allclose(e, v["error"], rtol=1e-5), f
         k = json.loads(Path(str(f).replace("_bkg.pha", "_check.json")).read_text(encoding="utf-8"))["period"]
         rows.append({"obsid": f.name[:11], "names": names, "S": s, "C": c, "rest": e, "o": np.asarray(p["observed"], float), "b": b,
                      "start": k["start"], "days": (k["start"] - (fit_end if fit_end is not None else k["tested_until"] - PB.TESTED_AFTER_TRAINING)) / 86400.0})
