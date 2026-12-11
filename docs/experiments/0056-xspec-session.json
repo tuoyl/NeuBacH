@@ -1,0 +1,187 @@
+{
+ "card": "0056",
+ "what": "the list and the tolerance of the session of real XSPEC (readings 3 and 4 of the card), committed before the session and before the candidate's scorecard was read",
+ "rule": "Per suite the first and the middle (index n // 2) unflagged observation in the order of the ObsID, read from the reference runs (base-0050-rules10, raise-reference-unified); one flagged observation: the middle flagged one of blank_new; one Crab observation through the delivered path with the source pass: the middle one (index 12 of 24) of E:/NeuBacH/src_all/ids_crab_reduced_crab.txt. Four injected spectra per blank-sky observation: the scorecard's three at 100 mCrab and the Crab-like one at 10 mCrab; the Crab observation is fitted as observed with a power law. 29 spectra.",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05
+ },
+ "tolerance_from": "docs/reviews/2026-12-11-mentor-14.md; judged on every fitted parameter, the 11 amplitudes included (stricter than the source parameters alone)",
+ "seed": 5600,
+ "products": {
+  "blank, blank_new": "D:/NeuBacH/runs/0056-xspec-form (the candidate's scorecard run)",
+  "blank_raise": "D:/NeuBacH/runs/0056-xspec-form-forward (the forward reference's configuration with the candidate's code, reported_only (b) of the card)",
+  "crab": "E:/NeuBacH/deliver_0056_crab: scripts/deliver/products.py E:/NeuBacH/src_all/joined_crab D:/NeuBacH/reduced_crab <out> --only P0202041257 (the joined tables of the delivered path with the second pass, SOURCE_TABLE=scripts/m2/crab_in_csi_v2.json)"
+ },
+ "items": [
+  {
+   "label": "blank-first",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank/product",
+   "obsid": "P0101293001",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "blank-middle",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank/product",
+   "obsid": "P0101293155",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "blank_new-first",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank_new/product",
+   "obsid": "P0301293021",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "blank_new-middle",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank_new/product",
+   "obsid": "P0501293005",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "blank_new-flagged",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank_new/product",
+   "obsid": "P0501293042",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "blank_raise-first",
+   "product": "D:/NeuBacH/runs/0056-xspec-form-forward/blank_raise/product",
+   "obsid": "P0701293051",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "blank_raise-middle",
+   "product": "D:/NeuBacH/runs/0056-xspec-form-forward/blank_raise/product",
+   "obsid": "P0701293080",
+   "inject": [
+    [
+     "crab-like",
+     100.0
+    ],
+    [
+     "hard",
+     100.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ],
+    [
+     "crab-like",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "crab",
+   "product": "E:/NeuBacH/deliver_0056_crab",
+   "obsid": "P0202041257",
+   "inject": null
+  }
+ ],
+ "not_judged": "the statistic (XSPEC's includes the constant of the priors); whether the product's script called with @ gives the statistic of the same lines run in the session (reported); the goodness of the fit of the Crab spectrum (calibration)",
+ "if_a_spectrum_fails_to_load_or_fit": "it counts as outside the tolerance: the readings ask for all 29"
+}
