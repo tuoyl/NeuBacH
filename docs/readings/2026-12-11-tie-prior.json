@@ -1,0 +1,26 @@
+{
+ "what": "the card-free reading mentor review 18 (ruling 3) allows: is the stated variance of the product's component 'tie' too small inside the fit period, as a width, and would setting it right bring the shape pull inside its standard? Committed with the script before the script opens the data (H24). One pass; a void run goes to the mentor before any rerun.",
+ "not blind": "both sets (blank, blank_new of D:/NeuBacH/runs/0056-xspec-form-reread) are the ones the standard is judged on, and the L10 reading already showed mean z^2 of 'tie' 1.80 and 1.83 on them",
+ "inputs": "the unflagged products of D:/NeuBacH/runs/0056-xspec-form-reread/blank/product (211) and blank_new/product (235); tie mode and seconds_not_tied from the check files",
+ "instrument": "scripts/harness/errors_after_fit.py: residual in counts fitted with the 11 named shapes without prior; z = amplitude / sqrt(C_kk + m_kk), m = (S W S^T)^-1",
+ "instrument checks (all must pass, else the outcome is 'unknown')": [
+  "mean z^2 of 'tie' reproduces the L10 reading (1.80, 1.83) to 0.01",
+  "the injected-fit pulls recomputed here from the unchanged covariance equal the scorecard's inject_fit flux and shape pulls of both sets to 1e-6 (same draws, seed of the scorecard)",
+  "the level pull recomputed here from the unchanged covariance is within 0.03 of the scorecard's obs_pull_26-100 (0.962, 0.883), and the statistic per channel with the whole covariance within 0.03 of chi2_dof (0.981, 0.972)",
+  "planted control: to a random half of each set (seed 1018) a term eps * shape(tie) with eps ~ N(0, C_tie,tie) is added; the mean z^2 of 'tie' of that half must exceed the other half's by more than 2 sqrt(2/n1 + 2/n2)"
+ ],
+ "width or tail": {
+  "reported": "per set: mean and median of z^2 of 'tie'; the mean of the lower 95 % of z^2; the share of sum(z^2 - 1) carried by the worst 5 % of observations; mean z^2 for seconds_not_tied = 0 against > 0, and per tie mode",
+  "tail": "the mean of the lower 95 % of z^2 is not above 0.760 (the value for a unit Gaussian) by more than 2 sqrt(2/n), in either set: a few observations carry it; no card",
+  "width": "otherwise"
+ },
+ "factor": "per set the number k for which mean over its observations of amplitude^2 / (k C_tie,tie + m_tie,tie) is 1 (the prior variance of 'tie' multiplied by k; its covariances with the other components scaled by sqrt(k))",
+ "propagation": "k of blank applied to blank_new and k of blank_new applied to blank, in memory, no product rewritten: the injected-fit flux and shape pulls (neubach.eval.scorecard.fit_pulls with the scorecard's seed, the pull farthest from 1 as the scorecard takes it), the statistic per channel with the whole covariance, the level pull 26-100 keV",
+ "outcomes": {
+  "holds": "width in both sets, and on each set with the other set's factor: shape pull at most 1.10, flux pull, statistic per channel and level pull inside 0.85 to 1.15. Then a card on the L6 spare is proposed to the mentor before registration.",
+  "tail": "as defined above: no card",
+  "does not hold": "width, but a predicted number outside its bound on either set: no card; the unmet shape pull stays with question 2 to the user",
+  "unknown": "an instrument check fails: to the mentor before anything else"
+ },
+ "no second variant": "no other component, no other factor rule and no other bound after the numbers are seen"
+}

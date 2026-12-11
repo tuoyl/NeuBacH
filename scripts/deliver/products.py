@@ -49,6 +49,7 @@ AFTER_FIT_NOTE = {
     "measured": "sources injected into 34 blank-sky observations of the half year after the fit, two free parameters: the scatter of the fitted "
                 "flux was 1.96 +- 0.18 and that of the shape parameter 2.16 +- 0.18 times the stated error, part of it an offset of the flux "
                 "(D:/NeuBacH/runs/0056-xspec-form-forward-reread); the same in XSPEC and in the covariance fit",
+    "combining": "much of the excess is an offset shared by the observations of a period: it does not average down when such observations are combined",
 }
 
 
