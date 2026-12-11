@@ -49,3 +49,20 @@ def test_xspec_reading_of_the_diagonal_understates_and_of_the_full_shapes_agrees
     z2, zx2, ratio2 = SC.fit_pulls(ps, np.random.default_rng(6), draws=2, views=full)
     assert max(abs(pulls(zx2, j) - pulls(z2, j)).max() for j in (0, 1)) < 0.03
     assert max(abs(np.nanmedian(v[:, :, j]) - 1) for v in ratio2.values() for j in (0, 1)) < 0.03
+
+
+def test_files_for_xspec_hold_the_covariance(tmp_path):
+    from neubach.products import xspec as XS
+    rng = np.random.default_rng(7)
+    rate = 10.0 * (np.arange(39) + 5.0) ** -0.3
+    A, rest = rng.normal(0, 0.01, (39, 11)), np.full(39, 0.004)
+    C = np.diag(rng.uniform(0.5, 2.0, 11))
+    f = XS.write(tmp_path, "P0", rate, 4000.0, A, C, rest)
+    assert all(p.exists() for p in f.values())
+    v = XS.view(tmp_path / "P0_he_bkg.pha")                    # found by the name of the product's background file
+    counts = rate * 4000.0
+    assert np.allclose(v["error"], rest * counts, rtol=1e-6)
+    assert v["shapes"].shape == (11, 39)
+    assert np.allclose(v["shapes"].T @ v["shapes"], (A @ C @ A.T) * np.outer(counts, counts), rtol=1e-4, atol=1e-6 * counts.max() ** 2 * 1e-4)
+    text = f["xcm"].read_text()
+    assert text.count("gauss 0.0 1.0") == 11 and "backgrnd 1 P0_he_bkg_xspec.pha" in text

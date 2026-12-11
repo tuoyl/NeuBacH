@@ -19,6 +19,8 @@ counts of the 17 science detectors together:
                            of their amplitudes)
     <ObsID>_he.rsp         response of the 17 detectors in the same channels
     <ObsID>_he_check.json  what the observation itself says about the background (below)
+    <ObsID>_he_bkg_xspec.pha, <ObsID>_he_bkg_xspec.mod, <ObsID>_he_xspec.xcm and he_diag.rsp
+                           the same error in the form XSPEC can fit (``neubach.products.xspec``)
     <ObsID>_he_lc.fits     with ``--lc``: light curves in six bands with their background
                            (``neubach.products.lightcurve``)
 
@@ -87,6 +89,7 @@ from neubach.products import line as LN
 from neubach.products import occultation as OC
 from neubach.products import response as R
 from neubach.products import tie as T
+from neubach.products import xspec as XS
 
 KEEP = ["time", "exp_id", "obsid", "live", "live_blind", "blind_on", "all_on", "mask_good", "mask_wide",
         "ang_dist", "elv", "cor", "t_saa", "tn_saa", "pm", "veto", "self_csi", "wide_lo",
@@ -323,6 +326,7 @@ def write(out_dir: Path, stem: str, observed: np.ndarray, predicted: np.ndarray,
     if rsp is not None:
         R.write_rsp(names["rsp"], *rsp)
     names["check"].write_text(json.dumps(checks, indent=1))
+    XS.write(out_dir, stem, predicted / exposure, exposure, model.A, model.C, model.rest)      # the error in the form XSPEC can fit
     return names
 
 
