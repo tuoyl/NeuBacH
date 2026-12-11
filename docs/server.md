@@ -75,3 +75,7 @@
 - **作业系统**：`set --; source` 作业系统的环境脚本后 `hep_sub -g hxmt -wt mid -m <MB> -n <个数> ...`；`scripts/server/official_batches.sh` 一批 24 个地提交并等待（`JOB=`、`MEM=`、`SUBMITTED=` 见脚本头）。有的曝光要 6 GB 以上内存，超了会被系统挂起：用 `MEM=16000`。队列里留着 4 个挂起的旧作业，`hep_rm` 被拒，没有再试。
 - **配额**：共享账号 500 GB、50000 个文件；文件数是紧的那个（2026-12-11 约 48900）。作业只留必需的文件，事例文件的拷贝和临时目录随作业删除。
 - **逐探测器能谱**（`scripts/server/perdet_job.sh`，2026-12-11）：同一条链到 `hescreen`，然后对 18 个探测器各做一次 `hespecgen userdetid=<n>`，每个曝光只留一个 `he_perdet.npz`（`counts[18, 256]`、`exposure[18]`、好时间）；单个谱读完即删，成功后不留链的日志，否则后几批会把文件数配额顶满。输出在 `~/tuoyl/perdet`。
+
+## 2026-12-11 XSPEC
+
+部署的环境（hxmtsoft v2.07 的初始化脚本）里有 `xspec`，版本 12.14.1。`~/tuoyl/xspec_probe`（10 个文件：合成谱、两个本底文件、两个响应、一个表模型、脚本、日志和结果）是 `scripts/harness/xspec_probe.py` 的机制探测，交互运行几秒钟，没有提交作业；结果已拷回 `out/harness/xspec_probe/`。文件留在原处（删除要用户同意）。

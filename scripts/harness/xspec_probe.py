@@ -128,74 +128,63 @@ def build(product: Path, obsid: str, out: Path) -> None:
         "tolerance": {"statistic, relative": 1e-4, "parameter, in its stated error": 0.02, "stated error, relative": 0.01},
     }
     (out / "expected.json").write_text(json.dumps(expected, indent=1), encoding="utf-8")
-    amp = "\n".join(f"bayes nui:{k + 2} gauss 0.0 1.0" for k in range(N_C))
-    rec_all = " ".join(f"nui:{k + 2}" for k in range(N_C))
-    (out / "probe.xcm").write_text(f"""log probe.log
-version
-query yes
-statistic chi
-method leven 200 1e-6
-set out [open probe_results.txt w]
-proc rec {{out label pars}} {{
-    tclout stat; puts $out "$label stat $xspec_tclout"
-    foreach q $pars {{
-        tclout param $q; set v [lindex $xspec_tclout 0]
-        tclout sigma $q; puts $out "$label par $q $v sigma $xspec_tclout"
-    }}
-    flush $out
-}}
-data 1:1 probe_src.pha
-show files
-model powerlaw & {TRUE[0]} & {TRUE[1]}
-rec $out S1 {{}}
-backgrnd 1 probe_bkg_sys.pha
-rec $out S1b {{}}
-backgrnd 1 probe_bkg.pha
-newpar 1 {START[0]}
-newpar 2 {START[1]}
-fit
-rec $out S2 {{1 2}}
-response 2:1 probe_diag.rsp
-model 2:nui atable{{probe_nui.mod}} & /*
-show parameters
-newpar nui:1 0.0 -1
-newpar nui:{N_C + 2} 1.0 -1
-newpar 1 {TRUE[0]}
-newpar 2 {TRUE[1]}
-rec $out S3 {{}}
-newpar nui:2 1.0
-rec $out S4off {{}}
-bayes on
-{amp}
-show parameters
-rec $out S4on {{}}
-newpar nui:2 0.0
-newpar 1 {START[0]}
-newpar 2 {START[1]}
-fit
-fit
-rec $out S5 {{1 2 {rec_all}}}
-error 1.0 1 2
-tclout error 1; puts $out "S6 error 1 $xspec_tclout"
-tclout error 2; puts $out "S6 error 2 $xspec_tclout"
-bayes off
-newpar 1 {TRUE[0]}
-newpar 2 {TRUE[1]}
-foreach k {{{" ".join(str(k + 2) for k in range(N_C))}}} {{ newpar nui:$k 0.0 }}
-weight model
-rec $out S8 {{}}
-close $out
-log none
-exit
-""", encoding="utf-8", newline="\n")
+    def rec(label, pars=()):                            # plain lines: a Tcl proc ended the script after its first call (XSPEC 12.14.1)
+        lines = ["tclout stat", f'puts $out "{label} stat $xspec_tclout"']
+        for q in pars:
+            lines += [f"tclout param {q}", "set v [lindex $xspec_tclout 0]", f"tclout sigma {q}", f'puts $out "{label} par {q} $v sigma $xspec_tclout"']
+        return lines
+    nui = [f"nui:{k + 2}" for k in range(N_C)]
+    lines = ["log probe.log", "version", "query yes", "statistic chi", "method leven 200 1e-6", "set out [open probe_results.txt w]",
+             "data 1:1 probe_src.pha", f"model powerlaw & {TRUE[0]} & {TRUE[1]}"] + rec("S1")
+    lines += ["backgrnd 1 probe_bkg_sys.pha"] + rec("S1b") + ["backgrnd 1 probe_bkg.pha", f"newpar 1 {START[0]}", f"newpar 2 {START[1]}", "fit"] + rec("S2", (1, 2))
+    lines += ["response 2:1 probe_diag.rsp", "model 2:nui atable{probe_nui.mod} & /*", "show parameters", "newpar nui:1 0.0 -1", f"newpar nui:{N_C + 2} 1.0 -1",
+              f"newpar 1 {TRUE[0]}", f"newpar 2 {TRUE[1]}"] + rec("S3")
+    lines += ["newpar nui:2 1.0"] + rec("S4off") + ["bayes on"] + [f"bayes {q} gauss 0.0 1.0" for q in nui] + ["show parameters"] + rec("S4on")
+    lines += ["newpar nui:2 0.0", f"newpar 1 {START[0]}", f"newpar 2 {START[1]}", "fit", "fit"] + rec("S5", [1, 2] + nui)
+    lines += ["error 1.0 1 2", "tclout error 1", 'puts $out "S6 error 1 $xspec_tclout"', "tclout error 2", 'puts $out "S6 error 2 $xspec_tclout"']
+    lines += ["bayes off", f"newpar 1 {TRUE[0]}", f"newpar 2 {TRUE[1]}"] + [f"newpar {q} 0.0" for q in nui] + ["weight model"] + rec("S8") + ["close $out", "log none", "exit"]
+    (out / "probe.xcm").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("written", out, "counts per channel", int(counts.min()), "to", int(counts.max()), "exposure", round(T))
 
 
 def read(out: Path) -> None:
+    """XSPEC's numbers (probe_results.txt) against expected.json, by the tolerances written there -> verdict.json."""
     exp = json.loads((out / "expected.json").read_text(encoding="utf-8"))
+    tol = exp["tolerance"]
+    stat, par = {}, {}
     for line in (out / "probe_results.txt").read_text().splitlines():
-        print(line)
-    print(json.dumps({k: v for k, v in exp.items() if k.startswith("S")}, indent=1)[:6000])
+        w = line.split()
+        if w[1] == "stat":
+            stat[w[0]] = float(w[2])
+        elif w[1] == "par":
+            par.setdefault(w[0], []).append((float(w[3]), float(w[5])))
+    key = lambda start: next(v for k, v in exp.items() if k.startswith(start))      # noqa: E731
+
+    def which(value, alternatives):
+        return [k for k, v in alternatives.items() if abs(value / v - 1) <= tol["statistic, relative"]]
+
+    def fit(label, e):
+        x, sg = np.array(par[label]), np.array(e["sigma"])
+        return {"parameters, largest difference in the stated error": float(np.abs((x[:, 0] - np.array(e["par"])) / sg).max()),
+                "stated errors, largest relative difference": float(np.abs(x[:, 1] / sg - 1).max()),
+                "power law only: PhoIndex, norm (XSPEC)": x[:2, 0].tolist(), "their stated errors (XSPEC)": x[:2, 1].tolist(),
+                "their stated errors (emulation)": sg[:2].tolist()}
+    v = {"xspec": "12.14.1 of the deployment (hxmtsoft v2.07 environment), run on the synthetic files in ~/tuoyl/xspec_probe",
+         "1 STAT_ERR of the background file in the variance": which(stat["S1"], key("S1 ")),
+         "1 SYS_ERR of a background file": which(stat["S1b"], key("S1b")),
+         "2 table model with negative lobes, 11 additional parameters": {"loaded, a = 0": abs(stat["S3"] / key("S3") - 1) <= tol["statistic, relative"],
+                                                                        "a01 = 1": which(stat["S4off"], {"bayes off": key("S4")["bayes off"]})},
+         "3 prior in the statistic": which(stat["S4on"], {k: x for k, x in key("S4").items() if k != "bayes off"}),
+         "3 fit of the power law alone": fit("S2", key("S2")), "3 fit with the 11 amplitudes and priors": fit("S5", key("S5 fit")),
+         "4 weight model (information)": {"xspec": stat["S8"], "alternatives": key("S8"), "matches": which(stat["S8"], key("S8"))},
+         "tolerance": tol}
+    ok = [bool(v["1 STAT_ERR of the background file in the variance"] == ["expected (STAT_ERR in the variance)"]), bool(v["2 table model with negative lobes, 11 additional parameters"]["loaded, a = 0"]),
+          bool(v["2 table model with negative lobes, 11 additional parameters"]["a01 = 1"]), bool(v["3 prior in the statistic"])]
+    for f in ("3 fit of the power law alone", "3 fit with the 11 amplitudes and priors"):
+        ok += [v[f]["parameters, largest difference in the stated error"] <= tol["parameter, in its stated error"], v[f]["stated errors, largest relative difference"] <= tol["stated error, relative"]]
+    v["all mechanics as the form needs"] = all(ok)
+    (out / "verdict.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
+    print(json.dumps(v, indent=1))
 
 
 if __name__ == "__main__":
