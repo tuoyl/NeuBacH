@@ -72,6 +72,8 @@ SOURCE_CASES = {"trees": SRC.CASES["good"], "product": SRC.CASES["usable, tied, 
 INJECTED = (0.0, 10.0, 100.0)            # mCrab
 INJECTION_INDEX = 2.1
 INJECTION_DRAWS = 4
+INJECTED_FIT = (10.0, 100.0)             # mCrab: the sources fitted back in two parameters
+INJECTION_SPECTRA = {"crab-like": (2.1, None), "hard": (1.5, None), "cut-off": (1.5, 20.0)}      # photon index, e-folding energy (keV)
 CHUNK = 16                               # observations per call of the products
 REPO = Path(__file__).resolve().parents[3]
 SEALED_LOG = REPO / "harness" / "sealed_log.jsonl"
@@ -490,6 +492,60 @@ def injection(card: Card, prefix: str, directory: Path, obsids: list, rsp) -> No
                  label=f"stated 1 sigma of the flux of a {flux:.0f} mCrab source, median observation")
 
 
+def fit_pulls(products: list, rng, draws: int = INJECTION_DRAWS) -> dict:
+    """(fitted - true) / stated error of flux and shape, [observation, draw, 2], per (spectrum, mCrab): a source of
+    each of ``INJECTION_SPECTRA`` added to the observed counts of every product (``PB.read``) and fitted back in two
+    parameters with the written covariance. Power laws: flux and photon index; the cut-off one: flux and e-folding
+    energy (index fixed). 1 mCrab is the 26-100 keV counts of a thousandth of the canonical Crab, in every spectrum."""
+    band = BANDS["26-100"]
+    z = {(name, flux): np.full((len(products), draws, 2), np.nan) for name in INJECTION_SPECTRA for flux in INJECTED_FIT}
+    for i, p in enumerate(products):
+        crab = 1e-3 * p["exposure"] * (R.powerlaw(p["energy"], *SRC.CANONICAL) @ p["response"])[band].sum()
+
+        def counts(index, fold, p=p, crab=crab):
+            f = R.powerlaw(p["energy"], 1.0, index)
+            u = (f if fold is None else f * np.exp(-np.sqrt(p["energy"][1:] * p["energy"][:-1]) / fold)) @ p["response"]
+            return crab * u / u[band].sum()
+        for name, (index, fold) in INJECTION_SPECTRA.items():
+            unit, true = counts(index, fold), index if fold is None else fold
+            if fold is None:
+                model = lambda x, counts=counts: x[0] * counts(min(max(x[1], 0.0), 6.0), None)           # noqa: E731
+            else:
+                model = lambda x, counts=counts, index=index: x[0] * counts(index, min(max(x[1], 3.0), 500.0))   # noqa: E731
+            for flux in INJECTED_FIT:
+                for k in range(draws):
+                    o = p["observed"] + rng.poisson(flux * unit)
+                    try:
+                        f = F.fit_source(o, p["background"], model, [flux, true], p["covariance"])
+                        z[(name, flux)][i, k] = (f.x[0] - flux) / f.error[0], (f.x[1] - true) / f.error[1]
+                    except (ValueError, np.linalg.LinAlgError):                                          # a failed fit stays NaN
+                        pass
+    return z
+
+
+def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags) -> None:
+    """The stated errors of a spectral fit (mentor review 14): per suite the pull farthest from 1 of the flux and of
+    the shape parameter, over three spectra and two fluxes, on the unflagged observations. The pull is the rms of
+    (fitted - true) / stated error, so an offset counts. Resampled over observations: the draws of one observation
+    share its background. At 10 mCrab the source is about as large as the error of the background's level, so the
+    linearised errors of the fit are part of what is read. On 60 synthetic products with a true covariance
+    (tests/test_scorecard_injection_fit.py) the twelve pulls come out 0.87 to 1.18; with the source five times
+    fainter against the same background error the 10 mCrab pulls reach 0.74 and 1.53, the 100 mCrab ones 0.89 to 1.19."""
+    keep = [o for o, f in zip(obsids, flags) if not f]
+    z = fit_pulls([PB.read(directory / f"{o}_he_bkg.pha") for o in keep], np.random.default_rng(SEED + 56))
+    log(f"  {prefix}.inject_fit: {len(keep)} unflagged observations, {sum(int((~np.isfinite(v[:, :, 0])).sum()) for v in z.values())} of "
+        f"{sum(v[:, :, 0].size for v in z.values())} fits without a result")
+
+    def worst(j):
+        def estimator(i):
+            pulls = np.array([np.sqrt(np.nanmean(v[i][:, :, j] ** 2)) for v in z.values()])
+            return pulls[np.argmax(np.abs(pulls - 1))]
+        return estimator
+    for j, what in enumerate(("flux", "shape")):
+        card.add(f"{prefix}.inject_fit.{what}_pull", worst(j), keep, unit="", better="target", target=1.0, criterion="errors",
+                 label=f"two-parameter fits of injected sources (3 spectra, 10 and 100 mCrab): the {what} pull farthest from 1, unflagged")
+
+
 def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, quick: int | None) -> dict:
     pred, without = blank_table(suite, quick), list(suite.get("without") or [])
     kept = pred[~pred.obsid.isin(without)] if without else pred
@@ -504,6 +560,8 @@ def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, 
         blank_metrics(card, f"{name}.{case}", obsids, r, usable=spec[0] == "usable", start=start.reindex(obsids).to_numpy(float))
         if case == "product" and suite.get("injection"):
             injection(card, f"{name}.{case}", directory, obsids, rsp)
+        if case == "product" and suite.get("injection_fit"):
+            injection_fit(card, f"{name}.{case}", directory, obsids, r["flags"])
         result["cases"][case] = {"observations": [{"obsid": o, "start": float(start[o]), "exposure": float(r["exposure"][i]), "good_time": float(r["good"][i]),
                                                   "chi2": float(r["chi2"][i]), "flags": int(r["flags"][i]), "outside_training": float(r["outside"][i]),
                                                   "residual": {b: float(r["o"][i, w].sum() / r["b"][i, w].sum() - 1) for b, w in BANDS.items()}}

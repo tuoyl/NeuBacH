@@ -14,7 +14,8 @@
    "starts": [
     null,
     266262359.0
-   ]
+   ],
+   "injection_fit": true
   },
   "blank_new": {
    "kind": "blank",
@@ -27,7 +28,8 @@
    "starts": [
     266262359.0,
     null
-   ]
+   ],
+   "injection_fit": true
   },
   "crab_tested": {
    "kind": "source",
