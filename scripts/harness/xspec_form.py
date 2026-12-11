@@ -25,6 +25,12 @@ Thresholds, written before the first run: a form is SUFFICIENT if for every suit
 is within 0.05 of the COVAR fit's and its stated error within 5 % of the COVAR fit's. The COVAR fit itself is read
 against the customary band of the error metrics, pull 0.85 to 1.15, per suite: that says for which period the prior
 of the shapes holds. Nothing here changes a product; the card that follows writes the smallest sufficient form.
+
+Second run (--components), added on 2026-12-11 after the first was read: no subset of named shapes was sufficient (the
+level alone is worse than none: what is left of the correlated part then counts as independent and too small), only
+all 11. Eleven fitted amplitudes are much to ask of a user of XSPEC, so the question becomes how many combinations of
+the shapes are needed: the forms are the first 2, 4, 6 and 8 principal components of the correlated part
+(A^T C A of the observation), the rest on the diagonal as before. Same sample, same draws (same seed), same thresholds.
 """
 from __future__ import annotations
 
@@ -41,6 +47,8 @@ from neubach.products import fit as F
 from neubach.products import response as R
 
 FORMS = {"none": [], "level": ["level"], "level+slope": ["level", "slope"], "smooth": ["level", "slope", "gain", "tie"], "all": None}
+if "--components" in __import__("sys").argv:           # second run, added after the first was read (see the module text)
+    FORMS = {"none": [], "pc2": 2, "pc4": 4, "pc6": 6, "pc8": 8, "all": None}
 SOURCES = {"crab-like": (2.1, None), "hard": (1.5, None), "cut-off": (1.5, 20.0)}      # photon index, e-folding energy (keV)
 FLUXES = (10.0, 100.0)
 SUFFICIENT = {"pull": 0.05, "error": 0.05}
@@ -52,6 +60,11 @@ def photons(edges, norm, index, fold):
 
 
 def covariance_of(names, A, C, cov, keep):
+    if isinstance(keep, int):                           # the first ``keep`` principal components of the correlated part
+        w, v = np.linalg.eigh(A.T @ C @ A)
+        v, w = v[:, np.argsort(w)[::-1][:keep]], np.sort(w)[::-1][:keep]
+        part = (v * w) @ v.T
+        return part + np.diag(np.maximum(np.diag(cov) - np.diag(part), 0.0))
     k = list(range(len(names))) if keep is None else [names.index(n) for n in keep]
     part = A[k].T @ C[np.ix_(k, k)] @ A[k] if k else np.zeros_like(cov)
     return part + np.diag(np.maximum(np.diag(cov) - np.diag(part), 0.0))
@@ -61,10 +74,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=Path); ap.add_argument("suites", nargs="+")
     ap.add_argument("--out", type=Path, required=True); ap.add_argument("--every", type=int, default=4); ap.add_argument("--draws", type=int, default=4)
+    ap.add_argument("--components", action="store_true", help="the forms of the second run: the first 2, 4, 6, 8 principal components of the correlated part")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(56)
-    result = {"run": str(a.run), "forms": {k: ("every shape" if v is None else v) for k, v in FORMS.items()}, "thresholds": SUFFICIENT, "suites": {}}
+    result = {"run": str(a.run), "forms": {k: ("every shape" if v is None else f"first {v} principal components" if isinstance(v, int) else v) for k, v in FORMS.items()}, "thresholds": SUFFICIENT, "suites": {}}
     for suite in a.suites:
         d = a.run / suite / "product"
         ids = sorted(f.name.split("_he_bkg")[0] for f in d.glob("*_he_bkg.pha"))
