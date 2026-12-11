@@ -134,7 +134,7 @@ def read(listing: dict, out: Path, verdict: Path) -> None:
         if e.get("record"):
             want = e["expected by reading the script"]
             rows[label] = {"case": e["case"], "recorded": info, "expected by reading the script": want, "missing": not info,
-                           "as expected": bool(info) and all(info.get(k, "").strip() == v for k, v in want.items())}
+                           "as expected": bool(info) and all(info.get(k, "").strip().split("/")[-1] == v for k, v in want.items())     # XSPEC gives the full path}
             continue
         if len(par) != len(e["par"]):
             rows[label] = {"missing": True, "case": e["case"], "what": e["what"]}
