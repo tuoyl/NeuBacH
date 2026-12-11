@@ -23,7 +23,7 @@ def numbers(name):
 
 
 SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍；空天区单次观测的本底水平偏差由约1.9%降到0.7%；候选版本已交付，这一项写成系统误差；"),
-           ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周53个实验。")]
+           ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周55个实验。")]
 
 
 def fig(name):
@@ -99,8 +99,9 @@ try:
         T(s, 616, 328, 310, 194, [
             (f"单次观测仍有整条谱一起偏的水平误差：{asx['observations']} 次观测里 {100 * ul['share_beyond_1']:.0f}% 偏差超过 1%（官方 {100 * ol['share_beyond_1']:.0f}%），最差 {ul['largest']:.1f}%（官方 {ol['largest']:.1f}%）；新定的逐次观测验收未通过" if asx else "单次观测仍有整条谱一起偏的水平误差"),
             ("原因未明，已有的不依赖源的信息都试过，这条线已停。" + (f"产品给出的水平误差是真的（1σ {min(stated):.2f}–{max(stated):.2f}%，实际/给出 {min(pulls):.2f}–{max(pulls):.2f}），第一版把它写成系统误差" if pulls else "第一版把它写成系统误差")),
-            (f"在 XSPEC 里只用对角误差拟合，源流量的实际偏差是给出误差的 {min(diag):.1f}–{max(diag):.1f} 倍；现在要用协方差，XSPEC 可直接读的形式在做" if diag else "XSPEC 可直接读的误差形式还没有，现在要用协方差"),
-            (f"{nleft} 次观测未进比较；" if nleft else "") + "2025-03 抬轨后 73 keV 以上给高 0.8–1.3%，这半年里给出的误差偏小"], size=11.5, color=WHITE, bullet=True, after=5)
+            (f"拟合期内谱形参数的误差约小五分之一（实际/给出 {M('blank.product.inject_fit.shape_pull'):.2f}、{M('blank_new.product.inject_fit.shape_pull'):.2f}，标准 0.85–1.15），原因未查明"),
+            ("XSPEC 里要用产品带的表模型和先验拟合" + (f"；只用对角误差时流量偏差是给出误差的 {min(diag):.1f}–{max(diag):.1f} 倍" if diag else "")),
+            (f"{nleft} 次观测未进比较；" if nleft else "") + "2025-03 抬轨后 73 keV 以上给高 0.8–1.3%；拟合期之后给出的误差偏小（同一时期共有的偏移），产品带“未经验证”的说明"], size=10.5, color=WHITE, bullet=True, after=4)
         d.notes(s, src_note + "。" + ours_note + "；下排默认产品的数字来自基线评分卡 " + RUN + "。"
                 + (f" 有 {len(left)} 次观测（{', '.join(left)}）在官方好时间里有超过 1% 的时间被本模型的产品标记为不可用或没有预言，两个模型都不计入。" if left else ""))
 
@@ -223,28 +224,28 @@ try:
     # the numbers
     d.card(s, 640, 100, 296, 424, fill=DARK)
     T(s, 656, 112, 270, 22, "两周内（2026-11-27 至 12-11）", size=13, color="C9D6EA")
-    T(s, 656, 134, 270, 76, [[("53", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
+    T(s, 656, 134, 270, 76, [[("55", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
     T(s, 656, 214, 270, 22, "预先登记的实验", size=14, color=WHITE, bold=True)
-    T(s, 656, 240, 270, 44, [[("13", {"color": CYAN, "bold": True, "size": 20}), (" 个通过闸门　", {}), ("37", {"color": ORANGE, "bold": True, "size": 20}), (" 个被否决", {})]], size=13, color=WHITE)
+    T(s, 656, 240, 270, 44, [[("15", {"color": CYAN, "bold": True, "size": 20}), (" 个通过闸门　", {}), ("37", {"color": ORANGE, "bold": True, "size": 20}), (" 个被否决", {})]], size=13, color=WHITE)
     ln = s.Shapes.AddLine(656, 292, 920, 292)
     ln.Line.ForeColor.RGB = int("5A4A33", 16)
     ln.Line.Weight = 0.75
-    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　14 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("271", "次代码提交　192 个单元测试")]
+    stats = [("4", "个角色：执行、评估、质疑、导师"), ("48", "份独立评估报告"), ("14", "次质疑复核　19 次导师复核"), ("3", "次打开封存集（均经用户同意）"), ("305", "次代码提交　197 个单元测试")]
     yy = 302
     for a, b in stats:
         T(s, 656, yy, 62, 30, a, size=19, color=CYAN, bold=True, align=3, anchor=3)
         T(s, 722, yy, 206, 30, b, size=12, color=WHITE, anchor=3)
         yy += 36
     T(s, 656, 488, 270, 30, "否决率约七成：闸门在替人把关，而不是替 AI 报喜", size=11.5, color="C9D6EA")
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（53 个编号：13 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（14 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 271 次提交；评分卡 274 个指标；单元测试 192 个。")
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（55 个编号：15 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（19 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 305 次提交；评分卡 286 个指标；单元测试 197 个。")
 
     # ---------------------------------------------------------------- limits and next stage
     s = new("下阶段：候选版本已交，冻结第一版")
     T(s, 24, 66, 912, 28, [[("目标是任何新观测都能直接用的本底：", {}), ("水平对、谱形对、误差真实、在源上成立", {"color": ORANGE, "bold": True})]], size=16)
     level = f"（1σ {min(stated):.1f}–{max(stated):.1f}%）" if stated else ""
-    stages = [("已完成", "12 月 10–11 日", "候选版本", ["统一模型成为基线：一个模型覆盖 2017–2025 年", "一条命令从约化数据到本底产品，与评过的产品逐项相同", "亮硬源的修正进了交付路径；稀疏的观测列表、拟合期后 200 天以外有防护", "与服务器上 hpipeline 的真实输出逐次观测对比（124 次空天区）"]),
-              ("进行中", "12 月", "冻结第一版", ["单次观测的水平写成系统误差" + level + "；逐次观测的验收照实报未达到", "XSPEC 可直接拟合的误差形式：协方差拆成 11 个带先验的成分，与协方差拟合等价；要在真的 XSPEC 里核对", "写明误差的适用期：拟合期内成立，抬轨后的半年偏小", "交付命令在存档的源观测上演练；服务器上从 1L 数据走全流程"]),
-              ("之后", "依赖外部条件", "水平的原因与扩展", ["单次观测水平的原因：已有的不依赖源的信息都试过，有新的（如粒子监测器流量）才重开", "抬轨后 73 keV 以上的前向水平", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
+    stages = [("已完成", "12 月 10–11 日", "候选版本", ["统一模型成为基线：一个模型覆盖 2017–2025 年", "一条命令从约化数据到本底产品，与评过的产品逐项相同", "亮硬源的修正进了交付路径；稀疏的观测列表、拟合期后 200 天以外有防护", "与服务器上 hpipeline 的真实输出逐次观测对比（124 次空天区）", "误差的 XSPEC 形式已采用：11 个带先验的成分，与协方差拟合等价，真 XSPEC 里核对两次"]),
+              ("进行中", "12 月", "冻结第一版", ["单次观测的水平写成系统误差" + level + "；逐次观测的验收照实报未达到", "等服务器：XSPEC 里 error 命令、忽略能道、三参数的核对；抬轨后 61 次观测与 hpipeline 的前向比较", "等确定范围：拟合期之后的观测带“误差未经验证”的说明留在第一版内，还是划出；带标记的观测、从 1L 开始的新观测、Crab 以外的硬源", "两边到位后约 2–2.5 个工作日冻结，不需要新实验"]),
+              ("之后", "依赖外部条件", "水平的原因与扩展", ["单次观测水平的原因：已有的不依赖源的信息都试过，有新的（如粒子监测器流量）才重开", "抬轨后 73 keV 以上的前向水平；拟合期之后的误差（要重新分配整个协方差）", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
     x, w, g, y, h = 24, 296, 12, 104, 296
     for i, (tag, when, head, items) in enumerate(stages):
         xx = x + i * (w + g)
@@ -252,7 +253,7 @@ try:
         d.pill(s, xx + 12, y + 12, 84, 28, tag, fill=PILL if i < 2 else "7A8699", size=13)
         T(s, xx + 104, y + 12, w - 112, 28, when, size=12.5, color=MUTED, anchor=3)
         T(s, xx + 12, y + 50, w - 24, 30, head, size=17, bold=True, color=NAVY)
-        T(s, xx + 12, y + 88, w - 24, h - 96, items, size=13, color=INK, bullet=True, after=8, spacing=1.1)
+        T(s, xx + 12, y + 88, w - 24, h - 96, items, size=12, color=INK, bullet=True, after=6, spacing=1.08)
         if i < 2:
             d.arrow(s, xx + w + 1, y + 26, xx + w + g - 1, y + 26)
     d.card(s, 24, 414, 912, 110, fill=DARK)
