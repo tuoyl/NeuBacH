@@ -1,0 +1,33 @@
+{
+ "card": "0056 (adopted, frozen in v1.0); mentor reviews 20 and 21",
+ "what": "a fourth session of real XSPEC on the two user paths of v1.0 that the third session left out: a grouped spectrum, and HE fitted together with other data groups (the common use of HE data with LE and ME). Committed before the session and before the build script is extended. It does not judge the card; a failure becomes a stated limit of v1.0 or a repair of the delivered script in a v1.1, and goes to the mentor.",
+ "how": "scripts/harness/xspec_session_paths.py extended by the cases below (the extension is committed before the session; expected values from neubach.products.xspec.fit_full as in the third session). The delivered script <ObsID>_he_xspec.xcm is used as written; one XSPEC run per case, one fit, start away from the injected values.",
+ "cases": {
+  "grouped": "the source spectrum grouped by a GROUPING column (grppha-style, bins of at least 3 channels above 100 keV: channels 22-39 in groups of 3) written into a copy of <ObsID>_he_src.pha, everything else as delivered; two-parameter fit. Expected: the instrument's fit on the grouped channels (counts and background summed, STAT_ERR in quadrature, the 11 shapes summed over a group). Question: does XSPEC group the background file's STAT_ERR and the table model the same way.",
+  "after": "the delivered script first, then a second data group added by the user (data 2:2, its own response as source 1 of group 2, its own model parameters untied): the stand-in for LE/ME is the HE source spectrum of another observation with its plain background file and delivered response. Expected: the parameters and errors of the first group's source and of the 11 amplitudes equal to the single fit of the first observation; the statistic is the sum.",
+  "before": "another spectrum loaded as data 1:1 first, then the delivered script run unchanged. Expected by reading the script: it replaces spectrum 1 (its fixed 'data 1:1', 'response 2:1', source number 2, model name hebkg). The case records what XSPEC actually does (which spectra and models remain); no tolerance, reported as the stated limit or as its refutation.",
+  "two_he": "the delivered scripts of two HE observations run one after the other. Expected by reading: the second replaces the first (same data group, same model name). Recorded, no tolerance."
+ },
+ "not covered": "real LE and ME spectra (no LE/ME product in this project); steppar; lines; flagged observations; other versions of XSPEC",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05
+ },
+ "start": {
+  "photon index, added": 0.5,
+  "folding energy, factor": 2.0,
+  "norm, factor": 2.0
+ },
+ "groups": [
+  {
+   "label": "joint",
+   "obsid": "P0101293001",
+   "second": "the next unflagged observation of the same product directory in order of ObsID",
+   "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product",
+   "seed": 5604,
+   "inject": [["crab-like", 10.0], ["cut-off", 100.0]],
+   "cases": ["grouped", "after", "before", "two_he"]
+  }
+ ],
+ "server": "few files (under 60); read the shared file quota before uploading; outputs copied back, nothing deleted without the user's yes"
+}
