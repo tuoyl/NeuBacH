@@ -563,6 +563,7 @@ def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags)
              "largest excess": float(np.nanmax(excess)) if np.isfinite(excess).any() else None,
              "without a result, covariance fit": int(sum(m.sum() for m in none_c)), "without a result, XSPEC reading": int(sum(m.sum() for m in none_x)),
              "without a result in one way only": int(sum((a != b).sum() for a, b in zip(none_c, none_x))),
+             "without a result per combination (covariance fit, XSPEC reading)": {f"{c[0]} {c[1]:g} mCrab": [int(m.sum()), int(n.sum())] for c, m, n in zip(z, none_c, none_x)},
              "degrees of freedom (channels minus 2)": dof,
              "statistic over the degrees of freedom, mean per combination": {f"{c[0]} {c[1]:g} mCrab": float(np.nanmean(v[:, :, 1]) / dof) for c, v in check.items()}}
     (directory.parent / "inject_xspec_validity.json").write_text(json.dumps(valid, indent=1), encoding="utf-8")
