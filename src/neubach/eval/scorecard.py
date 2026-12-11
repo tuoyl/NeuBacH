@@ -499,11 +499,13 @@ def fit_pulls(products: list, rng, draws: int = INJECTION_DRAWS, views: list | N
     parameters with the written covariance. Power laws: flux and photon index; the cut-off one: flux and e-folding
     energy (index fixed). 1 mCrab is the 26-100 keV counts of a thousandth of the canonical Crab, in every spectrum.
     With ``views`` (``XS.view`` of every product) the same counts are also fitted the way XSPEC does it from the files
-    it reads, and three dictionaries come back: the pulls of the covariance fit, those of XSPEC's fit, and the stated
-    errors of XSPEC's fit over those of the covariance fit."""
+    it reads, and four dictionaries come back: the pulls of the covariance fit, those of XSPEC's fit, the stated
+    errors of XSPEC's fit over those of the covariance fit, and per fit [.., 0] XSPEC's statistic at the point its fit
+    returned minus the same statistic at the covariance fit's solution (amplitudes solved; above 0 the fit did not
+    reach its minimum: H29) and [.., 1] XSPEC's statistic without the constant of the priors."""
     band = BANDS["26-100"]
     new = lambda: {(name, flux): np.full((len(products), draws, 2), np.nan) for name in INJECTION_SPECTRA for flux in INJECTED_FIT}   # noqa: E731
-    z, zx, ratio = new(), new(), new()
+    z, zx, ratio, check = new(), new(), new(), new()
     for i, p in enumerate(products):
         crab = 1e-3 * p["exposure"] * (R.powerlaw(p["energy"], *SRC.CANONICAL) @ p["response"])[band].sum()
 
@@ -520,16 +522,24 @@ def fit_pulls(products: list, rng, draws: int = INJECTION_DRAWS, views: list | N
             for flux in INJECTED_FIT:
                 for k in range(draws):
                     o = p["observed"] + rng.poisson(flux * unit)
+                    f = None
                     try:
                         f = F.fit_source(o, p["background"], model, [flux, true], p["covariance"])
                         z[(name, flux)][i, k] = (f.x[0] - flux) / f.error[0], (f.x[1] - true) / f.error[1]
-                        if views is not None:
-                            x, e = XS.fit(o, p["background"], model, [flux, true], views[i]["error"], views[i]["shapes"])
-                            zx[(name, flux)][i, k] = (x - (flux, true)) / e
-                            ratio[(name, flux)][i, k] = e / f.error[:2]
                     except (ValueError, np.linalg.LinAlgError):                                          # a failed fit stays NaN
                         pass
-    return z if views is None else (z, zx, ratio)
+                    if views is None:
+                        continue
+                    try:                                                                                 # on its own: its failures are counted apart
+                        g = XS.fit_full(o, p["background"], model, [flux, true], views[i]["error"], views[i]["shapes"])
+                        zx[(name, flux)][i, k] = (g["x"] - (flux, true)) / g["error"]
+                        check[(name, flux)][i, k, 1] = g["statistic"]
+                        if f is not None and np.isfinite(z[(name, flux)][i, k]).all():
+                            ratio[(name, flux)][i, k] = g["error"] / f.error[:2]
+                            check[(name, flux)][i, k, 0] = g["statistic"] - XS.statistic(o, p["background"], model(f.x), views[i]["error"], views[i]["shapes"])[0]
+                    except (ValueError, np.linalg.LinAlgError):
+                        pass
+    return z if views is None else (z, zx, ratio, check)
 
 
 def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags) -> None:
@@ -541,10 +551,24 @@ def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags)
     (tests/test_scorecard_injection_fit.py) the twelve pulls come out 0.87 to 1.18; with the source five times
     fainter against the same background error the 10 mCrab pulls reach 0.74 and 1.53, the 100 mCrab ones 0.89 to 1.19."""
     keep = [o for o, f in zip(obsids, flags) if not f]
-    z, zx, ratio = fit_pulls([PB.read(directory / f"{o}_he_bkg.pha") for o in keep], np.random.default_rng(SEED + 56),
-                             views=[XS.view(directory / f"{o}_he_bkg.pha") for o in keep])
+    products = [PB.read(directory / f"{o}_he_bkg.pha") for o in keep]
+    z, zx, ratio, check = fit_pulls(products, np.random.default_rng(SEED + 56), views=[XS.view(directory / f"{o}_he_bkg.pha") for o in keep])
     log(f"  {prefix}.inject_fit: {len(keep)} unflagged observations, {sum(int((~np.isfinite(v[:, :, 0])).sum()) for v in z.values())} of "
         f"{sum(v[:, :, 0].size for v in z.values())} fits without a result")
+    # the validity of the XSPEC reading's fits (H29, mentor review 15): a count for the log and a file, not a metric
+    none_c, none_x = [~np.isfinite(v).all(axis=2) for v in z.values()], [~np.isfinite(v).all(axis=2) for v in zx.values()]
+    excess = np.concatenate([v[:, :, 0].ravel() for v in check.values()])
+    dof = len(products[0]["background"]) - 2
+    valid = {"fits": int(excess.size), "statistic of the XSPEC reading above that at the covariance solution by more than 0.01": int((excess > 0.01).sum()),
+             "largest excess": float(np.nanmax(excess)) if np.isfinite(excess).any() else None,
+             "without a result, covariance fit": int(sum(m.sum() for m in none_c)), "without a result, XSPEC reading": int(sum(m.sum() for m in none_x)),
+             "without a result in one way only": int(sum((a != b).sum() for a, b in zip(none_c, none_x))),
+             "degrees of freedom (channels minus 2)": dof,
+             "statistic over the degrees of freedom, mean per combination": {f"{c[0]} {c[1]:g} mCrab": float(np.nanmean(v[:, :, 1]) / dof) for c, v in check.items()}}
+    (directory.parent / "inject_xspec_validity.json").write_text(json.dumps(valid, indent=1), encoding="utf-8")
+    log(f"  {prefix}.inject_xspec validity: {valid['statistic of the XSPEC reading above that at the covariance solution by more than 0.01']} of {valid['fits']} fits above the "
+        f"covariance solution's statistic by more than 0.01 (largest excess {valid['largest excess']:.3g}); without a result: covariance fit "
+        f"{valid['without a result, covariance fit']}, XSPEC reading {valid['without a result, XSPEC reading']}, in one way only {valid['without a result in one way only']}")
 
     def worst(j):
         def estimator(i):
@@ -652,6 +676,7 @@ def run(cfg: dict, out: Path, only=None, quick: int | None = None, sealed: bool 
     out.mkdir(parents=True, exist_ok=True)
     root = Path(cfg["model_root"])
     rsp = R.summed_response(Path(cfg["caldb"]))
+    XS.WRITE = bool(cfg.get("xspec_form", True))            # false: products without the files for XSPEC (a reference of card 0056)
     card, suites, t0 = Card(), {}, clock.time()
     for name, suite in cfg["suites"].items():
         if only and name not in only:

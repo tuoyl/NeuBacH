@@ -22,7 +22,7 @@ d = run / suite / "product"
 ids = sorted(f.name.split("_he_bkg")[0] for f in d.glob("*_he_bkg.pha"))
 products = {o: PB.read(d / f"{o}_he_bkg.pha") for o in ids}
 keep = [o for o in ids if not products[o]["flags"]]
-z, zx, ratio = SC.fit_pulls([products[o] for o in keep], np.random.default_rng(SC.SEED + 56), views=[XS.view(d / f"{o}_he_bkg.pha") for o in keep])
+z, zx, ratio, check = SC.fit_pulls([products[o] for o in keep], np.random.default_rng(SC.SEED + 56), views=[XS.view(d / f"{o}_he_bkg.pha") for o in keep])
 rms = lambda v: float(np.sqrt(np.nanmean(v ** 2)))      # noqa: E731
 rows, apart = {}, []
 for c in z:

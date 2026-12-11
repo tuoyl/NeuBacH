@@ -1,0 +1,258 @@
+{
+ "card": "0056",
+ "what": "the second session of real XSPEC (mentor review 15, section 3; a condition of adoption): XSPEC as a user runs it. Committed before the reruns of H29 and before the session.",
+ "how": "One XSPEC run per spectrum: the lines of the delivered script as written by the re-read code (it sets method leven 200 1e-6; no query, nothing else), the model of the source started away from the injected values, one fit. Expected values: neubach.products.xspec.fit_full (the scorecard's instrument) from the same start. scripts/harness/xspec_session.py build2 / read2.",
+ "spectra": "the same 38 as the first session and its added group (same lists, same seeds, so the same draws), on the products of the rerun: 29 of docs/experiments/0056-xspec-session.json and 9 of 0056-xspec-session-extra.json; here all 38 are judged together",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05
+ },
+ "tolerance_note": "every fitted parameter (source and the 11 amplitudes) within 0.1 of its stated error, every stated error within 5 %; a spectrum without a result is outside the tolerance",
+ "start": {
+  "photon index, added": 0.5,
+  "folding energy, factor": 2.0,
+  "norm, factor": 2.0
+ },
+ "default_method_probe": "XSPEC's default method (10 trials, critical delta 0.01) was probed on 8 spectra of first-run files before this list (docs/decisions.md, H29): 2 of 8 outside the tolerance, so the delivered script carries the method line. This session is the one repeat that review 15 allows; it is not repeated again.",
+ "products": {
+  "blank, blank_new": "D:/NeuBacH/runs/0056-xspec-form-reread",
+  "blank_raise": "D:/NeuBacH/runs/0056-xspec-form-forward-reread",
+  "crab": "E:/NeuBacH/deliver_0056_crab_reread (scripts/deliver/products.py on E:/NeuBacH/src_all/joined_crab, --only P0202041257: the product step of the delivered path on its joined tables with the second pass; mechanics only, as review 15 says)"
+ },
+ "groups": [
+  {
+   "seed": 5600,
+   "items": [
+    {
+     "label": "blank-first",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product",
+     "obsid": "P0101293001",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "blank-middle",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product",
+     "obsid": "P0101293155",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "blank_new-first",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product",
+     "obsid": "P0301293021",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "blank_new-middle",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product",
+     "obsid": "P0501293005",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "blank_new-flagged",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product",
+     "obsid": "P0501293042",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "blank_raise-first",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-forward-reread/blank_raise/product",
+     "obsid": "P0701293051",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "blank_raise-middle",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-forward-reread/blank_raise/product",
+     "obsid": "P0701293080",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ],
+      [
+       "hard",
+       100.0
+      ],
+      [
+       "cut-off",
+       100.0
+      ],
+      [
+       "crab-like",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "crab",
+     "product": "E:/NeuBacH/deliver_0056_crab_reread",
+     "obsid": "P0202041257",
+     "inject": null
+    }
+   ]
+  },
+  {
+   "seed": 5601,
+   "items": [
+    {
+     "label": "extra-020",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product",
+     "obsid": "P0401293020",
+     "inject": [
+      [
+       "crab-like",
+       10.0
+      ],
+      [
+       "hard",
+       10.0
+      ],
+      [
+       "cut-off",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "extra-076",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product",
+     "obsid": "P0401293076",
+     "inject": [
+      [
+       "crab-like",
+       10.0
+      ],
+      [
+       "hard",
+       10.0
+      ],
+      [
+       "cut-off",
+       10.0
+      ]
+     ]
+    },
+    {
+     "label": "extra-101",
+     "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product",
+     "obsid": "P0401293101",
+     "inject": [
+      [
+       "crab-like",
+       10.0
+      ],
+      [
+       "hard",
+       10.0
+      ],
+      [
+       "cut-off",
+       10.0
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

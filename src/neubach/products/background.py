@@ -326,7 +326,8 @@ def write(out_dir: Path, stem: str, observed: np.ndarray, predicted: np.ndarray,
     if rsp is not None:
         R.write_rsp(names["rsp"], *rsp)
     names["check"].write_text(json.dumps(checks, indent=1))
-    XS.write(out_dir, stem, predicted / exposure, exposure, model.A, model.C, model.rest)      # the error in the form XSPEC can fit
+    if XS.WRITE:
+        XS.write(out_dir, stem, predicted / exposure, exposure, model.A, model.C, model.rest)  # the error in the form XSPEC can fit
     return names
 
 

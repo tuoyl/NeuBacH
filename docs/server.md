@@ -87,3 +87,5 @@
 - 目录里现在有 17 个文件（新增 `order*.xcm`、`order*_results.txt`、`order*.out`），都留在原处。
 
 **2026-12-11，卡 0056 的真 XSPEC 会话**：`~/tuoyl/xspec_0056/main`（74 个文件：7 次空天区观测和 1 次 Crab 观测的产品文件、29 个待拟合的谱、脚本、日志、结果）和 `~/tuoyl/xspec_0056/extra`（29 个文件，3 次观测、9 个谱）。用部署环境里的 XSPEC 12.14.1 在登录节点运行，各不到一分钟。结果已拷回 `out/harness/xspec_session/`。文件都留在原处。
+
+**2026-12-11，XSPEC 默认方法的探测**：`~/tuoyl/xspec_0056/probe2`（43 个文件：第一次运行的 3 次观测的产品文件、8 个谱、每个谱一个脚本和一个结果文件、`run.out`、`all_results.txt`）。每个脚本单独启动一次 XSPEC，几秒。发现：默认的 10 次试探、临界值 0.01 不够，见 `docs/decisions.md` 的 H29。文件都留在原处。

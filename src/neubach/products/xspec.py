@@ -26,6 +26,8 @@ from scipy.optimize import least_squares
 
 
 N_COMPONENTS = 11                       # all of them: fewer are exact only for smooth spectra (mentor review 14)
+WRITE = True                            # False: a product is written without the files of ``write`` (the scorecard's "xspec_form": false)
+PRIOR_CONSTANT = N_COMPONENTS * float(np.log(2 * np.pi))     # what XSPEC's fit statistic holds besides chi-square and the squared amplitudes
 MODEL_NAME = "hebkg"
 
 
@@ -92,9 +94,12 @@ def write(out_dir: Path, stem: str, rate: np.ndarray, exposure: float, A: np.nda
     lines = [f"# {stem}: the spectrum with the full error of its background (NeuBacH). Run it with @{f['xcm'].name}, then give the",
              "# model of the source (model ...) and fit. The background's error is the STAT_ERR of the background file plus",
              f"# {N_COMPONENTS} amplitudes of the table model, each held by a Gaussian prior of unit width: do not free or freeze them,",
-             "# keep the standard weighting, and read the goodness of fit from XSPEC's line \"Test statistic\" (the fit",
-             "# statistic includes the priors).",
-             "statistic chi", f"data 1:1 {stem}_he_src.pha", f"backgrnd 1 {f['bkg'].name}", f"response 2:1 {f['diag'].name}",
+             f"# and keep the standard weighting. Goodness of fit: XSPEC's fit statistic minus {PRIOR_CONSTANT:.2f} (the constant of the",
+             "# priors), for the number of channels minus the free parameters of the source. XSPEC's line \"Test statistic\"",
+             "# and its degrees of freedom leave the priors out and count the amplitudes as free: do not use them.",
+             "# The method line stays: with XSPEC's default (10 trials, critical delta 0.01) a fit with the 11 amplitudes can",
+             "# stop before its minimum (seen in XSPEC 12.14.1: parameters off by 0.1 of their error, errors by 20 %).",
+             "statistic chi", "method leven 200 1e-6", f"data 1:1 {stem}_he_src.pha", f"backgrnd 1 {f['bkg'].name}", f"response 2:1 {f['diag'].name}",
              f"model 2:{MODEL_NAME} atable{{{f['mod'].name}}} & /*", f"newpar {MODEL_NAME}:1 0.0 -1", f"newpar {MODEL_NAME}:{N_COMPONENTS + 2} 1.0 -1", "bayes on"]
     lines += [f"bayes {q} gauss 0.0 1.0" for q in amplitudes]
     f["xcm"].write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -123,17 +128,43 @@ def view(bkg_file: Path) -> dict:
     return {"error": error, "shapes": shapes}
 
 
-def fit(observed: np.ndarray, background: np.ndarray, source: Callable[[np.ndarray], np.ndarray], x0, error: np.ndarray,
-        shapes: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """Parameters of ``source(x)`` (counts per channel) and their errors from a chi-square fit with XSPEC's standard
-    weighting: variance = observed counts + ``error``^2. ``shapes``: additive components of the background whose
-    amplitudes are fitted with unit Gaussian priors. The errors are those of the covariance of the fit."""
+def statistic(observed: np.ndarray, background: np.ndarray, counts: np.ndarray, error: np.ndarray, shapes: np.ndarray | None = None) -> tuple[float, np.ndarray]:
+    """XSPEC's fit statistic without the constant of the priors, for the source's ``counts`` per channel, and the
+    amplitudes that minimise it: chi-square of the data (variance = observed counts + ``error``^2) plus the squared
+    amplitudes. The amplitudes enter linearly, so this is exact."""
+    sd = np.sqrt(np.maximum(np.asarray(observed, float), 1.0) + np.asarray(error, float) ** 2)
+    r = (observed - background - counts) / sd
+    if shapes is None or not len(shapes):
+        return float(r @ r), np.zeros(0)
+    g = (np.asarray(shapes, float) / sd).T
+    a = np.linalg.solve(g.T @ g + np.eye(g.shape[1]), g.T @ r)
+    r = r - g @ a
+    return float(r @ r + a @ a), a
+
+
+def fit_full(observed: np.ndarray, background: np.ndarray, source: Callable[[np.ndarray], np.ndarray], x0, error: np.ndarray,
+             shapes: np.ndarray | None = None) -> dict:
+    """A chi-square fit of ``source(x)`` (counts per channel) with XSPEC's standard weighting: variance = observed
+    counts + ``error``^2. ``shapes``: additive components of the background whose amplitudes are fitted with unit
+    Gaussian priors, from 0. Returns ``x`` and ``error`` of the source's parameters, ``amplitudes`` and
+    ``amplitude_error``, and ``statistic`` (chi-square plus the squared amplitudes). The errors are those of the
+    covariance of the fit.
+    The minimiser scales every parameter by its column of the Jacobian and runs to tolerances of 1e-12 (H29,
+    2026-12-11): scaled by max(|start|, 1e-3) with scipy's default tolerances, the amplitudes (start 0) moved too
+    little per step and a fit that needed amplitudes of order 1 stopped before the minimum."""
     n, k = len(x0), 0 if shapes is None else len(shapes)
     sd = np.sqrt(np.maximum(np.asarray(observed, float), 1.0) + np.asarray(error, float) ** 2)
 
     def residual(x):
         r = (observed - background - source(x[:n]) - (x[n:] @ shapes if k else 0.0)) / sd
         return np.concatenate([r, x[n:]])
-    x0 = np.concatenate([np.asarray(x0, float), np.zeros(k)])
-    f = least_squares(residual, x0, x_scale=np.maximum(np.abs(x0), 1e-3))
-    return f.x[:n], np.sqrt(np.diag(np.linalg.inv(f.jac.T @ f.jac)))[:n]
+    f = least_squares(residual, np.concatenate([np.asarray(x0, float), np.zeros(k)]), x_scale="jac", xtol=1e-12, ftol=1e-12, gtol=1e-12)
+    e = np.sqrt(np.diag(np.linalg.inv(f.jac.T @ f.jac)))
+    return {"x": f.x[:n], "error": e[:n], "amplitudes": f.x[n:], "amplitude_error": e[n:], "statistic": float(2 * f.cost)}
+
+
+def fit(observed: np.ndarray, background: np.ndarray, source: Callable[[np.ndarray], np.ndarray], x0, error: np.ndarray,
+        shapes: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """The source's parameters and their errors of ``fit_full``."""
+    f = fit_full(observed, background, source, x0, error, shapes)
+    return f["x"], f["error"]

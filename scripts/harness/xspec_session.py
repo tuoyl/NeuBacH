@@ -12,6 +12,17 @@ by the tolerances of the list.
 Tcl in the script is kept to set, puts, lindex, open and close: in XSPEC 12.14.1 a proc and `flush` each ended a
 script without a message (probes of 2026-12-11 on synthetic files, docs/server.md).
 
+The second session (mentor review 15, a condition of adoption): XSPEC as a user runs it.
+
+    python -I scripts/harness/xspec_session.py build2 <list.json> <out dir>
+    python -I scripts/harness/xspec_session.py read2  <list.json> <out dir> <verdict.json>
+
+One script per spectrum (<label>.xcm, run on its own): the lines of the delivered script and nothing else of
+XSPEC's settings (no method, no query), the model of the source started away from the injected values (the list's
+"start"), one `fit`; the results go to <label>.txt. The expected values are those of the scorecard's instrument,
+neubach.products.xspec.fit_full, from the same start. A spectrum without a result counts as outside the tolerance.
+The list has "groups", each with its seed and items, so that the draws are those of the first session.
+
 The spectra: for a blank-sky product the observed counts plus a Poisson draw of an injected source (the spectra and
 fluxes of the scorecard's injection, 1 mCrab as there; the seed is in the list); for the Crab product the observed
 counts. The fit: XSPEC's powerlaw (PhoIndex, norm) or cutoffpl (PhoIndex frozen at the injected index, HighECut,
@@ -170,9 +181,84 @@ def read(listing: dict, out: Path, verdict: Path) -> None:
     print(json.dumps({k: x for k, x in v.items() if k != "per spectrum"}, indent=1))
 
 
+def build2(listing: dict, out: Path) -> None:
+    out.mkdir(parents=True)
+    amplitudes = [f"{XS.MODEL_NAME}:{k + 2}" for k in range(XS.N_COMPONENTS)]
+    away, expected, labels = listing["start"], {}, []
+    for group in listing["groups"]:
+        rng = np.random.default_rng(group["seed"])
+        for item in group["items"]:
+            d, o = Path(item["product"]), item["obsid"]
+            f = XS.names(d, o)
+            for path in (d / f"{o}_he_bkg.pha", d / f"{o}_he.rsp", f["bkg"], f["mod"], f["xcm"]):
+                shutil.copy(path, out / path.name)
+            if not (out / f["diag"].name).exists():
+                shutil.copy(f["diag"], out / f["diag"].name)
+            p, view = PB.read(d / f"{o}_he_bkg.pha"), XS.view(d / f"{o}_he_bkg.pha")
+            product_lines = [x for x in f["xcm"].read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")]
+            for s in spectra_of(item, p, rng):
+                name = f"{s['label']}.pha" if item.get("inject") else f"{o}_he_src.pha"
+                with fits.open(d / f"{o}_he_src.pha") as h:
+                    h["SPECTRUM"].data["COUNTS"][:] = s["counts"]
+                    h.writeto(out / name)
+                assert sum(f"{o}_he_src.pha" in x for x in product_lines) == 1
+                mine = [x.replace(f"{o}_he_src.pha", name) for x in product_lines]
+                cut = s["model"].startswith("model cutoffpl")
+                start = [s["start"][0] * away["folding energy, factor"] if cut else s["start"][0] + away["photon index, added"], s["start"][1] * away["norm, factor"]]
+                start = [float(f"{x:.6g}") for x in start]
+                model = f"model cutoffpl & {s['model'].split('&')[1].strip()} & {start[0]} & {start[1]}" if cut else f"model powerlaw & {start[0]} & {start[1]}"
+                counts = np.asarray(s["counts"], float)
+                e = XS.fit_full(counts, p["background"], lambda x, fold=s["fold"]: p["exposure"] * fold(x), start, view["error"], view["shapes"])
+                expected[s["label"]] = {"par": list(e["x"]) + list(e["amplitudes"]), "sigma": list(e["error"]) + list(e["amplitude_error"]), "stat": e["statistic"],
+                                        "obsid": o, "what": s.get("what", "observed counts"), "flags": p["flags"], "free": s["free"], "start": start}
+                lines = mine + [model, "fit", f"set out [open {s['label']}.txt w]", "tclout stat", f'puts $out "{s["label"]} stat $xspec_tclout"']
+                for q in list(s["free"]) + amplitudes:
+                    lines += [f"tclout param {q}", "set v [lindex $xspec_tclout 0]", f"tclout sigma {q}", f'puts $out "{s["label"]} par {q} $v sigma $xspec_tclout"']
+                lines += ["close $out", "exit"]
+                (out / f"{s['label']}.xcm").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+                labels.append(s["label"])
+    (out / "labels.txt").write_text("\n".join(labels) + "\n", encoding="utf-8", newline="\n")
+    (out / "expected.json").write_text(json.dumps(expected, indent=1, default=float), encoding="utf-8")
+    print("written", out, len(expected), "spectra,", len(list(out.iterdir())), "files")
+
+
+def read2(listing: dict, out: Path, verdict: Path) -> None:
+    exp, tol = json.loads((out / "expected.json").read_text(encoding="utf-8")), listing["tolerance"]
+    rows = {}
+    for label, e in exp.items():
+        f, par, stat = out / f"{label}.txt", [], None
+        for line in (f.read_text().splitlines() if f.exists() else []):
+            w = line.split()
+            if len(w) > 5 and w[1] == "par":
+                par.append((float(w[3]), float(w[5])))
+            elif len(w) > 2 and w[1] == "stat":
+                stat = float(w[2])
+        if len(par) != len(e["par"]):
+            rows[label] = {"missing": True, "obsid": e["obsid"], "what": e["what"]}
+            continue
+        x, sg, ex = np.array(par), np.array(e["sigma"]), np.array(e["par"])
+        rows[label] = {"obsid": e["obsid"], "what": e["what"], "flagged": bool(e["flags"]), "start": e["start"],
+                       "parameters, largest difference in the stated error": float(np.abs((x[:, 0] - ex) / sg).max()),
+                       "stated errors, largest relative difference": float(np.abs(x[:, 1] / sg - 1).max()),
+                       "source parameters, difference in the stated error": np.abs((x[:2, 0] - ex[:2]) / sg[:2]).tolist(),
+                       "source parameters, relative difference of the stated error": np.abs(x[:2, 1] / sg[:2] - 1).tolist(),
+                       "source parameters (XSPEC)": x[:2, 0].tolist(), "their stated errors (XSPEC)": x[:2, 1].tolist(),
+                       "XSPEC's fit statistic minus the priors' constant minus the instrument's statistic": None if stat is None else stat - XS.PRIOR_CONSTANT - e["stat"]}
+    done = [r for r in rows.values() if not r.get("missing")]
+    worst_par = max((r["parameters, largest difference in the stated error"] for r in done), default=float("nan"))
+    worst_err = max((r["stated errors, largest relative difference"] for r in done), default=float("nan"))
+    v = {"xspec": "12.14.1 of the deployment (hxmtsoft v2.07 environment), its default method, one fit, the lines of the delivered script", "spectra": len(exp), "read": len(done),
+         "missing": [k for k, r in rows.items() if r.get("missing")],
+         "parameters, largest difference in the stated error": worst_par, "stated errors, largest relative difference": worst_err,
+         "passes": bool(len(done) == len(exp) and worst_par <= tol["parameter, in its stated error"] and worst_err <= tol["stated error, relative"]),
+         "outside the tolerance": [k for k, r in rows.items() if not r.get("missing") and (r["parameters, largest difference in the stated error"] > tol["parameter, in its stated error"]
+                                                                                              or r["stated errors, largest relative difference"] > tol["stated error, relative"])],
+         "tolerance": tol, "per spectrum": rows}
+    verdict.parent.mkdir(parents=True, exist_ok=True)
+    verdict.write_text(json.dumps(v, indent=1), encoding="utf-8")
+    print(json.dumps({k: x for k, x in v.items() if k != "per spectrum"}, indent=1))
+
+
 if __name__ == "__main__":
     listing = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    if sys.argv[1] == "build":
-        build(listing, Path(sys.argv[3]))
-    else:
-        read(listing, Path(sys.argv[3]), Path(sys.argv[4]))
+    {"build": build, "build2": build2}[sys.argv[1]](listing, Path(sys.argv[3])) if sys.argv[1].startswith("build") else {"read": read, "read2": read2}[sys.argv[1]](listing, Path(sys.argv[3]), Path(sys.argv[4]))
