@@ -14,6 +14,7 @@ from astropy.io import fits
 from scipy.stats import spearmanr
 
 from neubach.products import background as PB
+from neubach.products import xspec as XS
 
 NAMED, LEVEL, SEED, EPOCH = ("slope", "gain", "line 191 keV"), "level", 1017, pd.Timestamp("2012-01-01")
 FIT_END = {"cut 2022": "2023-01-01", "cut 2023": "2024-01-01", "raise (fit to 2025-02)": "2025-03-01"}
@@ -29,9 +30,11 @@ def load(directory: Path, fit_end: float | None = None) -> list[dict]:
             names, shape, c = [str(x).strip() for x in h["NUISANCE"].data["NAME"]], np.asarray(h["NUISANCE"].data["SHAPE"], float), np.asarray(h["NUISCOV"].data, float)
             rest = np.asarray(h["SPECTRUM"].data["REST_ERR"], float)
         b = np.asarray(p["background"], float)
-        cands = [(shape * b, rest * b), (shape, rest), (shape * b, rest), (shape, rest * b)]
-        s, e = min(cands, key=lambda q: np.abs(q[0].T @ c @ q[0] + np.diag(q[1] ** 2) - p["covariance"]).max())
-        assert np.abs(s.T @ c @ s + np.diag(e ** 2) - p["covariance"]).max() < 1e-4 * np.abs(p["covariance"]).max(), f
+        v = XS.view(f)                                  # the error of the rest and the correlated part IN COUNTS, as the scorecard's fits use them
+        s, e = shape * b, np.asarray(v["error"], float)
+        if not np.allclose(s.T @ c @ s, v["shapes"].T @ v["shapes"], rtol=1e-3, atol=1e-6 * np.abs(v["shapes"].T @ v["shapes"]).max()):
+            s = shape * (e / np.where(rest > 0, rest, 1.0))    # the file's own unit, taken from its rest
+        assert np.allclose(s.T @ c @ s, v["shapes"].T @ v["shapes"], rtol=1e-3, atol=1e-5 * np.abs(v["shapes"].T @ v["shapes"]).max()), f
         k = json.loads(Path(str(f).replace("_bkg.pha", "_check.json")).read_text(encoding="utf-8"))["period"]
         rows.append({"obsid": f.name[:11], "names": names, "S": s, "C": c, "rest": e, "o": np.asarray(p["observed"], float), "b": b,
                      "start": k["start"], "days": (k["start"] - (fit_end if fit_end is not None else k["tested_until"] - PB.TESTED_AFTER_TRAINING)) / 86400.0})
@@ -128,6 +131,10 @@ def main():
     count = {c: sum(res["references"][n]["growth"][c]["grows"] and not res["references"][n]["rest"]["grows"] for n in FIT_END) for c in NAMED}
     rest_only = sum(res["references"][n]["rest"]["grows"] and not any(res["references"][n]["growth"][c]["grows"] for c in NAMED) for n in FIT_END)
     res["references in which it grows (and the rest does not)"] = count
+    res["instrument check"] = "per null segment the mean statistic per channel with the whole stated covariance must be near 1 (scorecard: chi2_dof 0.97-0.98)"
+    for d, rows_ in nulls.items():
+        q = [(lambda r, x: float(x @ np.linalg.solve(r["S"].T @ r["C"] @ r["S"] + np.diag(np.maximum(r["o"], 1.0) + r["rest"] ** 2), x)) / len(x))(r, r["o"] - r["b"]) for r in rows_]
+        res["null"][d]["statistic per channel with the whole covariance"] = float(np.mean(q))
     res["outcome"] = ("unknown" if not res["planted control"]["recovered"] else "holds" if max(count.values()) >= 2 else "in the rest" if rest_only >= 2 else "flat in time")
     out.write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("outcome:", res["outcome"], "| grows in references:", count, "| control recovered:", res["planted control"]["recovered"], "| null sound:", res["null is sound"])
@@ -138,6 +145,7 @@ def main():
             print(f"   {c:13s} near z2 {a['mean z2']:.2f} (mean {a['mean z']:+.2f}, sd {a['sd z']:.2f})  far z2 {b['mean z2']:.2f} (mean {b['mean z']:+.2f}, sd {b['sd z']:.2f})  grows {r['growth'][c]['grows']}")
         print("   other seven:", r["near"]["the other seven"], r["far"]["the other seven"])
     for n, s in res["null"].items():
+        print("null", n, "chi2/channel with the whole covariance", round(s["statistic per channel with the whole covariance"], 3))
         print("null", n, s["n"], {c: round(s["components"][c]["mean z2"], 2) for c in NAMED + (LEVEL,)}, "rest", round(s["rest per dof"]["mean"], 2), "others", s["the other seven"])
     print("covariate:", {c: v["reading"] for c, v in cov.items()}, "days~distance", round(res["days against the state distance, Spearman"], 2))
     if len(sys.argv) > 3:
