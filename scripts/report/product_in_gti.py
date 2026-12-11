@@ -37,11 +37,12 @@ def main():
     ap.add_argument("--tie", default="changes", choices=["off", "changes", "level"], help="changes: the default product; level: the high band of the observation sets the level too")
     ap.add_argument("--usable", action="store_true", help="the product as the user gets it: its own usable time, not the official good time (for the light curves on a real time axis)")
     ap.add_argument("--only", nargs="+", help="these observations only")
+    ap.add_argument("--suite", default="blank", help="the suite of the configuration whose predictions are used (blank_raise: the observations after the fit)")
     a = ap.parse_args()
     if a.out.exists() and any(a.out.iterdir()):
         raise SystemExit(f"{a.out} exists and is not empty: give a new directory")
     cfg = json.loads(a.config.read_text(encoding="utf-8"))
-    suite = cfg["suites"]["blank"]
+    suite = cfg["suites"][a.suite]
     exps = {}
     for d in sorted(a.official.glob("*/*/DONE")):
         if not a.only or d.parent.parent.name in a.only:

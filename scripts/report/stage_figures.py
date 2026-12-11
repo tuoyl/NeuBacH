@@ -483,11 +483,11 @@ def assess(a):
     ids = sorted(spec, key=lambda o: spec[o].get("start", 0.0))
     hi = slice(21, len(mid))
     date = EPOCH + pd.to_timedelta([spec[o].get("start", 0.0) for o in ids], unit="s")
-    num = {**a.sample, "bands": {"low": "26-100 keV (bins 0-20)", "high": "100-250 keV (bins 21-38)"}}
+    num = {**a.sample, "bands": {"low": "26-100 keV (bins 0-20)", "high": "100-250 keV (bins 21-38)", "h1": "102-154 keV (bins 21-29)", "h2": "154-258 keV (bins 30-38)"}}
     R, L, E, P = {}, {}, {}, {}
     for k in ("official", "ours"):
         R[k] = np.array([spec[o]["obs"] / spec[o][k] - 1 for o in ids])
-        for band, sl in (("low", lo), ("high", hi)):
+        for band, sl in (("low", lo), ("high", hi), ("h1", slice(21, 30)), ("h2", slice(30, len(mid)))):
             ob = np.array([spec[o]["obs"][sl].sum() for o in ids])
             mo = np.array([spec[o][k][sl].sum() for o in ids])
             if k == "ours" and all("ours_cov" in spec[o] for o in ids):
