@@ -6,7 +6,10 @@
   "cut 2022": "D:/NeuBacH/runs/0046-forward-unified/blank_forward/product",
   "cut 2023": "D:/NeuBacH/runs/0053-cut2023-reference/blank_forward/product",
   "raise (fit to 2025-02)": "D:/NeuBacH/runs/0056-xspec-form-forward-reread/blank_raise/product",
-  "null (fit period, cross-predictions)": ["D:/NeuBacH/runs/0056-xspec-form-reread/blank/product", "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product"],
+  "null (fit period, cross-predictions)": [
+   "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product",
+   "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product"
+  ],
   "observations": "the unflagged ones of each directory (flags of the product file); their counts are printed by the script and were not known when this was written, except the raise (34) and the null (211, 235)",
   "days after the fit": "(period.start - (period.tested_until - 365 d)) / 86400 from the product's check file",
   "states": "scripts/harness/state_range.py with --fit-end 2023-01-01, 2024-01-01 and 2025-03-01: the monthly distance of the activation states from the fitted months, given to every observation of that month"
@@ -44,5 +47,6 @@
   "in the rest": "the rest grows where the named components do not: no card, L10 stop",
   "unknown": "the planted control is not recovered, or the null is unsound in a way that leaves no named component readable: no card, to the mentor"
  },
- "limits stated in advance": "the independent draws are the periods (three), not the observations; time since the fit is confounded with the orbit event after the raise and with the orbit decaying below the fitted range at cut 2022; the judgement is not blind (blank_raise and the cut-off references have been read many times)"
+ "limits stated in advance": "the independent draws are the periods (three), not the observations; time since the fit is confounded with the orbit event after the raise and with the orbit decaying below the fitted range at cut 2022; the judgement is not blind (blank_raise and the cut-off references have been read many times)",
+ "amendment 1 (before any residual was read)": "The first run stopped with an empty segment and produced no reading. Cause, found from the time fields of the check files alone: the products of the cut-2023 reference carry the tested period of the root their calibrations come from (tested_until 2026.12), not of the model fitted to end-2023, so 'days after the fit' came out negative there. For that reference the days are counted from 2024-01-01, the cut-off of its fit; the other two references keep the check file's value (cut 2022: 14 to 781 days; raise: 18 to 196 days). Nothing else is changed."
 }

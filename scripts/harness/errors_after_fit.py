@@ -19,7 +19,7 @@ NAMED, LEVEL, SEED, EPOCH = ("slope", "gain", "line 191 keV"), "level", 1017, pd
 FIT_END = {"cut 2022": "2023-01-01", "cut 2023": "2024-01-01", "raise (fit to 2025-02)": "2025-03-01"}
 
 
-def load(directory: Path) -> list[dict]:
+def load(directory: Path, fit_end: float | None = None) -> list[dict]:
     rows = []
     for f in sorted(directory.glob("*_he_bkg.pha")):
         p = PB.read(f)
@@ -34,7 +34,7 @@ def load(directory: Path) -> list[dict]:
         assert np.abs(s.T @ c @ s + np.diag(e ** 2) - p["covariance"]).max() < 1e-4 * np.abs(p["covariance"]).max(), f
         k = json.loads(Path(str(f).replace("_bkg.pha", "_check.json")).read_text(encoding="utf-8"))["period"]
         rows.append({"obsid": f.name[:11], "names": names, "S": s, "C": c, "rest": e, "o": np.asarray(p["observed"], float), "b": b,
-                     "start": k["start"], "days": (k["start"] - (k["tested_until"] - PB.TESTED_AFTER_TRAINING)) / 86400.0})
+                     "start": k["start"], "days": (k["start"] - (fit_end if fit_end is not None else k["tested_until"] - PB.TESTED_AFTER_TRAINING)) / 86400.0})
     return rows
 
 
@@ -87,7 +87,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     res, pooled, keep = {"prereg": sys.argv[1], "references": {}, "null": {}}, {"z": [], "days": [], "dist": []}, {}
     for name in FIT_END:
-        rows = load(Path(pre["inputs"][name]))
+        rows = load(Path(pre["inputs"][name]), (pd.Timestamp(FIT_END[name]) - EPOCH).total_seconds() if name == "cut 2023" else None)   # amendment 1 of the pre-registration
         r, z, days = split(rows, 98.0 if name.startswith("raise") else 180.0)
         dist = distances(FIT_END[name], out.parent)
         month = [str((EPOCH + pd.Timedelta(seconds=q["start"])).to_period("M")) for q in rows]
