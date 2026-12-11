@@ -1,0 +1,28 @@
+{
+  "what": "Reading for line L8 (mentor review 20), no card. Question: can the mean over an epoch of the ratio 'official background / our background' measure the epoch offset of our model above 100 keV? The ratio needs no observed counts, so it could be formed on source observations too; here it is formed on blank sky, where the true offset is known.",
+  "not blind": "Already read before this registration: the means over all 124 in-fit observations (official 100-250 keV +0.39 +- 0.18 %, ours 26-100 keV +0.19 %) and over the 52 post-raise observations (official +0.26 %, ours -1.22 % at 100-250 keV). So the estimate for the post-raise epoch as a whole is known by arithmetic (about -1.5 % against a true -1.2 %). NOT read: how the official level moves from epoch to epoch inside the fit (the by_year block of the in-fit assessment, the per-observation values by date). That is what decides, and what this reading is for.",
+  "inputs": {
+    "in fit": "out/report/stage_full/assess.json, per_observation (124 observations, 2020-10 to 2025-02; ours = cross-predictions, default product inside the official good time)",
+    "after the raise": "docs/delivery/forward_official.json, per_observation (52 observations, 2025-03 to 08; ours = forward)",
+    "band": "the stored per-observation levels: 'high' = 102-258 keV (decides), 'low' = 26-100 keV (reported). The mentor asked for 'above 73 keV'; 73-102 keV is not stored per observation and is left to a card, if one follows."
+  },
+  "quantities": {
+    "estimate of an observation": "official / ours - 1 = (1 + L_ours) / (1 + L_official) - 1, with L = observed / model - 1 as stored; the observed counts cancel",
+    "truth of an observation": "L_ours",
+    "error of the estimate": "L_official (the estimate minus the truth, to first order, is minus the official residual)",
+    "epochs": "in fit: calendar half years (January-June, July-December); an epoch counts with at least 8 observations in at least 3 batches (observations that follow each other within one day); the others are listed, not counted. After the raise: one epoch.",
+    "error of an epoch mean": "sd of its batch means / sqrt(number of batches)"
+  },
+  "controls": {
+    "null": "inside the fit our true epoch offsets are small; the estimate of each counted epoch should be zero within its error. Reported: each epoch's estimate, truth and error; the rms over counted epochs of (estimate - truth); chi2 of (estimate - truth) against the epoch errors.",
+    "planted": "our prediction of one counted in-fit epoch scaled by 1.012 (too high by 1.2 %) and by 1.006: the ratio returns the planted value exactly by construction, so the planted control only fixes the sign and the arithmetic; the power is set by the null. Power stated as: detection threshold = 3 * sqrt(median epoch error^2 + floor^2), floor = the rms of (estimate - truth) over counted in-fit epochs with the mean epoch error variance taken out (0 if negative); reported whether 1.2 % and 0.6 % exceed it."
+  },
+  "outcomes": {
+    "holds": "at 102-258 keV the rms over counted in-fit epochs of (estimate - truth) is at most 0.5 %, at least 4 epochs count, and the post-raise estimate is within 0.5 % of the post-raise truth. Then L8's last round may be written as a card on this epoch reference.",
+    "does not hold": "that rms is above 0.7 %, or the post-raise estimate is more than 0.7 % from the truth. Then L8 stops as a stated limit (mentor review 20).",
+    "undecided": "between the two, or fewer than 4 counted epochs: to the mentor, no rerun with other epochs or bands."
+  },
+  "why 0.5 %": "the offset to be corrected is 1.2 %; a reference whose own epoch error is 0.5 % at most halves it reliably, one at 0.7 % does not improve on the stated limit by enough to justify the dependence on the official software.",
+  "no second variant": "one run with these definitions. Other epoch lengths, bands or weights are not tried after the result is seen.",
+  "script": "scripts/harness/official_ratio.py, result out/harness/official_ratio/readings.json"
+}
