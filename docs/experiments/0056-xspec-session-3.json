@@ -1,0 +1,67 @@
+{
+ "card": "0056 (adopted); backlog X1",
+ "what": "a third session of real XSPEC on user paths the first two did not take (the skeptic's list). Committed before the session. It does not judge the card; a failure becomes a stated limit or a repair of the delivered script, and goes to the mentor if it touches the adopted claim.",
+ "how": "scripts/harness/xspec_session_paths.py: the lines of the delivered script, then the case's own lines, one XSPEC run per case, one fit, start away from the injected values; expected values from neubach.products.xspec.fit_full and, for the error command, the interval where the profiled statistic rises by 1.",
+ "cases": {
+  "error": "error 1.0 on the source's free parameters, after query yes",
+  "ignore": "ignore 1:1-6 before the fit",
+  "three": "cut-off power law with the photon index free too",
+  "level": "two-parameter fit on a product written with the level tie (its response taken from the default product of the same observation, which the scorecard does not write for level-tied products)"
+ },
+ "not covered": "grouped spectra; joint fits with LE and ME (fixed data group and source numbers of the script); other versions of XSPEC",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05,
+  "error interval, of its half width": 0.05
+ },
+ "start": {
+  "photon index, added": 0.5,
+  "folding energy, factor": 2.0,
+  "norm, factor": 2.0
+ },
+ "groups": [
+  {
+   "label": "paths",
+   "tag": "",
+   "obsid": "P0101293001",
+   "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product",
+   "seed": 5603,
+   "inject": [
+    [
+     "crab-like",
+     10.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ]
+   ],
+   "cases": [
+    "error",
+    "ignore",
+    "three"
+   ]
+  },
+  {
+   "label": "level",
+   "tag": "level",
+   "obsid": "P0101293155",
+   "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product_level",
+   "response_from": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product",
+   "seed": 5604,
+   "inject": [
+    [
+     "crab-like",
+     10.0
+    ],
+    [
+     "cut-off",
+     100.0
+    ]
+   ],
+   "cases": [
+    "level"
+   ]
+  }
+ ]
+}
