@@ -58,6 +58,7 @@ from neubach.products import background as PB
 from neubach.products import fit as F
 from neubach.products import lightcurve as LC
 from neubach.products import response as R
+from neubach.products import xspec as XS
 
 SCHEMA = 1
 BOOT = 300
@@ -492,13 +493,17 @@ def injection(card: Card, prefix: str, directory: Path, obsids: list, rsp) -> No
                  label=f"stated 1 sigma of the flux of a {flux:.0f} mCrab source, median observation")
 
 
-def fit_pulls(products: list, rng, draws: int = INJECTION_DRAWS) -> dict:
+def fit_pulls(products: list, rng, draws: int = INJECTION_DRAWS, views: list | None = None):
     """(fitted - true) / stated error of flux and shape, [observation, draw, 2], per (spectrum, mCrab): a source of
     each of ``INJECTION_SPECTRA`` added to the observed counts of every product (``PB.read``) and fitted back in two
     parameters with the written covariance. Power laws: flux and photon index; the cut-off one: flux and e-folding
-    energy (index fixed). 1 mCrab is the 26-100 keV counts of a thousandth of the canonical Crab, in every spectrum."""
+    energy (index fixed). 1 mCrab is the 26-100 keV counts of a thousandth of the canonical Crab, in every spectrum.
+    With ``views`` (``XS.view`` of every product) the same counts are also fitted the way XSPEC does it from the files
+    it reads, and three dictionaries come back: the pulls of the covariance fit, those of XSPEC's fit, and the stated
+    errors of XSPEC's fit over those of the covariance fit."""
     band = BANDS["26-100"]
-    z = {(name, flux): np.full((len(products), draws, 2), np.nan) for name in INJECTION_SPECTRA for flux in INJECTED_FIT}
+    new = lambda: {(name, flux): np.full((len(products), draws, 2), np.nan) for name in INJECTION_SPECTRA for flux in INJECTED_FIT}   # noqa: E731
+    z, zx, ratio = new(), new(), new()
     for i, p in enumerate(products):
         crab = 1e-3 * p["exposure"] * (R.powerlaw(p["energy"], *SRC.CANONICAL) @ p["response"])[band].sum()
 
@@ -518,9 +523,13 @@ def fit_pulls(products: list, rng, draws: int = INJECTION_DRAWS) -> dict:
                     try:
                         f = F.fit_source(o, p["background"], model, [flux, true], p["covariance"])
                         z[(name, flux)][i, k] = (f.x[0] - flux) / f.error[0], (f.x[1] - true) / f.error[1]
+                        if views is not None:
+                            x, e = XS.fit(o, p["background"], model, [flux, true], views[i]["error"], views[i]["shapes"])
+                            zx[(name, flux)][i, k] = (x - (flux, true)) / e
+                            ratio[(name, flux)][i, k] = e / f.error[:2]
                     except (ValueError, np.linalg.LinAlgError):                                          # a failed fit stays NaN
                         pass
-    return z
+    return z if views is None else (z, zx, ratio)
 
 
 def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags) -> None:
@@ -532,7 +541,8 @@ def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags)
     (tests/test_scorecard_injection_fit.py) the twelve pulls come out 0.87 to 1.18; with the source five times
     fainter against the same background error the 10 mCrab pulls reach 0.74 and 1.53, the 100 mCrab ones 0.89 to 1.19."""
     keep = [o for o, f in zip(obsids, flags) if not f]
-    z = fit_pulls([PB.read(directory / f"{o}_he_bkg.pha") for o in keep], np.random.default_rng(SEED + 56))
+    z, zx, ratio = fit_pulls([PB.read(directory / f"{o}_he_bkg.pha") for o in keep], np.random.default_rng(SEED + 56),
+                             views=[XS.view(directory / f"{o}_he_bkg.pha") for o in keep])
     log(f"  {prefix}.inject_fit: {len(keep)} unflagged observations, {sum(int((~np.isfinite(v[:, :, 0])).sum()) for v in z.values())} of "
         f"{sum(v[:, :, 0].size for v in z.values())} fits without a result")
 
@@ -544,6 +554,21 @@ def injection_fit(card: Card, prefix: str, directory: Path, obsids: list, flags)
     for j, what in enumerate(("flux", "shape")):
         card.add(f"{prefix}.inject_fit.{what}_pull", worst(j), keep, unit="", better="target", target=1.0, criterion="errors",
                  label=f"two-parameter fits of injected sources (3 spectra, 10 and 100 mCrab): the {what} pull farthest from 1, unflagged")
+    # the same fits as XSPEC does them from the files it reads (XS.view): its pulls, and how far it is from the covariance fit
+    rms = lambda v, i, j: np.sqrt(np.nanmean(v[i][:, :, j] ** 2))      # noqa: E731
+
+    def worst_x(j):
+        def estimator(i):
+            pulls = np.array([rms(v, i, j) for v in zx.values()])
+            return pulls[np.argmax(np.abs(pulls - 1))]
+        return estimator
+    for j, what in enumerate(("flux", "shape")):
+        card.add(f"{prefix}.inject_xspec.{what}_pull", worst_x(j), keep, unit="", better="target", target=1.0, criterion="errors",
+                 label=f"the same fits as XSPEC does them from the product's files: the {what} pull farthest from 1, unflagged")
+    card.add(f"{prefix}.inject_xspec.pull_off", lambda i: max(abs(rms(zx[c], i, j) - rms(z[c], i, j)) for c in z for j in (0, 1)), keep, unit="",
+             better="lower", criterion="errors", label="XSPEC's fit against the covariance fit: largest difference of a pull (3 spectra, 2 fluxes, 2 parameters)")
+    card.add(f"{prefix}.inject_xspec.error_off", lambda i: max(abs(np.nanmedian(ratio[c][i][:, :, j]) - 1) for c in z for j in (0, 1)), keep, unit="",
+             better="lower", criterion="errors", label="XSPEC's fit against the covariance fit: largest relative difference of the median stated error")
 
 
 def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, quick: int | None) -> dict:
