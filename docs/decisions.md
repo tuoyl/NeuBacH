@@ -821,3 +821,11 @@
 - **第三次真 XSPEC 会话（待办 X1）没有运行**：清单 `docs/experiments/0056-xspec-session-3.json` 和脚本已提交（14e3eff），本机文件在 `out/harness/xspec_session/third`；上传时服务器的共享连接已断（要求重新登录），等用户重开。
 
 - **2026-12-11，交付命令在一次存档源观测上的演练（M2 的一项）**：`SOURCE_TABLE=scripts/m2/crab_in_csi_v2.json sh scripts/deliver/background.sh` 从约化数据对 P0111605015 单独调用，工作目录 `E:/NeuBacH/rehearsal_src_work`，产品 `E:/NeuBacH/rehearsal_src_out`（含三个 XSPEC 文件）；与 `E:/NeuBacH/src_all/joined_crab` 的表做出的产品（`E:/NeuBacH/rehearsal_src_ref`）逐个数组相同，差为 0（`out/harness/rehearsal_source.json`）。它核对的是命令可重复，不是源上的本底对不对。
+
+## 2026-12-11 导师第十七次复核：开 L10（拟合期之后的误差），先做一次不立卡的读数
+
+复核原文：`docs/reviews/2026-12-11-mentor-17.md`。服务器连接断开、用户的三个问题未答复，M2 被外部条件挡住；导师裁定不空转，允许我提的读数（P1），把拟合期内谱形误差偏小（P2）并入作对照，不单独立卡。L10：0 / 2，`pause` 直到读数复核，之前不登记卡。
+
+读数的输入、定义、事先点名的三个成分（斜率、增益、191 keV 线；水平作为“预期不增长”的对照）、门槛、竞争的协变量（离拟合期末的天数对活化状态离开拟合范围的距离）、植入对照和四种结局，都写在 `docs/readings/2026-12-11-errors-after-fit.json`，与脚本 `scripts/harness/errors_after_fit.py` 一起在脚本打开数据之前提交。只读一遍，看到数之后不换做法；复核之前数字不进交付说明。
+
+导师指出我的提议漏掉的：超出的部分有一部分是偏移而且符号在各时期之间会变，所以独立的抽样是时期（三到五个），不是观测；抬轨之后水平并不偏小（`obs_pull` 0.977），我点名“水平”不对；时间在三个参照里都与轨道的变化混在一起。路线图里过时的三处已改。

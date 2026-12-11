@@ -1,0 +1,48 @@
+{
+ "what": "L10, the one card-free reading mentor review 17 allows (H24: committed before the script opens the data). One pass, no second variant after the numbers are seen; no number of it in the delivery text before the mentor's review.",
+ "phenomenon": "after the fit period the stated errors are about half the scatter of injected two-parameter fits (flux pull 1.96, shape 2.16 after the raise; 0.9-2.3 at the cut-offs end-2022 and end-2023); part of it is an offset whose sign changes between periods",
+ "mechanism": "the covariance is calibrated on cross-predictions inside the fit period and has no term for the extrapolation of the slow states beyond the fit; the missing variance grows with the time since the end of the fit and sits in a few of the product's named shapes",
+ "inputs": {
+  "cut 2022": "D:/NeuBacH/runs/0046-forward-unified/blank_forward/product",
+  "cut 2023": "D:/NeuBacH/runs/0053-cut2023-reference/blank_forward/product",
+  "raise (fit to 2025-02)": "D:/NeuBacH/runs/0056-xspec-form-forward-reread/blank_raise/product",
+  "null (fit period, cross-predictions)": ["D:/NeuBacH/runs/0056-xspec-form-reread/blank/product", "D:/NeuBacH/runs/0056-xspec-form-reread/blank_new/product"],
+  "observations": "the unflagged ones of each directory (flags of the product file); their counts are printed by the script and were not known when this was written, except the raise (34) and the null (211, 235)",
+  "days after the fit": "(period.start - (period.tested_until - 365 d)) / 86400 from the product's check file",
+  "states": "scripts/harness/state_range.py with --fit-end 2023-01-01, 2024-01-01 and 2025-03-01: the monthly distance of the activation states from the fitted months, given to every observation of that month"
+ },
+ "definition": {
+  "amplitudes": "per observation the residual observed - background (counts, 39 channels) is fitted by generalised least squares with the product's 11 named shapes (NUISANCE, scaled to counts), weights 1 / (observed + rest^2), no prior. z_k = amplitude_k / sqrt(C_kk + [(S^T W S)^-1]_kk) with C the product's prior covariance (NUISCOV): under the stated covariance z_k has mean 0 and variance 1.",
+  "rest": "the statistic of the residual after the 11 fitted shapes, per degree of freedom (39 - 11)",
+  "reported per segment and component": "n, mean of z (offset), standard deviation of z (width), mean of z^2 with its error sqrt(2/n)",
+  "segments": "cut 2022 and cut 2023: near = up to 180 days after the fit, far = later. Raise: first = up to 98 days, second = later (the set ends at 196 days). Null: blank and blank_new, each whole."
+ },
+ "components named in advance": {
+  "slope": "the shape pull is the worse of the two inside and outside the fit period; a continuum whose shape follows the slow activation states is what an extrapolated state changes first",
+  "gain": "the energy scale of an observation after the fit rests on a trend extrapolated from the fit's exposures (the gain item of the delivery text)",
+  "line 191 keV": "after the raise the model is too high above 73 keV; the activation lines of that range follow the dose history, which is what leaves the fitted range",
+  "level": "reported beside them, expected NOT to grow (blank_raise obs_pull_26-100 is 0.977): if it grows the scorecard and this reading disagree and the reading is suspect",
+  "the other seven": "read as a group only: the largest mean z^2 among them per segment, against 1 + 2.7 sqrt(2/n) (seven looks); reported, not part of the outcome"
+ },
+ "thresholds": {
+  "under-stated in a segment": "mean z^2 > 1 + 2 sqrt(2/n)",
+  "grows": "mean z^2 (far) - mean z^2 (near) > 2 sqrt(2/n_near + 2/n_far), and under-stated in the far segment",
+  "rest grows": "the same rule on the rest's statistic per degree of freedom, with error sqrt(2 / (28 n))",
+  "null is sound": "in both null segments every named component and level have mean z^2 within 1 +- 2 sqrt(2/n) or below; if not, the stated covariance is already off inside the fit period in that component (this is the P2 arm) and the component is read against its null value instead of 1"
+ },
+ "competing covariate": {
+  "reading": "pooled over cut 2022 and cut 2023, for every named component: Spearman's rank correlation of z^2 with days after the fit and with the state distance, each with a bootstrap error over observations (1000 resamples, seed 1017)",
+  "favours time": "correlation with days exceeds that with the distance by more than twice the error of the difference",
+  "favours the states": "the reverse",
+  "otherwise": "cannot be separated",
+  "the raise": "cannot separate them: the orbit changed in the first month, so time and state move together there; its numbers are reported and not used for this question"
+ },
+ "planted control": "to the residuals of the null segment blank_new a term eps * shape(slope) is added per observation, eps drawn with variance (g d)^2 C_slope,slope where d runs from 0 to 360 pseudo-days in the order of the observations' start times and g is set so that the added variance equals 2 C at 360 days (seed 1017); near = up to 180 pseudo-days. The reading must give 'grows' for slope and not for gain, line 191 keV or level; otherwise the reading has no power and its outcome is 'unknown'.",
+ "outcomes": {
+  "holds": "the same named component (slope, gain or line 191 keV) grows in at least two of the three references, the rest does not grow in those references, the planted control is recovered",
+  "flat in time": "no named component grows in two references: no card, L10 stop, the errors_after_fit field stays as the answer",
+  "in the rest": "the rest grows where the named components do not: no card, L10 stop",
+  "unknown": "the planted control is not recovered, or the null is unsound in a way that leaves no named component readable: no card, to the mentor"
+ },
+ "limits stated in advance": "the independent draws are the periods (three), not the observations; time since the fit is confounded with the orbit event after the raise and with the orbit decaying below the fitted range at cut 2022; the judgement is not blind (blank_raise and the cut-off references have been read many times)"
+}
