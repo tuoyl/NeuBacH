@@ -10,6 +10,10 @@ other data groups. The list was committed before this script.
            background file and response, its own untied parameters); expected: the single fit of the first observation
   before   another spectrum loaded as data 1:1, then the delivered script; recorded: what XSPEC holds afterwards
   two_he   the delivered scripts of two observations one after the other; recorded likewise
+  tied     (list of the fifth session) the delivered script, then a second HE observation with the same injected source as
+           data group 2 (background <ObsID>_he_bkg_xspec.pha without the table model), source parameters tied, a free
+           constant on group 2; expected: the instrument's fit on the concatenated channels, shapes zero on group 2;
+           the statistic is compared (XSPEC's minus 11 ln 2 pi)
 The recorded cases have no tolerance: the list states what is expected from reading the script.
 """
 import json
@@ -65,6 +69,7 @@ def build(listing: dict, out: Path) -> None:
                      d / f"{o2}_he_bkg.pha", d / f"{o2}_he.rsp", d / f"{o2}_he_src.pha", f2["bkg"], f2["mod"], f2["xcm"]):
             shutil.copy(path, out / path.name)
         p, view, p2 = PB.read(d / f"{o}_he_bkg.pha"), XS.view(d / f"{o}_he_bkg.pha"), PB.read(d / f"{o2}_he_bkg.pha")
+        view2 = XS.view(d / f"{o2}_he_bkg.pha")
         lines_of = lambda x: [q for q in x.read_text(encoding="utf-8").splitlines() if q.strip() and not q.startswith("#")]      # noqa: E731
         product_lines, second_lines = lines_of(f["xcm"]), lines_of(f2["xcm"])
         spectra = XSS.spectra_of({"label": group["label"], "inject": group["inject"]}, p, rng)
@@ -100,6 +105,20 @@ def build(listing: dict, out: Path) -> None:
                     else:
                         lines, expect = mine + second_lines + record(label), {"datasets": "1", "filename1": f"{o2}_he_src.pha"}
                     expected[label] = {"case": case, "record": True, "expected by reading the script": expect, "what": s["what"]}
+                elif case == "tied":
+                    c0 = float(away["constant"])
+                    both = lambda x: np.concatenate([p["exposure"] * s["fold"](x[:2]), x[2] * p2["exposure"] * s2["fold"](x[:2])])      # noqa: E731
+                    e = XS.fit_full(np.concatenate([counts, np.asarray(s2["counts"], float)]), np.concatenate([p["background"], p2["background"]]), both, start + [c0],
+                                    np.concatenate([view["error"], view2["error"]]), np.hstack([view["shapes"], np.zeros_like(view2["shapes"])]))
+                    free = [3, 4, 5] if cut else [2, 3, 4]
+                    model = (f"model constant*cutoffpl & 1 -1 & {index} -1 & {start[0]} & {start[1]} & {c0} 0.01 & =2 & =3 & =4" if cut
+                             else f"model constant*powerlaw & 1 -1 & {start[0]} & {start[1]} & {c0} 0.01 & =2 & =3")
+                    lines = mine + [f"data 2:2 {name2}", f"backgrnd 2 {o2}_he_bkg_xspec.pha", f"response 1:2 {o2}_he.rsp", model, "fit", f"set out [open {label}.txt w]"]
+                    for q in free + amplitudes:
+                        lines += [f"tclout param {q}", "set v [lindex $xspec_tclout 0]", f"tclout sigma {q}", f'puts $out "{label} par {q} $v sigma $xspec_tclout"']
+                    lines += ["tclout stat", f'puts $out "{label} stat $xspec_tclout"', "tclout datasets", f'puts $out "{label} info datasets $xspec_tclout"', "close $out", "exit"]
+                    expected[label] = {"par": list(e["x"]) + list(e["amplitudes"]), "sigma": list(e["error"]) + list(e["amplitude_error"]), "stat": e["statistic"], "compare_stat": True,
+                                       "case": case, "what": s["what"], "obsid": o, "second": o2, "start": start + [c0], "free": free}
                 else:
                     if case == "grouped":
                         e = XS.fit_full(g @ counts, g @ p["background"], lambda x: g @ src_model(x), start, np.sqrt(g @ view["error"] ** 2), view["shapes"] @ g.T)
@@ -124,11 +143,13 @@ def build(listing: dict, out: Path) -> None:
 def read(listing: dict, out: Path, verdict: Path) -> None:
     exp, tol, rows = json.loads((out / "expected.json").read_text(encoding="utf-8")), listing["tolerance"], {}
     for label, e in exp.items():
-        f, par, info = out / f"{label}.txt", [], {}
+        f, par, info, stat = out / f"{label}.txt", [], {}, None
         for line in (f.read_text().splitlines() if f.exists() else []):
             w = line.split()
             if len(w) > 5 and w[1] == "par":
                 par.append((float(w[3]), float(w[5])))
+            elif len(w) > 2 and w[1] == "stat":
+                stat = float(w[2])
             elif len(w) > 2 and w[1] == "info":
                 info[w[2]] = " ".join(w[3:])
         if e.get("record"):
@@ -145,6 +166,9 @@ def read(listing: dict, out: Path, verdict: Path) -> None:
              "stated errors, largest relative difference": float(np.abs(x[:, 1] / sg - 1).max())}
         r["within the tolerance"] = bool(r["parameters, largest difference in the stated error"] <= tol["parameter, in its stated error"]
                                          and r["stated errors, largest relative difference"] <= tol["stated error, relative"])
+        if e.get("compare_stat"):
+            r["statistic, XSPEC minus the priors' constant minus the instrument"] = None if stat is None else float(stat - XS.N_COMPONENTS * np.log(2 * np.pi) - e["stat"])
+            r["within the tolerance"] = bool(r["within the tolerance"] and stat is not None and abs(r["statistic, XSPEC minus the priors' constant minus the instrument"]) <= tol["statistic, absolute"])
         rows[label] = r
     judged = {k: r for k, r in rows.items() if "recorded" not in r}
     v = {"cases": len(exp), "judged": len(judged), "read": sum(not r.get("missing") for r in rows.values()), "missing": [k for k, r in rows.items() if r.get("missing")],

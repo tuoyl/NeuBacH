@@ -1,0 +1,21 @@
+{
+ "card": "0056 (adopted, frozen in v1.0); mentor review 22",
+ "what": "one more case of real XSPEC: a joint fit in the sense users mean. The fourth session only showed that an independent second data group leaves the HE fit unchanged. Here the source parameters are shared across two data groups and the second group has a free cross-normalisation constant, so the 11 prior-carrying amplitudes of the HE background meet information from other data. Committed before the code and the session; one run.",
+ "case": {
+  "tied": "the delivered script of the first observation (injected source), then data 2:2 = a second HE observation with the same injected source, its background file <ObsID>_he_bkg_xspec.pha WITHOUT the table model (so that its variance is counts + STAT_ERR^2, a defined stand-in for another instrument) and its response; model constant*(source), the constant frozen at 1 in group 1 and free in group 2 (start 1.3), the source parameters of group 2 tied to group 1. Expected: neubach.products.xspec.fit_full on the concatenated channels, the 11 shapes zero on the second group, parameters (source, constant) and the 11 amplitudes with their errors; the statistic: XSPEC's fit statistic minus 11 ln(2 pi) against the instrument's (the constant of the priors, as in the delivered script's header; checked on the third session's stored results: 20.217 in all 7 cases)."
+ },
+ "not covered": "real LE and ME spectra; other statistics on the user's groups (the script's global 'statistic chi' and 'bayes on' are inherited by later groups: stated, not tested); steppar; lines; other versions of XSPEC",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05,
+  "statistic, absolute": 0.05
+ },
+ "start": {"photon index, added": 0.5, "folding energy, factor": 2.0, "norm, factor": 2.0, "constant": 1.3},
+ "groups": [
+  {"label": "tied", "obsid": "P0101293001", "second": "the next unflagged observation of the same product directory in order of ObsID",
+   "product": "D:/NeuBacH/runs/0056-xspec-form-reread/blank/product", "seed": 5605,
+   "inject": [["crab-like", 10.0], ["cut-off", 100.0]], "cases": ["tied"]}
+ ],
+ "outcome": "within the tolerances: the delivery text may say that a joint fit with shared source parameters and a free constant was checked in real XSPEC with a second HE observation standing in for LE/ME. Outside: stated as a limit, to the mentor.",
+ "server": "about 20 files; quota read before the upload"
+}
