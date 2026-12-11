@@ -819,3 +819,5 @@
 
 - **2026-12-11，“拟合期之后”的说明做成检验文件里单独的字段**（导师第十五次复核：不进 `flags`）：`scripts/deliver/products.py` 给拟合期之后开始的每次观测写 `errors_after_fit`（说明加实测的 1.96 ± 0.18 和 2.16 ± 0.18）；交付说明第 2 节相应加了一段。这类观测是否在第一版范围内仍等用户；这个字段在两种答复下都成立。在三份假的检验文件上试过（拟合期内没有该字段，50 天有，250 天另有增益的标记）。
 - **第三次真 XSPEC 会话（待办 X1）没有运行**：清单 `docs/experiments/0056-xspec-session-3.json` 和脚本已提交（14e3eff），本机文件在 `out/harness/xspec_session/third`；上传时服务器的共享连接已断（要求重新登录），等用户重开。
+
+- **2026-12-11，交付命令在一次存档源观测上的演练（M2 的一项）**：`SOURCE_TABLE=scripts/m2/crab_in_csi_v2.json sh scripts/deliver/background.sh` 从约化数据对 P0111605015 单独调用，工作目录 `E:/NeuBacH/rehearsal_src_work`，产品 `E:/NeuBacH/rehearsal_src_out`（含三个 XSPEC 文件）；与 `E:/NeuBacH/src_all/joined_crab` 的表做出的产品（`E:/NeuBacH/rehearsal_src_ref`）逐个数组相同，差为 0（`out/harness/rehearsal_source.json`）。它核对的是命令可重复，不是源上的本底对不对。
