@@ -1,14 +1,14 @@
 # 现状（由基线评分卡生成，不要手改）
 
 - 基线：0050: the unified model (E:/NeuBacH/m2_allm1, fits all, four seeds), baseline since 2026-12-10 by the user's decision after sealed run 3 (scored as 0052)
-- 运行目录：`D:/NeuBacH/runs/base-0050-rules7`，生成于 2026-12-10T21:26:17
-- 代码 `b268aeb4553d8eb0b7068ede`，模型 `8ae78090e2f76e36a9573764`，提交 `f7efc0d`（另有 0 个未提交的文件）
-- 单元测试：185 passed, 72 warnings in 109.61s (0:01:49)
-- 一页图：`D:/NeuBacH/runs/base-0050-rules7/scorecard.png`
+- 运行目录：`D:/NeuBacH/runs/base-0050-rules8`，生成于 2026-12-11T01:15:48
+- 代码 `632ce36f514321ff92eac1b7`，模型 `8ae78090e2f76e36a9573764`，提交 `6f53e79`（另有 0 个未提交的文件）
+- 单元测试：192 passed, 72 warnings in 96.49s (0:01:36)
+- 一页图：`D:/NeuBacH/runs/base-0050-rules8/scorecard.png`
 
 ± 后面是对观测自举的 1σ。指标的含义见 `docs/harness.md` 第 2 节。
 
-## 绝对标准：11 / 17 项达标
+## 绝对标准：15 / 21 项达标
 
 - 达标　`tests.failed` = 0（要求 0 – 0）
 - 达标　`blank.product.sigma_26-100` = 0.637% ± 0.028（要求 ≤ 0.7）
@@ -20,6 +20,10 @@
 - **未达标**　`blank_new.product.obs_worst_26-100` = 2.31% ± 0.31（要求 ≤ 1.5）
 - 达标　`blank.product.sigma_64-73` = 0.507% ± 0.024（要求 ≤ 1）
 - 达标　`blank.product.bias_26-100` = -0.103% ± 0.042（要求 -0.2 – 0.2）
+- 达标　`blank.product.obs_pull_26-100` = 0.962 ± 0.037（要求 0.85 – 1.15）
+- 达标　`blank.product.obs_pull_flagged_26-100` = 0.907 ± 0.11（要求 0.85 – 1.15）
+- 达标　`blank_new.product.obs_pull_26-100` = 0.883 ± 0.044（要求 0.85 – 1.15）
+- 达标　`blank_new.product.obs_pull_flagged_26-100` = 0.911 ± 0.09（要求 0.85 – 1.15）
 - 达标　`blank.product.chi2_dof` = 0.981 ± 0.016（要求 0.85 – 1.15）
 - 达标　`blank.product.lc_z_good` = 1 ± 0.024（要求 0.85 – 1.15）
 - 达标　`blank.product.lc_z_added` = 1.02 ± 0.04（要求 0.85 – 1.15）

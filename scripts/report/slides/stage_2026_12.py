@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from deck import CYAN, DARK, INK, MUTED, NAVY, ORANGE, PALE, PILL, WHITE, Deck  # noqa: E402
 
 src, out, figs = sys.argv[1], sys.argv[2], sys.argv[3]
-RUN = "D:/NeuBacH/runs/base-0050-rules7"
+RUN = "D:/NeuBacH/runs/base-0050-rules8"
 FACTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "delivery", "facts.json")
 work = os.path.splitext(out)[0] + ".work.pptx"
 shutil.copyfile(src, work)
