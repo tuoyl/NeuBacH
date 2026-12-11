@@ -1,0 +1,20 @@
+{
+ "name": "rehearsal of the half-yearly refit, reported only: the 61 released observations of 2025-03 to 08 cross-predicted by the fold fits of E:/NeuBacH/m2_allr1 (each by the fit that left its fold out); in-fit, not a forward gain",
+ "model_root": "E:/NeuBacH/m2_allr1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_raise_cross": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/m2_allr1/new/cross.parquet",
+   "table": "E:/NeuBacH/fwd25/work/root/table.parquet",
+   "wide_band": "E:/NeuBacH/fwd25/work/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    431308800.0
+   ]
+  }
+ }
+}
