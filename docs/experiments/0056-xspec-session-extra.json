@@ -1,0 +1,71 @@
+{
+ "card": "0056",
+ "what": "an added group of the session of real XSPEC, reported apart: NOT part of readings 3 and 4 of the card. Written after the verdict and after the diagnosis of blank_new's pull_off (docs/decisions.md, 2026-12-11), committed before the session is run.",
+ "why": "The scorecard's emulation of XSPEC stopped short of the minimum in 22 fits of these three observations (all at 10 mCrab; out/harness/xspec_form/pull_off/). The question for a user: does XSPEC's own minimiser, started at the injected values, reach the minimum that a fit converged to the end finds? The session's emulation uses x_scale 'jac' and tolerances of 1e-12.",
+ "rule": "The three observations of out/harness/xspec_form/pull_off/blank_new.json, each with the scorecard's three spectra at 10 mCrab: 9 spectra.",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05
+ },
+ "tolerance_from": "the same as the main list, for comparison; the outcome is reported, it decides nothing by itself",
+ "seed": 5601,
+ "items": [
+  {
+   "label": "extra-020",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank_new/product",
+   "obsid": "P0401293020",
+   "inject": [
+    [
+     "crab-like",
+     10.0
+    ],
+    [
+     "hard",
+     10.0
+    ],
+    [
+     "cut-off",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "extra-076",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank_new/product",
+   "obsid": "P0401293076",
+   "inject": [
+    [
+     "crab-like",
+     10.0
+    ],
+    [
+     "hard",
+     10.0
+    ],
+    [
+     "cut-off",
+     10.0
+    ]
+   ]
+  },
+  {
+   "label": "extra-101",
+   "product": "D:/NeuBacH/runs/0056-xspec-form/blank_new/product",
+   "obsid": "P0401293101",
+   "inject": [
+    [
+     "crab-like",
+     10.0
+    ],
+    [
+     "hard",
+     10.0
+    ],
+    [
+     "cut-off",
+     10.0
+    ]
+   ]
+  }
+ ]
+}
