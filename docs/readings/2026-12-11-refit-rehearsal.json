@@ -1,0 +1,24 @@
+{
+ "what": "Rehearsal of the half-yearly refit (line L11, mentor review 22, card-free, 0 rounds): the unified model fitted with all 61 released blank-sky observations of 2025-03 to 08 in the fit. It measures what the update costs inside the fit period and rehearses the commands of a later sealed run. Nothing is adopted, the baseline does not change, nothing is delivered, and no claim about the forward gain is made (no observation after 2025-08 exists locally).",
+ "command": "sh scripts/m2/recipes/refit_with.sh E:/NeuBacH/fwd25/work 431308800 E:/NeuBacH/m2_allr1 m2allr1 E:/NeuBacH/refit_r1   (0054's recipe unchanged; 431308800 = 2025-09-01 in mission seconds, 0054 had 423360000 = 2025-06-01)",
+ "scorecard": "harness/baseline.json with the model root and the two Crab directories renamed (m2_allm1 -> m2_allr1, m2allm1 -> m2allr1), a new run directory D:/NeuBacH/runs/rehearsal-refit-2025-08; compared row by row with the baseline run D:/NeuBacH/runs/0056-xspec-form-reread by the gate's own comparison of guarded metrics (rules version 10). One fit, one scorecard, no tuning, no second variant.",
+ "signed predictions (from docs/experiments/0054-refit-with-raise.md, where 35 observations were added; here 61)": {
+  "the ten guarded rows 0054 worsened, worse again with the same sign, by one to two times 0054's shift": {
+   "blank.trees.shape_tilt": "+0.064 in 0054",
+   "blank_new.trees.bias_26-100": "+0.033",
+   "blank_new.trees.bias_27-35": "+0.040",
+   "blank_new.trees.bias_64-73": "+0.061",
+   "blank_new.trees.lc_sigma_good": "+0.043",
+   "blank_new.trees.lc_beyond_3": "+0.376",
+   "blank_new.product.bias_64-73": "+0.030",
+   "blank_new.product.lc_sigma_good": "+0.035",
+   "blank_new.product_level.lc_sigma_after": "+0.052",
+   "crab_tested.product.lc_beyond_3": "+0.107"
+  },
+  "no other guarded row of the four baseline suites worse by the gate's reading": "if there are others, or one of the ten moves by more than twice 0054's shift, the result goes to the mentor before anything else (review 22)",
+  "standards": "the 23 of 33 standards met by the baseline stay met; the 10 unmet stay unmet (in particular the six per-observation standards and the shape pull do not become met: the refit is not expected to touch them)",
+  "in-fit residual of 2025-03 to 08": "the 61 observations, now inside the fit and predicted by the fold fits that have not seen them (cross.parquet): the default-product level above 73 keV still too high, between 0.3 and 1.2 % (0054 found the fitted months still about 1 % high by the fit on everything); reported with its error, not a criterion"
+ },
+ "what goes to the user": "the price inside the fit period, as a figure, with the question which price is acceptable (mentor review 22, question 2)",
+ "listed later": "this run is named in the L11 card under rule (4) of the roadmap"
+}
