@@ -85,3 +85,5 @@
 - `data none`、`model clear`、`bayes off` 之后重新装一遍，统计量相同；在脚本里用 `@` 调用另一个脚本，统计量相同。
 - Tcl 的 `flush` 会让脚本无提示地结束（与此前的 `proc` 一样，原因没有查）。会话脚本因此只用 `set`、`puts`、`lindex`、`open`、`close`。
 - 目录里现在有 17 个文件（新增 `order*.xcm`、`order*_results.txt`、`order*.out`），都留在原处。
+
+**2026-12-11，卡 0056 的真 XSPEC 会话**：`~/tuoyl/xspec_0056/main`（74 个文件：7 次空天区观测和 1 次 Crab 观测的产品文件、29 个待拟合的谱、脚本、日志、结果）和 `~/tuoyl/xspec_0056/extra`（29 个文件，3 次观测、9 个谱）。用部署环境里的 XSPEC 12.14.1 在登录节点运行，各不到一分钟。结果已拷回 `out/harness/xspec_session/`。文件都留在原处。
