@@ -1,0 +1,21 @@
+{
+ "name": "0056, reported only: the released forward set (2025-03 to 08) with the candidate code and the two-parameter injection (inject_fit, inject_xspec; no standard)",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "blank_raise": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/fwd25/work/predictions.parquet",
+   "table": "E:/NeuBacH/fwd25/work/root/table.parquet",
+   "wide_band": "E:/NeuBacH/fwd25/work/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [
+    415411200.0,
+    null
+   ],
+   "injection_fit": true
+  }
+ }
+}
