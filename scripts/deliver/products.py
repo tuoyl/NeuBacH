@@ -44,6 +44,14 @@ def table_of(work: Path) -> Path:
 GAIN_REACH_DAYS = 200        # an observation processed alone was compared with a dense batch up to 195 days after the fit
 
 
+AFTER_FIT_NOTE = {
+    "note": "this observation is later than the data the model was fitted to: the stated errors of the background are not validated for spectral fits",
+    "measured": "sources injected into 34 blank-sky observations of the half year after the fit, two free parameters: the scatter of the fitted "
+                "flux was 1.96 +- 0.18 and that of the shape parameter 2.16 +- 0.18 times the stated error, part of it an offset of the flux "
+                "(D:/NeuBacH/runs/0056-xspec-form-forward-reread); the same in XSPEC and in the covariance fit",
+}
+
+
 def reach(out: Path) -> list[str]:
     """Flag the products of observations that start more than GAIN_REACH_DAYS after the end of the fit.
 
@@ -56,6 +64,8 @@ def reach(out: Path) -> list[str]:
         d = json.loads(f.read_text(encoding="utf-8"))
         days = (d["period"]["start"] - (d["period"]["tested_until"] - PB.TESTED_AFTER_TRAINING)) / 86400.0
         d["gain_reach"] = {"days_after_fit": round(days, 1), "validated_days": GAIN_REACH_DAYS}
+        if days > 0:                                         # a field of its own, not a flag (mentor review 15): it holds for every such observation
+            d["errors_after_fit"] = AFTER_FIT_NOTE
         if days > GAIN_REACH_DAYS:
             d["flags"].append(f"more than {GAIN_REACH_DAYS} days after the fit: the extrapolated CsI gain is not validated")
             late.append(f.name.split("_he_check")[0])
