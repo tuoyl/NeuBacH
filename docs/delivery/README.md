@@ -201,7 +201,7 @@ sh scripts/deliver/background.sh <约化数据目录> <ObsID 列表> <工作目�
 
 | 内容 | 来源 |
 |---|---|
-| 拟合期内两个时期 | `D:/NeuBacH/runs/base-0050-rules9/scorecard.json` 及其产品文件 |
+| 拟合期内两个时期 | `D:/NeuBacH/runs/base-0050-rules10/scorecard.json` 及其产品文件 |
 | 抬轨后的半年 | `D:/NeuBacH/runs/raise-reference-unified/scorecard.json` |
 | 与官方模型的比较 | `out/report/stage_full/assess.json`（服务器 `hpipeline` 输出） |
 | 水平偏移的谱形 | `out/harness/level_offset/readings.json` |
