@@ -1,0 +1,15 @@
+{
+ "what": "What v1.0 (the unified model fitted to 2025-02, default product) is predicted to show on the blank sky of 2025-09 to 12 (sealed_forward_2), written before any of these observations is reduced (mentor review 23). The refit arm's prediction is added after the rehearsal and before the card is registered.",
+ "sign": "residual = observed / predicted - 1; negative means the model is too high",
+ "basis": "the forward comparison on 52 post-raise observations (docs/delivery/forward_official.json): 100-250 keV -1.22 +- 0.12 % (by 15 batches about +-0.13), 26-100 keV -0.31 +- 0.09 % (by batches 0.13). By month (the mentor's arithmetic, not recomputed by me) the level above 100 keV does not grow from 2025-03 to 08 and the last three months sit near -1.0 %; 26-100 keV drifts towards zero.",
+ "prediction for v1.0, epoch mean over the observations inside the 180-day stratum": {
+  "102-258 keV": "between -0.6 and -1.4 %",
+  "26-100 keV": "within +-0.4 %"
+ },
+ "what each outcome means": {
+  "v1.0 still about 1 % high above 100 keV and the refit about half of it": "0054 repeated; whether the update is worth its price inside the fit period is decided by the user's trade-off rule",
+  "v1.0 already within +-0.5 % above 100 keV": "the offset after the raise was transient; the refit is not needed for it and the statement about the horizon after an orbit change in the roadmap and the delivery text changes",
+  "the refit no better than v1.0, or worse": "the operating rule 'after a change of orbit, refit before use above 73 keV' is refuted"
+ },
+ "counting": "observations and batches (within one day) inside the stratum, after the exclusion rule of docs/drafts/L11-forward-split-draft.md rule 6; from start times and reduction status only"
+}
