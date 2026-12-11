@@ -97,6 +97,8 @@ def write(out_dir: Path, stem: str, rate: np.ndarray, exposure: float, A: np.nda
              f"# and keep the standard weighting. Goodness of fit: XSPEC's fit statistic minus {PRIOR_CONSTANT:.2f} (the constant of the",
              "# priors), for the number of channels minus the free parameters of the source. XSPEC's line \"Test statistic\"",
              "# and its degrees of freedom leave the priors out and count the amplitudes as free: do not use them.",
+             "# Measured with sources injected into blank sky (two free parameters): this statistic over its degrees of",
+             "# freedom averaged 0.95 to 0.98 for observations in the fit period, 1.15 to 1.21 in the half year after it.",
              "# The method line stays: with XSPEC's default (10 trials, critical delta 0.01) a fit with the 11 amplitudes can",
              "# stop before its minimum (seen in XSPEC 12.14.1: parameters off by 0.1 of their error, errors by 20 %).",
              "statistic chi", "method leven 200 1e-6", f"data 1:1 {stem}_he_src.pha", f"backgrnd 1 {f['bkg'].name}", f"response 2:1 {f['diag'].name}",

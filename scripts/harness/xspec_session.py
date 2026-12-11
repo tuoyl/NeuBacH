@@ -247,7 +247,7 @@ def read2(listing: dict, out: Path, verdict: Path) -> None:
     done = [r for r in rows.values() if not r.get("missing")]
     worst_par = max((r["parameters, largest difference in the stated error"] for r in done), default=float("nan"))
     worst_err = max((r["stated errors, largest relative difference"] for r in done), default=float("nan"))
-    v = {"xspec": "12.14.1 of the deployment (hxmtsoft v2.07 environment), its default method, one fit, the lines of the delivered script", "spectra": len(exp), "read": len(done),
+    v = {"xspec": "12.14.1 of the deployment (hxmtsoft v2.07 environment), only the lines of the delivered script (which set method leven 200 1e-6), one fit, start away from the injected values", "spectra": len(exp), "read": len(done),
          "missing": [k for k, r in rows.items() if r.get("missing")],
          "parameters, largest difference in the stated error": worst_par, "stated errors, largest relative difference": worst_err,
          "passes": bool(len(done) == len(exp) and worst_par <= tol["parameter, in its stated error"] and worst_err <= tol["stated error, relative"]),
