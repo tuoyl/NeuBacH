@@ -1,0 +1,262 @@
+{
+ "id": "0056",
+ "line": "L6",
+ "title": "The error of the background in a form XSPEC can fit: the 11 correlated components as a table model with priors, the rest as the error of the background file",
+ "hypothesis": "A fit in XSPEC from the files of the product can have the errors of the fit with the full covariance. Today XSPEC reads only the diagonal (SYS_ERR) and the stated flux error is false: on the reference the flux pull of injected sources is 2.640 +- 0.102 (n 211) on blank and 2.577 +- 0.150 (n 235) on blank_new, against 1.047 +- 0.069 (n 211) and 1.107 +- 0.084 (n 235) with the covariance. With three more files per observation (a background file whose error is the independent rest, a table model of the 11 principal components of the correlated part with unit priors, a script that loads them) XSPEC's fit is the covariance fit: same pulls within 0.05, same stated errors within 5 %. The card claims an equivalence, not a gain of the model: it does not change the background, its covariance or any existing file, and it does not make the covariance truer (the shape pull with the covariance is 1.19 and 1.15, unmet, and stays so).",
+ "mechanism": "Algebra, checked in files. COVAR of a product equals the 11 NUISANCE shapes with NUISCOV plus diag(REST_ERR^2) to 2.8e-12 (out/harness/xspec_form/*/identity.json). A fit with the amplitudes of the correlated components held by their Gaussian prior is the fit with their covariance, because the amplitudes enter linearly. What could break it is XSPEC, and the probe on XSPEC 12.14.1 of the deployment (out/harness/xspec_probe/verdict.json, expectations committed in 73bc721 before any run) found the mechanics as needed: STAT_ERR of a background file enters the variance, a table model with negative lobes and 11 additional parameters is accepted, a prior set with bayes enters the fit statistic as a^2 plus a constant, fit and errors agree with the emulation to 1e-4 of an error and 0.35 %. Pre-card reading of the forms (scripts/harness/xspec_form.py, thresholds committed in b85eef8 before its first run): no subset of named shapes suffices, the level alone is worse than none, 8 principal components suffice for smooth spectra, all 11 are exact.",
+ "change": "src only, no change of a model root or of an existing product file. (1) neubach.products.xspec gets the writer: per observation <ObsID>_he_bkg_xspec.pha (the rate of _he_bkg.pha, STAT_ERR = REST_ERR x rate, SYS_ERR 0), <ObsID>_he_bkg_xspec.mod (additive XSPEC table model, zero base spectrum, 11 additional parameters: the principal components of A^T C A scaled to unit prior, times the rate; all 11, no shorter variant) and <ObsID>_he_xspec.xcm (plain lines: data, backgrnd, the diagonal response as source 2, the table model, dummy and norm frozen, bayes on with gauss 0 1 on the 11 amplitudes; the source model is left to the user); once per directory he_diag.rsp. neubach.products.background.write calls it for every product, so the delivered path (scripts/deliver/products.py) writes the files too. (2) neubach.products.xspec.view reads the two files when they are there (error from the background file, shapes from the table model) and today's SYS_ERR when they are not; the scorecard's inject_xspec then fits from them with XSPEC's standard weighting. Candidate run: harness/baseline.json as it is (copy: docs/experiments/0056-xspec-form.config.json) into a new run directory; reference: D:/NeuBacH/runs/base-0050-rules10, the same configuration with the code before the writer.",
+ "targets": [
+  {
+   "metric": "blank.product.inject_xspec.flux_pull",
+   "by": 1.2,
+   "emulated": true,
+   "note": "reference 2.640 +- 0.102 (n 211). Expected near the covariance fit's 1.047"
+  },
+  {
+   "metric": "blank_new.product.inject_xspec.flux_pull",
+   "by": 1.0,
+   "emulated": true,
+   "note": "reference 2.577 +- 0.150 (n 235). Expected near the covariance fit's 1.107"
+  },
+  {
+   "metric": "blank.product.inject_xspec.shape_pull",
+   "by": 0.2,
+   "emulated": true,
+   "note": "reference 1.594 +- 0.109 (n 211). Expected near the covariance fit's 1.194"
+  },
+  {
+   "metric": "blank_new.product.inject_xspec.shape_pull",
+   "by": 0.2,
+   "emulated": true,
+   "note": "reference 1.578 +- 0.089 (n 235). Expected near the covariance fit's 1.154"
+  },
+  {
+   "metric": "blank.product.inject_xspec.pull_off",
+   "by": 1.3,
+   "emulated": true,
+   "note": "reference 1.618 +- 0.104 (n 211). The equivalence in pull; the standard of rules version 10 asks at most 0.05 of the candidate"
+  },
+  {
+   "metric": "blank_new.product.inject_xspec.pull_off",
+   "by": 1.2,
+   "emulated": true,
+   "note": "reference 1.583 +- 0.135 (n 235). As above"
+  },
+  {
+   "metric": "blank.product.inject_xspec.error_off",
+   "by": 0.3,
+   "emulated": true,
+   "note": "reference 0.358 +- 0.001 (n 211). The equivalence in stated error"
+  },
+  {
+   "metric": "blank_new.product.inject_xspec.error_off",
+   "by": 0.35,
+   "emulated": true,
+   "note": "reference 0.429 +- 0.001 (n 235). As above"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "blank.product.inject_fit.flux_pull",
+   "within": 0.001,
+   "note": "reference 1.047 +- 0.069 (n 211). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank.product.inject_fit.shape_pull",
+   "within": 0.001,
+   "note": "reference 1.194 +- 0.094 (n 211). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank_new.product.inject_fit.flux_pull",
+   "within": 0.001,
+   "note": "reference 1.107 +- 0.084 (n 235). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank_new.product.inject_fit.shape_pull",
+   "within": 0.001,
+   "note": "reference 1.154 +- 0.072 (n 235). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank.product.sigma_26-100",
+   "within": 0.001,
+   "note": "reference 0.637 +- 0.028 (n 291). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank_new.product.sigma_26-100",
+   "within": 0.001,
+   "note": "reference 0.672 +- 0.033 (n 403). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank.product.chi2_dof",
+   "within": 0.001,
+   "note": "reference 0.981 +- 0.016 (n 291). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank_new.product.chi2_dof",
+   "within": 0.001,
+   "note": "reference 0.972 +- 0.018 (n 403). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank.product.obs_pull_26-100",
+   "within": 0.001,
+   "note": "reference 0.962 +- 0.037 (n 291). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank_new.product.obs_pull_26-100",
+   "within": 0.001,
+   "note": "reference 0.883 +- 0.044 (n 403). The files the metric is read from are not to change"
+  },
+  {
+   "metric": "blank.product.inject_10.pull",
+   "within": 0.001,
+   "note": "reference 1.074 +- 0.050 (n 291). The files the metric is read from are not to change"
+  }
+ ],
+ "controls_note": "Two-sided, width 0.001: the card must not move any of the 278 metrics that do not read the new files. The eleven named are where a change of the written files would show first; the evaluator also compares all 278 value by value with the reference and reports any that differ (mentor review 14: they stay identical).",
+ "readings": [
+  {
+   "name": "blank.product.inject_xspec.error_off of the candidate run",
+   "threshold": 0.05,
+   "error": 0.0009,
+   "note": "reference 0.358 +- 0.0009. Pass: at most 0.05, the threshold of b85eef8"
+  },
+  {
+   "name": "blank_new.product.inject_xspec.error_off of the candidate run",
+   "threshold": 0.05,
+   "error": 0.0011,
+   "note": "reference 0.429 +- 0.0011. Pass: at most 0.05"
+  },
+  {
+   "name": "real XSPEC (12.14.1 of the deployment) against the emulation, fitted parameters: largest difference in units of the stated error, over the list of docs/experiments/0056-xspec-session.json",
+   "threshold": 0.1,
+   "error": 0.0003,
+   "note": "On the probe (synthetic spectrum) 0.0003 without and 0.00008 with the table model. The list (observations of blank, blank_new and blank_raise, one flagged observation, one Crab observation through the delivered path with the source pass; the injected spectra and the seed) is committed before the session; tolerance of mentor review 14"
+  },
+  {
+   "name": "real XSPEC against the emulation, stated errors: largest relative difference, same list",
+   "threshold": 0.05,
+   "error": 0.0036,
+   "note": "On the probe 0.0036 and 0.0035"
+  }
+ ],
+ "readings_note": "The equivalence in pull (inject_xspec.pull_off at most 0.05 on both suites) is not listed as a reading of the gate: on the reference it is the difference of two different estimators and its error there is 0.104 and 0.135, so the gate's rule (threshold at least twice the reference's error) cannot hold a threshold of 0.05. It stands as a standard of rules version 10 (set before the reference was run) and as a target; adoption asks for it (stop rule).",
+ "reported_only": "After the verdict, selected from nothing: (a) all 278 earlier metrics of the candidate against the reference, value by value; (b) the forward half-year: the scorecard of D:/NeuBacH/runs/raise-reference-unified's configuration with injection_fit on (suite blank_raise; no standard), inject_fit and inject_xspec; (c) the size of the three new files per observation.",
+ "stop_rule": "Gate accept, pull_off and error_off at most 0.05 on both suites, the four readings pass and the skeptic finds no fault: the files become part of the default product, the delivery text gets a section on fitting in XSPEC (use the Test statistic for the goodness of fit, standard weighting, priors on), L6 stands at 1 / 2. Gate accept but the real session outside its tolerance: nothing is adopted (mentor review 14); the spare round of L6 tries the second form (priors as pseudo-channels) after a mentor review. Gate reject: the writer stays off the default product and the result is written up; no second attempt on the same form.",
+ "observations_change": false,
+ "mentor_conditions": [
+  {
+   "condition": "Review 12: the level amplitude carries its prior and is never free. Withdrawn by review 14 and replaced: all 11 components, each with its prior.",
+   "status": "met",
+   "note": "The script sets bayes on and a gauss 0 1 prior on every amplitude; the delivery text will say the priors are part of the product."
+  },
+  {
+   "condition": "Review 12: judged by injection against the COVAR fit.",
+   "status": "met",
+   "note": "inject_xspec.pull_off and error_off: the same injected counts fitted both ways."
+  },
+  {
+   "condition": "Review 12: one real XSPEC session.",
+   "status": "met",
+   "note": "Readings 3 and 4; the deployment has XSPEC 12.14.1 and the shared connection is open."
+  },
+  {
+   "condition": "Review 12: H28 first.",
+   "status": "met",
+   "note": "obs_pull metrics, rules version 8, 2026-12-11."
+  },
+  {
+   "condition": "Review 12: report pull and injection on blank_raise too and name the period the prior holds for.",
+   "status": "met",
+   "note": "Pre-card: out/harness/xspec_form/forward*, three forward periods, the COVAR fit's pull leaves 0.85-1.15 forward of a fit (docs/decisions.md, delivery text item 7). After the verdict: reported_only (b)."
+  },
+  {
+   "condition": "Review 12: products through the delivered path.",
+   "status": "met",
+   "note": "The writer is called by background.write; the Crab observation of the session list is made with scripts/deliver/background.sh and SOURCE_TABLE."
+  },
+  {
+   "condition": "Review 12: injection with hard and cut-off spectra at 10 and 100 mCrab.",
+   "status": "met",
+   "note": "INJECTION_SPECTRA and INJECTED_FIT of the scorecard."
+  },
+  {
+   "condition": "Review 14: target (i) is an equivalence to the COVAR case; the ledger does not call it a gain; the existing metrics stay identical.",
+   "status": "met",
+   "note": "Hypothesis, controls and reported_only (a). The count is 278 now (274 at the review, plus the four of inject_fit)."
+  },
+  {
+   "condition": "Review 14: adoption needs (ii); a gate accept without it adopts nothing.",
+   "status": "met",
+   "note": "Stop rule."
+  },
+  {
+   "condition": "Review 14: all 11 only, no 'drop three' variant.",
+   "status": "met"
+  },
+  {
+   "condition": "Review 14: probe first; the emulation then uses XSPEC's weighting.",
+   "status": "met",
+   "note": "out/harness/xspec_probe/verdict.json; neubach.products.xspec.fit weights by the variance of the data."
+  },
+  {
+   "condition": "Review 14: (ii) committed before the session; the list covers all three suites, one flagged observation and one Crab observation with the source pass; tolerance 0.1 stated error and 5 %.",
+   "status": "met",
+   "note": "Readings 3 and 4; docs/experiments/0056-xspec-session.json is committed before the session is run."
+  },
+  {
+   "condition": "Review 14: the spare round is reserved for a second form if XSPEC rejects the first.",
+   "status": "met",
+   "note": "Stop rule."
+  },
+  {
+   "condition": "Review 14: (c) first, without a card: observations resampled, two metrics per suite, standard 0.85-1.15 stated as set with the values known, blank_raise reported without a standard.",
+   "status": "met",
+   "note": "Rules version 9, base-0050-rules9: flux 1.047 and 1.107 met, shape 1.194 and 1.154 unmet, band unchanged."
+  }
+ ],
+ "mentor_review": "docs/reviews/2026-12-11-mentor-14.md",
+ "thresholds_commit": "b85eef8",
+ "thresholds_note": "b85eef8 holds the thresholds of the equivalence (0.05 in pull, 5 % in stated error), committed before the first emulation. The amounts of the targets and the widths of the controls are written with this card, after the emulations and the reference run; the targets are marked emulated for that reason and the independent readings are 3 and 4.",
+ "runs_before_registration": [
+  {
+   "what": "xspec_form.py, first run: five forms on a quarter of the unflagged observations of blank and blank_new and on all 34 unflagged of blank_raise",
+   "files": [
+    "out/harness/xspec_form/fit_period/readings.json",
+    "out/harness/xspec_form/forward/readings.json"
+   ],
+   "emulation": true
+  },
+  {
+   "what": "xspec_form.py, second run: principal components (2, 4, 6, 8) on the same samples",
+   "files": [
+    "out/harness/xspec_form/fit_period_pc/readings.json",
+    "out/harness/xspec_form/forward_pc/readings.json"
+   ],
+   "emulation": true
+  },
+  {
+   "what": "xspec_form.py, third use: the forward references cut at 2022 and 2023",
+   "files": [
+    "out/harness/xspec_form/forward_cut2022/readings.json",
+    "out/harness/xspec_form/forward_cut2023/readings.json"
+   ],
+   "emulation": true
+  },
+  {
+   "what": "xspec_probe.py: XSPEC 12.14.1 on one synthetic spectrum (no counts of an observation)",
+   "files": [
+    "out/harness/xspec_probe/probe_results.txt"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "the baseline's scorecard with inject_fit (rules 9) and with inject_xspec reading today's files (rules 10): the reference of this card",
+   "files": [
+    "D:/NeuBacH/runs/base-0050-rules9/scorecard.json",
+    "D:/NeuBacH/runs/base-0050-rules10/scorecard.json"
+   ],
+   "emulation": true
+  }
+ ],
+ "cost": "One scorecard of the baseline configuration (about 30 min) and the gate by the evaluator; a skeptic review on accept; one XSPEC session of a few minutes on the server (shared connection, files only below ~/tuoyl); after the verdict one scorecard of the forward suite."
+}
