@@ -1,0 +1,177 @@
+{
+ "registration": "docs/readings/2026-12-11-official-ratio.json",
+ "batch_rule": "start dates more than one day apart open a new batch (the stored date has no time of day)",
+ "bands": {
+  "high": {
+   "epochs": {
+    "2020H2": {
+     "observations": 15,
+     "batches": 4,
+     "estimate": 0.08335262914233915,
+     "truth": 0.5386384337932623,
+     "estimate_minus_truth": -0.45528580465092294,
+     "error": 0.5663036101350807,
+     "error_of_estimate": 0.381245917034564,
+     "official_mean": 0.4803981114716264,
+     "counted": true
+    },
+    "2023H2": {
+     "observations": 25,
+     "batches": 6,
+     "estimate": -0.5226129777577624,
+     "truth": -0.03877543459223709,
+     "estimate_minus_truth": -0.48383754316552535,
+     "error": 0.46880309930754344,
+     "error_of_estimate": 0.4206657474334899,
+     "official_mean": 0.5022439552338342,
+     "counted": true
+    },
+    "2024H1": {
+     "observations": 32,
+     "batches": 7,
+     "estimate": -0.22048892126050354,
+     "truth": -0.15021320907065774,
+     "estimate_minus_truth": -0.07027571218984582,
+     "error": 0.0975594508331283,
+     "error_of_estimate": 0.2534707329343272,
+     "official_mean": 0.10617818699013608,
+     "counted": true
+    },
+    "2024H2": {
+     "observations": 38,
+     "batches": 12,
+     "estimate": -0.45645919194083606,
+     "truth": -0.09890612807122125,
+     "estimate_minus_truth": -0.3575530638696148,
+     "error": 0.5028591813886675,
+     "error_of_estimate": 0.47014010823140007,
+     "official_mean": 0.41504740682727187,
+     "counted": true
+    },
+    "2025H1": {
+     "observations": 14,
+     "batches": 5,
+     "estimate": -1.2017396546553862,
+     "truth": -0.5470752441123795,
+     "estimate_minus_truth": -0.6546644105430068,
+     "error": 0.539446334426427,
+     "error_of_estimate": 0.3982868871338489,
+     "official_mean": 0.6892340669992011,
+     "counted": true
+    },
+    "after the raise": {
+     "observations": 52,
+     "batches": 14,
+     "estimate": -1.411726490872156,
+     "truth": -1.220224984349146,
+     "estimate_minus_truth": -0.19150150652301037,
+     "error": 0.3787953088734162,
+     "error_of_estimate": 0.4104359165437304,
+     "official_mean": 0.2610878714512582,
+     "counted": true
+    }
+   },
+   "counted_in_fit": 5,
+   "rms_estimate_minus_truth": 0.44782860376064665,
+   "chi2": 4.208775269098865,
+   "floor": 0.0,
+   "median_epoch_error": 0.5028591813886675,
+   "detection_threshold_3sigma": 1.5085775441660023,
+   "detects": {
+    "1.2": false,
+    "0.6": false
+   },
+   "planted_shift_of_estimate": {
+    "1.012": -1.1867591220846907,
+    "1.006": -0.5969186041499519
+   },
+   "after_estimate_minus_truth": -0.19150150652301037
+  },
+  "low": {
+   "epochs": {
+    "2020H2": {
+     "observations": 15,
+     "batches": 4,
+     "estimate": 0.10835113372652509,
+     "truth": 0.24525578076583918,
+     "estimate_minus_truth": -0.13690464703931393,
+     "error": 0.39733573538658457,
+     "error_of_estimate": 0.8609038829687968,
+     "official_mean": 0.1719710976725475,
+     "counted": true
+    },
+    "2023H2": {
+     "observations": 25,
+     "batches": 6,
+     "estimate": 0.040269991575322184,
+     "truth": 0.05389957275261015,
+     "estimate_minus_truth": -0.013629581177287964,
+     "error": 0.2542146196850543,
+     "error_of_estimate": 0.25111079482555954,
+     "official_mean": 0.030193997437137018,
+     "counted": true
+    },
+    "2024H1": {
+     "observations": 32,
+     "batches": 7,
+     "estimate": 0.6845030938742054,
+     "truth": 0.16452635380987646,
+     "estimate_minus_truth": 0.519976740064329,
+     "error": 0.32074777836927326,
+     "error_of_estimate": 0.5156607657176329,
+     "official_mean": -0.4793370054184506,
+     "counted": true
+    },
+    "2024H2": {
+     "observations": 38,
+     "batches": 12,
+     "estimate": 0.22180849460741078,
+     "truth": 0.3495937846361792,
+     "estimate_minus_truth": -0.12778529002876846,
+     "error": 0.5452375955604599,
+     "error_of_estimate": 0.5811147057467396,
+     "official_mean": 0.1797175757962031,
+     "counted": true
+    },
+    "2025H1": {
+     "observations": 14,
+     "batches": 5,
+     "estimate": -0.14133651101825453,
+     "truth": -0.010710703198121443,
+     "estimate_minus_truth": -0.13062580782013303,
+     "error": 0.6304825836405972,
+     "error_of_estimate": 0.6122395986910886,
+     "official_mean": 0.16248542763019586,
+     "counted": true
+    },
+    "after the raise": {
+     "observations": 52,
+     "batches": 14,
+     "estimate": -0.2163622785528666,
+     "truth": -0.3134248452610705,
+     "estimate_minus_truth": 0.09706256670820398,
+     "error": 0.42244915861157506,
+     "error_of_estimate": 0.4598909284358392,
+     "official_mean": -0.034465614388581464,
+     "counted": true
+    }
+   },
+   "counted_in_fit": 5,
+   "rms_estimate_minus_truth": 0.25404591714426467,
+   "chi2": 2.847538173908465,
+   "floor": 0.0,
+   "median_epoch_error": 0.39733573538658457,
+   "detection_threshold_3sigma": 1.1920072061597538,
+   "detects": {
+    "1.2": true,
+    "0.6": false
+   },
+   "planted_shift_of_estimate": {
+    "1.012": -1.1870555470402357,
+    "1.006": -0.5970677005987677
+   },
+   "after_estimate_minus_truth": 0.09706256670820398
+  }
+ },
+ "outcome": "holds"
+}
