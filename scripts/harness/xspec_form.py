@@ -31,6 +31,13 @@ level alone is worse than none: what is left of the correlated part then counts 
 all 11. Eleven fitted amplitudes are much to ask of a user of XSPEC, so the question becomes how many combinations of
 the shapes are needed: the forms are the first 2, 4, 6 and 8 principal components of the correlated part
 (A^T C A of the observation), the rest on the diagonal as before. Same sample, same draws (same seed), same thresholds.
+
+Third use (mentor review 14, 2026-12-11), stated before it is run: the same reading on the forward references of the
+fits cut at the end of 2022 (D:/NeuBacH/runs/0046-forward-unified, suites blank_near and blank_far) and of 2023
+(0053-cut2023-reference, the same suites), forms of the first run. The question is the one line of the first run that
+is not about forms: is the COVAR fit's pull inside 0.85 to 1.15 forward of a fit, or only inside its period? The
+forward half-year after the orbit raise (pull 1.24 to 2.14) is one period and has a known offset above 73 keV.
+--identity writes the check that COVAR equals the shapes with their prior plus the rest (identity.json).
 """
 from __future__ import annotations
 
@@ -74,6 +81,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=Path); ap.add_argument("suites", nargs="+")
     ap.add_argument("--out", type=Path, required=True); ap.add_argument("--every", type=int, default=4); ap.add_argument("--draws", type=int, default=4)
+    ap.add_argument("--identity", action="store_true", help="no fits: only the check that COVAR is the shapes with their prior plus the rest")
     ap.add_argument("--components", action="store_true", help="the forms of the second run: the first 2, 4, 6, 8 principal components of the correlated part")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
@@ -84,11 +92,16 @@ def main() -> None:
         ids = sorted(f.name.split("_he_bkg")[0] for f in d.glob("*_he_bkg.pha"))
         ids = [o for o in ids if not json.loads((d / f"{o}_he_check.json").read_text(encoding="utf-8"))["flags"]][::a.every]
         rec = {s: {fl: {f: [] for f in FORMS} for fl in FLUXES} for s in SOURCES}
+        identity = 0.0                                  # largest |COVAR - (A^T C A + diag(REST_ERR^2))| of the sample
         for n, o in enumerate(ids):
             p = PB.read(d / f"{o}_he_bkg.pha")
             with fits.open(d / f"{o}_he_bkg.pha") as h:
                 names = [str(x).strip() for x in h["NUISANCE"].data["NAME"]]
                 A, C = np.asarray(h["NUISANCE"].data["SHAPE"], float), np.asarray(h["NUISCOV"].data, float)
+                rest = np.asarray(h[1].data["REST_ERR"], float)
+            identity = max(identity, float(np.abs(A.T @ C @ A + np.diag(rest ** 2) - p["covariance"]).max()))
+            if a.identity:
+                continue
             covs = {f: covariance_of(names, A, C, p["covariance"], keep) for f, keep in FORMS.items()}
             band = slice(0, 21)
             crab = p["exposure"] * (R.powerlaw(p["energy"], *SRC.CANONICAL) @ p["response"])[band].sum() * 1e-3        # counts of 1 mCrab, 26-100 keV
@@ -111,7 +124,11 @@ def main() -> None:
                             except Exception:                                               # a fit that fails is counted, not hidden
                                 rec[s][flux][f].append([np.nan] * 4)
             print(suite, n + 1, "of", len(ids), flush=True)
-        out = {"observations": len(ids), "draws": a.draws, "readings": {}}
+        if a.identity:
+            result["suites"][suite] = {"observations": len(ids), "covar_identity_max": identity}
+            print(suite, len(ids), "observations, largest |COVAR - shapes - rest|", identity, flush=True)
+            continue
+        out = {"observations": len(ids), "draws": a.draws, "covar_identity_max": identity, "readings": {}}
         for s in SOURCES:
             for flux in FLUXES:
                 ref = np.array(rec[s][flux]["all"])
@@ -134,7 +151,7 @@ def main() -> None:
         out["covar_fit"] = {"pull_min": float(min(pulls)), "pull_max": float(max(pulls)), "inside_0.85_1.15": bool(0.85 <= min(pulls) and max(pulls) <= 1.15)}
         result["suites"][suite] = out
         print(suite, json.dumps(verdict), json.dumps(out["covar_fit"]), flush=True)
-    (a.out / "readings.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    (a.out / ("identity.json" if a.identity else "readings.json")).write_text(json.dumps(result, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
