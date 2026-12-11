@@ -5,8 +5,12 @@
 
 ``build`` copies the files of the listed products that XSPEC needs, writes the spectra to fit and one script
 (session.xcm), and fits every spectrum with the emulation (expected.json). The script, for every spectrum, runs the
-lines of the product's own <ObsID>_he_xspec.xcm as they were delivered, then gives the model of the source and fits;
-it writes session_results.txt. ``read`` compares the two by the tolerances of the list.
+lines of the product's own <ObsID>_he_xspec.xcm as they were delivered (for an injected spectrum with the name of the
+file of counts replaced in the data line, nothing else), then gives the model of the source and fits; it writes
+session_results.txt. At the end the Crab product's script is called with @, as a user does. ``read`` compares the two
+by the tolerances of the list.
+Tcl in the script is kept to set, puts, lindex, open and close: in XSPEC 12.14.1 a proc and `flush` each ended a
+script without a message (probes of 2026-12-11 on synthetic files, docs/server.md).
 
 The spectra: for a blank-sky product the observed counts plus a Poisson draw of an injected source (the spectra and
 fluxes of the scorecard's injection, 1 mCrab as there; the seed is in the list); for the Crab product the observed
@@ -90,8 +94,8 @@ def build(listing: dict, out: Path) -> None:
     out.mkdir(parents=True)
     rng = np.random.default_rng(listing["seed"])
     amplitudes = [f"{XS.MODEL_NAME}:{k + 2}" for k in range(XS.N_COMPONENTS)]
-    lines = ["log session.log", "version", "query yes", "method leven 200 1e-6", "set out [open session_results.txt w]"]
-    expected, first = {}, None
+    lines = ["log session.log", "version", "query yes", "method leven 200 1e-6", "set out [open session_results.txt w]", "close $out"]
+    expected, called = {}, None
     for item in listing["items"]:
         d, o = Path(item["product"]), item["obsid"]
         f = XS.names(d, o)
@@ -102,22 +106,27 @@ def build(listing: dict, out: Path) -> None:
         p, view = PB.read(d / f"{o}_he_bkg.pha"), XS.view(d / f"{o}_he_bkg.pha")
         product_lines = [x for x in f["xcm"].read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")]
         for s in spectra_of(item, p, rng):
-            name = f"{s['label']}.pha"
-            with fits.open(d / f"{o}_he_src.pha") as h:                      # the product's file with the counts replaced
+            name = f"{s['label']}.pha" if item.get("inject") else f"{o}_he_src.pha"
+            with fits.open(d / f"{o}_he_src.pha") as h:                      # the product's file, for an injection with the counts replaced
                 h["SPECTRUM"].data["COUNTS"][:] = s["counts"]
                 h.writeto(out / name)
+            assert sum(f"{o}_he_src.pha" in x for x in product_lines) == 1
+            mine = [x.replace(f"{o}_he_src.pha", name) for x in product_lines]
             e = emulate(np.asarray(s["counts"], float), p, view, s["fold"], s["start"])
             expected[s["label"]] = e | {"obsid": o, "what": s.get("what", "observed counts"), "flags": p["flags"], "free": s["free"]}
             record = lambda label: ["tclout stat", f'puts $out "{label} stat $xspec_tclout"']      # noqa: E731
-            lines += ["data none", "model clear", "bayes off", f"file copy -force {name} {o}_he_src.pha"] + product_lines + [s["model"]] + record(f"{s['label']} start")
+            lines += ["data none", "model clear", "bayes off"] + mine + [s["model"], "set out [open session_results.txt a]"] + record(f"{s['label']} start")
             lines += ["fit", "fit"] + record(s["label"])
             for q in list(s["free"]) + amplitudes:
                 lines += [f"tclout param {q}", "set v [lindex $xspec_tclout 0]", f"tclout sigma {q}", f'puts $out "{s["label"]} par {q} $v sigma $xspec_tclout"']
-            lines += ["flush $out"]
-            first = first or (name, o, s)
-    name, o, s = first                                                   # last: the product's script called with @, as a user does
-    lines += ["data none", "model clear", "bayes off", f"file copy -force {name} {o}_he_src.pha", f"@{o}_he_xspec.xcm", s["model"],
-              "tclout stat", 'puts $out "called start stat $xspec_tclout"', "close $out", "log none", "exit"]
+            lines += ["close $out"]
+            if not item.get("inject"):
+                called = (o, s)
+    if called:                                                           # last: the product's script called with @, as a user does
+        o, s = called
+        lines += ["data none", "model clear", "bayes off", f"@{o}_he_xspec.xcm", s["model"], "tclout stat", "set out [open session_results.txt a]",
+                  f'puts $out "called {s["label"]} start stat $xspec_tclout"', "close $out"]
+    lines += ["log none", "exit"]
     (out / "session.xcm").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     (out / "expected.json").write_text(json.dumps(expected, indent=1), encoding="utf-8")
     print("written", out, len(expected), "spectra,", len(list(out.iterdir())), "files")
@@ -128,10 +137,10 @@ def read(listing: dict, out: Path, verdict: Path) -> None:
     stat, par = {}, {}
     for line in (out / "session_results.txt").read_text().splitlines():
         w = line.split()
-        if "stat" in w[:3]:
-            stat[" ".join(w[:w.index("stat")])] = float(w[w.index("stat") + 1])
-        elif w[1] == "par":
+        if w[1] == "par":
             par.setdefault(w[0], []).append((float(w[3]), float(w[5])))
+        elif "stat" in w:
+            stat[" ".join(w[:w.index("stat")])] = float(w[w.index("stat") + 1])
     prior = XS.N_COMPONENTS * float(np.log(2 * np.pi))
     rows = {}
     for label, e in exp.items():
@@ -150,11 +159,11 @@ def read(listing: dict, out: Path, verdict: Path) -> None:
     done = [r for r in rows.values() if not r.get("missing")]
     worst_par = max((r["parameters, largest difference in the stated error"] for r in done), default=float("nan"))
     worst_err = max((r["stated errors, largest relative difference"] for r in done), default=float("nan"))
-    first = next(iter(exp))
+    called = {k[len("called "):-len(" start")]: x for k, x in stat.items() if k.startswith("called ")}
     v = {"xspec": "12.14.1 of the deployment (hxmtsoft v2.07 environment)", "spectra": len(exp), "read": len(done), "missing": [k for k, r in rows.items() if r.get("missing")],
          "reading 3: parameters, largest difference in the stated error": worst_par, "reading 3 passes": bool(len(done) == len(exp) and worst_par <= tol["parameter, in its stated error"]),
          "reading 4: stated errors, largest relative difference": worst_err, "reading 4 passes": bool(len(done) == len(exp) and worst_err <= tol["stated error, relative"]),
-         "the product's script called with @: statistic at the start minus that of the same lines run in the session": (stat["called start"] - stat[f"{first} start"]) if "called start" in stat else None,
+         "the product's script called with @: statistic at the start minus that of the same lines run in the session": {k: x - stat[f"{k} start"] for k, x in called.items() if f"{k} start" in stat} or None,
          "tolerance": tol, "per spectrum": rows}
     verdict.parent.mkdir(parents=True, exist_ok=True)
     verdict.write_text(json.dumps(v, indent=1), encoding="utf-8")
