@@ -1,0 +1,17 @@
+{
+ "name": "0057, before registration: the released 61 observations of 2025-03 to 08 as one suite for both arms (v10: E:/NeuBacH/m2_allm1), to set the widths and the power line of the card with scripts/harness/sealed_read.py batch --rows; development data",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "dry_raise_61": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/fwd25/work/predictions.parquet",
+   "table": "E:/NeuBacH/fwd25/work/root/table.parquet",
+   "wide_band": "E:/NeuBacH/fwd25/work/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [415411200.0, 431308800.0]
+  }
+ }
+}

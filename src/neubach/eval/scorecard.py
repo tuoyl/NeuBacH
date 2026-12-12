@@ -614,7 +614,12 @@ def blank_suite(card: Card, name: str, suite: dict, root: Path, rsp, out: Path, 
             injection_fit(card, f"{name}.{case}", directory, obsids, r["flags"])
         result["cases"][case] = {"observations": [{"obsid": o, "start": float(start[o]), "exposure": float(r["exposure"][i]), "good_time": float(r["good"][i]),
                                                   "chi2": float(r["chi2"][i]), "flags": int(r["flags"][i]), "outside_training": float(r["outside"][i]),
-                                                  "residual": {b: float(r["o"][i, w].sum() / r["b"][i, w].sum() - 1) for b, w in BANDS.items()}}
+                                                  "residual": {b: float(r["o"][i, w].sum() / r["b"][i, w].sum() - 1) for b, w in BANDS.items()},
+                                                  # the sums the level metrics are made of, so that they can be resampled by batch of
+                                                  # observations (scripts/harness/sealed_read.py batch); no metric reads them
+                                                  "observed": {b: float(r["o"][i, w].sum()) for b, w in BANDS.items()},
+                                                  "predicted": {b: float(r["b"][i, w].sum()) for b, w in BANDS.items()},
+                                                  "level_err": float(r["level_err"][i]) if "level_err" in r else None}
                                                  for i, o in enumerate(obsids)]}
         log(f"  {name}.{case}: {len(obsids)} observations, {r['exposure'].sum() / 1e3:.0f} ks, {clock.time() - t0:.0f} s")
     return result
