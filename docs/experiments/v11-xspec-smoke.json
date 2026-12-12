@@ -1,0 +1,32 @@
+{
+ "what": "v1.1 smoke test in real XSPEC (step 5 of mentor review 27 section 3): one observation of the delivery run of the new root (E:/NeuBacH/v11_check/out, made by scripts/deliver/background.sh as shipped), one injected spectrum, the delivered script as a user runs it, one fit. Committed before the session.",
+ "how": "scripts/harness/xspec_session.py build2 / read2, as the second session of card 0056",
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05
+ },
+ "tolerance_note": "every fitted parameter (source and the 11 amplitudes) within 0.1 of its stated error, every stated error within 5 %; a spectrum without a result is outside the tolerance",
+ "start": {
+  "photon index, added": 0.5,
+  "folding energy, factor": 2.0,
+  "norm, factor": 2.0
+ },
+ "groups": [
+  {
+   "seed": 1101,
+   "items": [
+    {
+     "label": "v11-raise",
+     "product": "E:/NeuBacH/v11_check/out",
+     "obsid": "P0701293087",
+     "inject": [
+      [
+       "crab-like",
+       100.0
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
