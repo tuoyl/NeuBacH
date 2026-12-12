@@ -1,0 +1,15 @@
+{
+ "what": "Reading H30, part (a), allowed by mentor review 27 (docs/reviews/2026-12-12-mentor-27.md, section 4): development data only, no card, run once. Registered before the script is run. Part (b) (counts of the sealed gain table) needs the user's consent and is not done here.",
+ "question": "On the sealed blank sky of 2025-09 to 12 both arms read +0.6 to +0.8 % at 50-73 keV and -0.6 to -0.9 % at 27-35 keV, and 25 of 45 exposures carry a gain-outlier flag. Do the released 61 observations of 2025-03 to 08 show (1) where gain-outlier flags sit and (2) a trend of the low-energy biases towards the sealed values?",
+ "data": "E:/NeuBacH/fwd25/work/root/csi_gain.parquet (gain table of the released 61, column outlier); the per-observation sums of the default product in D:/NeuBacH/runs/0057-widths-v10 and D:/NeuBacH/runs/0057-widths-r1cross (suite dry_raise_61). Nothing sealed.",
+ "script": "scripts/physics_study/shared_structure.py",
+ "read": ["flags: the number of flagged (exposure, detector) pairs, per detector and per month", "per month of 2025-03 to 08 and per arm: bias (sum of counts / sum of prediction - 1) at 27-35, 35-50, 50-64, 64-73 keV with its counting error; the slope per month by a weighted straight line, its error by resampling batches (500 draws)"],
+ "verdicts": {
+  "flags concentrated": "at least 80 % of the flagged pairs sit in one or two detectors (and there are at least 5 pairs): back to the mentor (a gain-step mechanism that development data could test)",
+  "flags spread": "anything else",
+  "trend": "for 50-64 and 64-73 keV in both arms: the slope is positive by at least 2 of its errors AND the mean of 2025-07/08 is above the mean of 2025-03/04 by at least 0.3 percentage points. Then the structure was coming during the half year",
+  "no trend": "anything else: the change of sign of +0.8 to +1.0 came after 2025-08 (a step in calendar time or in the shared inputs)"
+ },
+ "consequences": "Flags concentrated: to the mentor. Otherwise the structure is stated only (delivery text, in either outcome of the user's decision), with 'trend' or 'no trend' as found; no line is opened; no further reading without the user's consent to part (b).",
+ "prediction": "flags spread (5 exposures only); no trend at 50-73 keV (the half-year means are -0.18 and -0.28, far from +0.6); a weak trend below 50 keV is possible and decides nothing."
+}
