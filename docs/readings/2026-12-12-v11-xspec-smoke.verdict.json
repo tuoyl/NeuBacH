@@ -1,0 +1,44 @@
+{
+ "xspec": "12.14.1 of the deployment (hxmtsoft v2.07 environment), only the lines of the delivered script (which set method leven 200 1e-6), one fit, start away from the injected values",
+ "spectra": 1,
+ "read": 1,
+ "missing": [],
+ "parameters, largest difference in the stated error": 0.0005727196167834333,
+ "stated errors, largest relative difference": 0.003469110329530789,
+ "passes": true,
+ "outside the tolerance": [],
+ "tolerance": {
+  "parameter, in its stated error": 0.1,
+  "stated error, relative": 0.05
+ },
+ "per spectrum": {
+  "v11-raise.1": {
+   "obsid": "P0701293087",
+   "what": "crab-like 100.0 mCrab",
+   "flagged": true,
+   "start": [
+    2.6,
+    1.68682
+   ],
+   "parameters, largest difference in the stated error": 0.0005727196167834333,
+   "stated errors, largest relative difference": 0.003469110329530789,
+   "source parameters, difference in the stated error": [
+    0.0005727196167834333,
+    0.0005662340760320063
+   ],
+   "source parameters, relative difference of the stated error": [
+    0.003469110329530789,
+    0.002390842296477458
+   ],
+   "source parameters (XSPEC)": [
+    2.11628919,
+    0.9085005179
+   ],
+   "their stated errors (XSPEC)": [
+    0.01961924947,
+    0.06684200677
+   ],
+   "XSPEC's fit statistic minus the priors' constant minus the instrument's statistic": 1.1514434334003454e-05
+  }
+ }
+}
