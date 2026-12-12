@@ -179,7 +179,8 @@ try:
         s = new("半年更新 v1.1：封存的前向检验")
         T(s, 24, 66, 912, 28, [[("把抬轨后的半年放进拟合，在模型没见过的 2025-09 至 12 上检验：", {}), ("73 keV 以上回到 ±0.5% 以内，有代价", {"color": ORANGE, "bold": True})]], size=16)
         d.picture(s, fig("v11_forward"), 24, 100, 912, 300)
-        b = lambda k: f"{rows['bias_' + k][0]:+.2f}% → {rows['bias_' + k][1]:+.2f}%"  # noqa: E731
+        pc = lambda v: "0.00%" if abs(v) < 0.005 else f"{v:+.2f}%".replace("-", "−")  # noqa: E731
+        b = lambda k: f"{pc(rows['bias_' + k][0])} → {pc(rows['bias_' + k][1])}"  # noqa: E731
         T(s, 24, 408, 448, 112, [
             [("得到的：", {"bold": True, "color": NAVY}), (f"73–102、102–154、154–258 keV 的平均偏差 {b('73-102')}、{b('102-154')}、{b('154-258')}；能谱 χ²/自由度 {rows['chi2_dof'][0]:.2f} → {rows['chi2_dof'][1]:.2f}", {})],
             [("怎么检验的：", {"bold": True, "color": NAVY}), ("42 次空天区观测事先封存，判据先于读数写定，候选模型只读一次；拟合后 9 到 120 天，一个时期、一次变轨", {})]], size=12, color=INK, bullet=True, after=5)
@@ -190,12 +191,13 @@ try:
     if fig("line_region_by_month"):
         s = new("还不对的地方：64–73 keV 的线区在抬轨后逐月漂移")
         T(s, 24, 66, 912, 28, [[("半年平均看不出来，按月看从给高 1.6% 变到给低 0.3–0.6%：", {}), ("两个版本都有，原因不明", {"color": ORANGE, "bold": True})]], size=16)
-        d.picture(s, fig("line_region_by_month"), 24, 100, 640, 386)
-        T(s, 680, 100, 256, 386, [
+        d.picture(s, fig("line_region_by_month"), 24, 100, 912, 300)
+        T(s, 24, 408, 448, 112, [
             [("是什么：", {"bold": True, "color": NAVY}), ("64–73 keV（活化线区）的平均残差在 2025-03 抬轨后逐月上升，6 月前后变号", {})],
-            [("更新治不了它：", {"bold": True, "color": ORANGE}), ("放进拟合后交叉预言仍是同样的走势；2025-09 之后两个版本都给低 0.7–0.8%", {})],
+            [("更新治不了它：", {"bold": True, "color": ORANGE}), ("放进拟合后交叉预言仍是同样的走势；2025-09 之后两个版本都给低 0.7–0.8%", {})]], size=12, color=INK, bullet=True, after=5)
+        T(s, 488, 408, 448, 112, [
             [("查过的：", {"bold": True, "color": NAVY}), ("增益离群的测量（不带这个趋势）；一个滞后的剂量量（分辨不了）；2024-05 的一次剂量台阶（前向数据里没有重现）", {})],
-            [("怎么处理：", {"bold": True, "color": NAVY}), ("写明为已知局限，不给机制；线区的谱线分析按这个量级的系统误差读", {})]], size=12, color=INK, bullet=True, after=6)
+            [("怎么处理：", {"bold": True, "color": NAVY}), ("写明为已知局限，不给机制；线区的谱线分析按这个量级的系统误差读", {})]], size=12, color=INK, bullet=True, after=5)
         d.notes(s, "读数和事先的登记在 docs/readings/2026-12-12-shared-structure*.json、-h31-line-lag*.json、-h32-line-step-2024*.json。抬轨后已释放的 61 次空天区观测，默认产品。")
 
 
