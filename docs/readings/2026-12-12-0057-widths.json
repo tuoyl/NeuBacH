@@ -1,0 +1,77 @@
+{
+ "suite": "dry_raise_61",
+ "observations": 61,
+ "batches": 14,
+ "largest difference from the stored metrics": 0.0,
+ "G": 0.5399111639452095,
+ "error by batches": 0.08518189638690896,
+ "error by observations": 0.06646700239495926,
+ "G over its error by batches": 6.3383322847480645,
+ "G over its error by observations": 8.12299553900381,
+ "G over the larger error": 6.3383322847480645,
+ "rows": {
+  "bias_26-100": {
+   "candidate": -0.1269203614366443,
+   "baseline": -0.3196333953846109,
+   "difference": 0.19271303394796657,
+   "error by batches": 0.05676032724904104,
+   "error by observations": 0.05199390732521235
+  },
+  "bias_50-64": {
+   "candidate": -0.032445705524986046,
+   "baseline": -0.18329705799647877,
+   "difference": 0.15085135247149273,
+   "error by batches": 0.05217130957737655,
+   "error by observations": 0.046040991233347386
+  },
+  "bias_64-73": {
+   "candidate": -0.14818813476659143,
+   "baseline": -0.2839906169284423,
+   "difference": 0.13580248216185087,
+   "error by batches": 0.0512703127837969,
+   "error by observations": 0.04132406960280904
+  },
+  "bias_73-102": {
+   "candidate": -0.36948753239304244,
+   "baseline": -0.769353516606941,
+   "difference": 0.3998659842138985,
+   "error by batches": 0.06833112760664634,
+   "error by observations": 0.05754838281392266
+  },
+  "bias_102-154": {
+   "candidate": -0.5672246173467954,
+   "baseline": -1.2569255928466916,
+   "difference": 0.6897009754998962,
+   "error by batches": 0.09122595976028001,
+   "error by observations": 0.07263006095281466
+  },
+  "bias_154-258": {
+   "candidate": -0.4385240027473092,
+   "baseline": -0.9686905348691432,
+   "difference": 0.5301665321218341,
+   "error by batches": 0.1107110332408028,
+   "error by observations": 0.09316747763150965
+  },
+  "sigma_26-100": {
+   "candidate": 0.7506205903291312,
+   "baseline": 0.663835537036012,
+   "difference": 0.08678505329311925,
+   "error by batches": 0.05739796552073659,
+   "error by observations": 0.058896001875887075
+  },
+  "obs_p90_26-100": {
+   "candidate": 1.084739870837037,
+   "baseline": 1.1884106013782547,
+   "difference": -0.10367073054121767,
+   "error by batches": 0.1775282176381679,
+   "error by observations": 0.16885108713710523
+  },
+  "obs_pull_26-100": {
+   "candidate": 0.8504888113634973,
+   "baseline": 0.9768703772603293,
+   "difference": -0.12638156589683203,
+   "error by batches": 0.0870133397148441,
+   "error by observations": 0.07593623508909002
+  }
+ }
+}
