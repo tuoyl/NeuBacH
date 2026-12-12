@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 BANDS = ["27-35", "35-50", "50-64", "64-73", "73-102", "102-154", "154-258"]
-PERIODS = {"blank": "2017-11 至 2020-06（拟合期内，交叉预言）", "blank_new": "2020-07 至 2025-08（拟合期内，交叉预言）", "sealed_forward_2": "2025-09 至 12（拟合之后，前向，封存的 42 次）"}
+PERIODS = {"blank": "2017-11 至 2020-06（拟合期内，交叉预言）", "blank_new": "2020-07 至 2025-02（拟合期内，交叉预言）", "sealed_forward_2": "2025-09 至 12（拟合之后，前向，封存的 42 次）"}
 SEALED = "sealed_forward_2"
 
 
