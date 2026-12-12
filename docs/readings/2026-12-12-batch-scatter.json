@@ -1,0 +1,20 @@
+{
+ "observations": 52,
+ "batches": 15,
+ "26-100 keV": {
+  "sd of batch means": 0.506,
+  "error of an epoch mean": {
+   "6": 0.207,
+   "12": 0.146,
+   "20": 0.113
+  }
+ },
+ "above 100 keV": {
+  "sd of batch means": 0.506,
+  "error of an epoch mean": {
+   "6": 0.206,
+   "12": 0.146,
+   "20": 0.113
+  }
+ }
+}
