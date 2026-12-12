@@ -1,7 +1,7 @@
 """The default product of the unified model for observations that scripts/m2/recipes/new_observations.sh has predicted.
 
     python -I scripts/deliver/products.py <work dir of new_observations.sh, or joined dir of alone_join.py> <reduced dir> <out dir>
-            [--root E:/NeuBacH/m2_allm1] [--caldb D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he] [--lc 128] [--gti <GTI file>]
+            [--root E:/NeuBacH/m2_allr1_p08] [--caldb D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he] [--lc 128] [--gti <GTI file>]
             [--time usable|good] [--tie changes|off|level] [--no-occult] [--only <ObsID> ...]
 
 The recipe leaves the per-second predictions of the model (<work dir>/predictions.parquet), the table of seconds and
@@ -77,7 +77,7 @@ def reach(out: Path) -> list[str]:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("work", type=Path); ap.add_argument("reduced", type=Path); ap.add_argument("out", type=Path)
-    ap.add_argument("--root", type=Path, default=Path("E:/NeuBacH/m2_allm1"), help="model root: the calibrations of the product (models_live, eras)")
+    ap.add_argument("--root", type=Path, default=Path("E:/NeuBacH/m2_allr1_p08"), help="model root: the calibrations of the product (models_live, eras)")
     ap.add_argument("--caldb", type=Path, default=Path("D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he"))
     ap.add_argument("--lc", type=int, default=128, help="bin of the light curves in seconds")
     ap.add_argument("--gti", type=Path)
