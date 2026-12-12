@@ -1,0 +1,9 @@
+{
+ "what": "Check allowed by mentor review 29 (docs/reviews/2026-12-12-mentor-29.md, section 1) in place of the void c3: c1 on the gain-outlier flags of 2024. Gain table only (D:/NeuBacH/y17_25r/csi_gain.parquet), no residuals. Registered before the run, run once.",
+ "seen before": "the counts of flagged pairs per year and detector (19 in 2024, mostly detectors 12 to 15); not their sizes.",
+ "statistic": "as c1 of reading H30 (c): ln(gain_meas / gain_trend); per detector with a flag in 2024, the weighted mean deviation of its UNFLAGGED measurements within 30 days of one of its flags, error = measurement errors and the table's jitter (1.4826 MAD of the unflagged deviations of 2024) in quadrature.",
+ "criterion": "'persistent' for a detector = same sign as the mean of its flagged deviations and at least 2 errors; otherwise 'isolated'. The sizes of the flagged deviations are reported in per cent.",
+ "outcomes": {"all isolated": "c3 is closed as 'not read; nothing left to test'; L12 stays stop", "any detector persistent": "back to the mentor with a proposed pairing"},
+ "script": "scripts/physics_study/flags_2024.py",
+ "prediction": "all isolated; the flagged deviations are large (tens of per cent, failed fits) as for detector 8."
+}
