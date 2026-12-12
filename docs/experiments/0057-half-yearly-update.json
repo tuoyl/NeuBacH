@@ -1,0 +1,166 @@
+{
+ "id": "0057",
+ "line": "L11",
+ "title": "The half-yearly update (the unified model fitted to 2025-08: the fits of E:/NeuBacH/m2_allr1, with the CsI peaks through 2025-08) against v1.0 on the sealed blank sky of 2025-09 to 12",
+ "hypothesis": "With the half year after the orbit raise (2025-03 to 08, 61 observations) in the fit, the default product's excess above 73 keV on observations after 2025-08 is smaller than v1.0's on the same observations. Rows of the default product on the released 61 (suite dry_raise_61): v1.0 forward (D:/NeuBacH/runs/0057-widths-v10) bias_73-102 -0.769, bias_102-154 -1.257, bias_154-258 -0.969 % (model too high); the refit, cross-predicted, the same observations (D:/NeuBacH/runs/0057-widths-r1cross): -0.369, -0.567, -0.439 %. Combined gain G there: 0.540 +- 0.085 (batches). That is inside the fit; forward it is expected smaller.",
+ "mechanism": "None is claimed (H18: the cause of the excess after the raise is unknown). The empirical basis is 0054 (three months in the fit about halved the excess of the next three) and the rehearsal of 2026-12-11 (the fitted months themselves, cross-predicted, rows above). The card tests the operating rule the user accepted: after a change of orbit, refit before use above 73 keV.",
+ "change": "No change of src, no new fit. Candidate: the fits of E:/NeuBacH/m2_allr1 (rehearsal of 2026-12-11, cut-off 2025-09-01). The root as it stands does NOT hold the CsI peaks of the 61 fitted observations (its csi_peaks.parquet ends 2025-02-11, as v1.0's): the sealed run gives BOTH arms one gain table made with the peaks through 2025-08 (E:/NeuBacH/peaks_2025_08, scripts/harness/peaks_through_2025_08.py), so it tests the root as it must be delivered, and the comparison isolates the fit (a v1.0 user would not have these peaks: that advantage is given to v1.0). If rule A is met, the issued root carries the peaks through 2025-08 and that is checked before delivery. Inside the fit period the candidate's price is known and stored (docs/readings/2026-12-11-refit-rehearsal.result.json): 10 guarded rows worse (stated flux error +4.4 %, light-curve scatter +3 to +7 % on some rows); the user accepted it under rule A (2026-12-11).",
+ "targets": [
+  {
+   "metric": "sealed_forward_2.product.bias_102-154",
+   "by": 0.3,
+   "note": "paired, candidate against v1.0 on the same sealed observations; predicted gain 0.3 to 0.7; twice the scaled batch error of the row is 0.20"
+  },
+  {
+   "metric": "sealed_forward_2.product.bias_154-258",
+   "by": 0.25,
+   "note": "predicted gain 0.2 to 0.55; raised from 0.2 to twice the scaled batch error of the row (0.25)"
+  }
+ ],
+ "controls": [
+  {
+   "metric": "sealed_forward_2.product.bias_26-100",
+   "within": 0.16,
+   "side": "worse",
+   "note": "2.5 scaled batch errors of the row; predicted better by 0 to 0.2"
+  },
+  {
+   "metric": "sealed_forward_2.product.sigma_26-100",
+   "within": 0.16,
+   "side": "worse",
+   "note": "2.5 scaled batch errors; SIGNED PREDICTION: worse by 0 to 0.15 (in fit +0.087 +- 0.057)"
+  },
+  {
+   "metric": "sealed_forward_2.product.obs_pull_26-100",
+   "within": 0.24,
+   "side": "worse",
+   "note": "2.5 scaled batch errors; predicted between 0.75 and 1.1 in both arms"
+  },
+  {
+   "metric": "sealed_forward_2.product.obs_p90_26-100",
+   "within": 0.5,
+   "side": "worse",
+   "note": "2.5 scaled batch errors; predicted not separable"
+  },
+  {
+   "metric": "sealed_forward_2.product.bias_64-73",
+   "within": 0.4,
+   "side": "worse",
+   "note": "SIGNED PRICE: between 0.15 better (in fit: -0.284 -> -0.148) and 0.3 worse (0054 forward: +0.43 -> +0.71); the two bases disagree, so the width stays 0.4; beyond it the control fails"
+  },
+  {
+   "metric": "sealed_forward_2.product.bias_50-64",
+   "within": 0.4,
+   "side": "worse",
+   "note": "SIGNED PRICE: between 0.15 better (in fit: -0.183 -> -0.032) and 0.3 worse (0054's price fell on 50-73 keV)"
+  }
+ ],
+ "readings": [
+  {
+   "name": "rule A: G over its error, where G = mean over bias_73-102, bias_102-154, bias_154-258 of sealed_forward_2.product of (|v1.0| - |candidate|) and the error is the larger of the resampling over batches (starts chained within one day) and over observations, both arms with the same draw, 2000 draws (scripts/harness/sealed_read.py batch)",
+   "threshold": 3.0,
+   "error": 1.0,
+   "note": "a ratio to its own error has unit error. Power: predicted G 0.25 to 0.55, central 0.40; error of G on the released 61 by batches 0.085, scaled by sqrt(15/12) 0.095; central G over it 4.2 (at the low end 0.25: 2.6, below 3: rule A can fail with a true gain of that size)"
+  }
+ ],
+ "reported_only": "The three bands above 73 keV singly, both arms, against +-0.5 % (they decide nothing); obs_p90, obs_beyond1, obs_worst of both arms; the unflagged count; the lag of the observations (9 to 120 days: no claim for 120 to 180). 'v1.0 already within +-0.5 %' changes delivery text only and does not override rule A.",
+ "stop_rule": "Rule A decides whether the update is issued (user, 2026-12-11; read as one quantity by mentor review 25). A met = the reading passes AND none of bias_73-102, bias_102-154, bias_154-258 is counted worse by the gate. A met, and the only guarded rows worse are those named here with a signed prediction (sigma_26-100, bias_64-73, bias_50-64) inside their widths: the update is issued if the user confirmed that sentence with the consent; A met with any other guarded row worse or a control beyond its width: trade-off to the user with a recommendation, nothing issued automatically. A met with one gate target missed: A decides, both are reported. A not met: not issued, whatever the gate says; v1.0 stays and the excess above 73 keV after a change of orbit stays a stated limit. 'Cannot judge': the error line only goes to the mentor. Floor: fewer than 20 observations or 6 batches predicted for 99 % of their usable time (sealed_counts.py, before the first sealed scorecard) = the set stays sealed and nothing is scored. At most one further read of this set by a candidate, by the user's consent of that day.",
+ "observations_change": false,
+ "mentor_review": "docs/reviews/2026-12-12-mentor-25.md",
+ "runs_before_registration": [
+  {
+   "what": "the rehearsal: the candidate's fit, its scorecard on the four development suites and the gate's comparison with the baseline run; the report-only scorecard of the 61 fitted observations cross-predicted",
+   "files": [
+    "docs/readings/2026-12-11-refit-rehearsal.result.json",
+    "docs/readings/2026-12-11-refit-rehearsal.judge.txt"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "counts of the sealed set from the server's listing and the reduction status only (42 exposures, 21 days, 12 batches); no sealed file was opened",
+   "files": [
+    "harness/sealed_forward_2_listing.txt"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "batch scatter of the level after the raise on the released observations",
+   "files": [
+    "docs/readings/2026-12-12-batch-scatter.json"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "two development scorecards of the released 61 (v1.0 forward, refit cross-predicted) and the batch reading on them: widths, targets and power line",
+   "files": [
+    "docs/readings/2026-12-12-0057-widths.json"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "rehearsal of the sealed chain on 26 released development observations: input pipeline, both arms' predictions, two scorecards in the sealed form, gate, readers, counts",
+   "files": [
+    "docs/experiments/sealed-0004-rehearsal.md"
+   ],
+   "emulation": false
+  },
+  {
+   "what": "orbit altitude by half month of 2025 from housekeeping",
+   "files": [
+    "docs/readings/2026-12-12-orbit-altitude-2025.json"
+   ],
+   "emulation": false
+  }
+ ],
+ "cost": "the input pipeline on 42 sealed observations (about an hour), two sealed scorecards of one suite, the gate and the batch reading by the evaluator",
+ "mentor_conditions": [
+  {
+   "condition": "C1 numbers from scorecard rows: hypothesis, notes and plan quote D:/NeuBacH/runs/0057-widths-v10 and 0057-widths-r1cross",
+   "status": "met"
+  },
+  {
+   "condition": "C2 the candidate root's peaks stated (change)",
+   "status": "met"
+  },
+  {
+   "condition": "C3 rule A as the combined gain G (readings, stop_rule)",
+   "status": "met"
+  },
+  {
+   "condition": "C4 the batch subcommand of sealed_read.py, committed before the rehearsal (eb7901f); on the released 61 it rebuilds every row exactly (largest difference 0.0) and its observation errors agree with the gate's within 20 % (docs/readings/2026-12-12-0057-widths.json)",
+   "status": "met"
+  },
+  {
+   "condition": "C5 targets, the one reading and the control widths by the rules of section 2 of the review",
+   "status": "met"
+  },
+  {
+   "condition": "C6 power line: central G over its scaled batch error 4.2, at least 3",
+   "status": "met"
+  },
+  {
+   "condition": "C7 the outcome table (stop_rule; docs/experiments/sealed-0004-plan.md, second version)",
+   "status": "met"
+  },
+  {
+   "condition": "C8 the combined peaks file by a committed script (scripts/harness/peaks_through_2025_08.py; hashes in the plan)",
+   "status": "met"
+  },
+  {
+   "condition": "C9 rehearsal (a) to (d) passed (docs/experiments/sealed-0004-rehearsal.md)",
+   "status": "met"
+  },
+  {
+   "condition": "C10 count predictions and the floor reading (plan, second version; docs/decisions.md)",
+   "status": "met"
+  },
+  {
+   "condition": "C11 no change of orbit 2025-09 to 12 (docs/readings/2026-12-12-orbit-altitude-2025.json)",
+   "status": "met"
+  },
+  {
+   "condition": "C12 the stop rule's order: A decides",
+   "status": "met"
+  }
+ ]
+}

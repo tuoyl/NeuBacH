@@ -1,0 +1,18 @@
+{
+ "name": "sealed run 4, arm v10 (fits all of E:/NeuBacH/m2_allm1, four seeds) on sealed_forward_2 (blank sky of 2025-09 to 12), inputs by scripts/m2/recipes/new_observations.sh with the gain trend through the development peaks to 2025-08; card 0057",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_forward_2": {
+   "kind": "blank",
+   "sealed": true,
+   "predictions": "D:/NeuBacH/sealed/_root/fwd2/predictions.parquet",
+   "table": "D:/NeuBacH/sealed/_root/fwd2/root/table.parquet",
+   "wide_band": "D:/NeuBacH/sealed/_root/fwd2/wide_band.parquet",
+   "reduced": "D:/NeuBacH/sealed",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [431308800.0, null]
+  }
+ }
+}
