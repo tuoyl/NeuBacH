@@ -1,0 +1,13 @@
+{
+ "what": "Reading H32, allowed by mentor review 30 (docs/reviews/2026-12-12-mentor-30.md, section (b)): the line region around the dose step of 2024-05. Development data only, registered before the run, run once, report only. No term, no --line, no scored product; L3 and L8 stay stop.",
+ "script": "scripts/physics_study/line_step_2024.py", "script_sha256_lf": "4e9ff56bd64a8117871ed049ce973b37697248c0f6ec66bd1802a10217be8a3a",
+ "seen before": "from housekeeping only: the largest 30-day rise of ln s_19d in 2019-2024 is 0.33 around 2024-05-29 (H31); the orbit altitude by half month through 2024 (largest step of the median -1.4 km: no change of orbit; the raise of 2025-03 was +26.7 km), so the step is a particle event, not an orbit change; the dates of the observations of both arms (54 between 2024-05-15 and 2024-12-15). No residual of 2024.",
+ "arms": {"F (primary)": "the forward reference of the 2023 cut-off, D:/NeuBacH/runs/0053-cut2023-reference, suite blank_forward (99 observations of 2024-01 to 2025-02 = blank_near + blank_far); existing per-observation residuals of the default product; nothing new is predicted or scored", "C (secondary)": "the baseline's cross-predictions, D:/NeuBacH/runs/0056-xspec-form-reread, suite blank_new; only a positive result counts ('seen even in fit'), a null is 'says nothing'"},
+ "t0": "the day of the largest one-day rise of ln s_19d inside the 30-day window with the largest rise between 2024-03 and 2024-07 (states D:/NeuBacH/m2_forward/states_launch_2025.npz)",
+ "power, before any residual": "error of S expected from the numbers of observations of arm F in the two windows and the excess scatter 0.62 % per observation (H31): 0.62 x sqrt(1/n1 + 1/n2). Above 0.26: the word is 'no power' and the script stops before reading a residual.",
+ "observable": "D = r(64-73) - mean of r(50-64) and r(73-102), per observation, in per cent; S = mean D at 120 to 180 days after t0 minus mean D at 0 to 60 days; error by resampling batches (500 draws). The value of 2025 (weighted, July/August minus March/April) was +0.77 +- 0.28.",
+ "controls": "the same S for r(35-50) - mean of r(27-35) and r(50-64), and for r(73-102) - r(102-154)",
+ "words (arm F)": {"recurs": "S at least +0.38, more than 2 errors from zero, both controls within 2 errors of zero", "does not recur": "S + 2 errors below +0.38", "cannot tell": "anything else"},
+ "consequence": "wording only. 'recurs': back to the mentor before any text changes. Otherwise 'one event, cause unknown' stays.",
+ "prediction (mine)": "no power or cannot tell: the windows hold about ten observations each."
+}
