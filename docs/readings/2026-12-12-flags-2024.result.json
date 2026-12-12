@@ -1,0 +1,92 @@
+{
+ "flagged_pairs": 19,
+ "jitter_percent": 0.13316118941861796,
+ "detectors": {
+  "12": {
+   "flags": 4,
+   "flagged_deviation_percent": [
+    -21.1,
+    -18.4,
+    -6.5,
+    -28.4
+   ],
+   "unflagged_within_30_days": {
+    "n": 9,
+    "mean_percent": 0.06407719452799951,
+    "error_percent": 0.05632519657086775
+   },
+   "verdict": "isolated"
+  },
+  "13": {
+   "flags": 3,
+   "flagged_deviation_percent": [
+    -22.3,
+    -19.0,
+    -13.6
+   ],
+   "unflagged_within_30_days": {
+    "n": 9,
+    "mean_percent": 0.04711203773112133,
+    "error_percent": 0.05471059304779037
+   },
+   "verdict": "isolated"
+  },
+  "14": {
+   "flags": 4,
+   "flagged_deviation_percent": [
+    -17.9,
+    -22.2,
+    -10.0,
+    4.3
+   ],
+   "unflagged_within_30_days": {
+    "n": 9,
+    "mean_percent": 0.03286548990922816,
+    "error_percent": 0.052673685999873106
+   },
+   "verdict": "isolated"
+  },
+  "15": {
+   "flags": 5,
+   "flagged_deviation_percent": [
+    -22.2,
+    -19.8,
+    -12.0,
+    -8.9,
+    -20.2
+   ],
+   "unflagged_within_30_days": {
+    "n": 9,
+    "mean_percent": 0.09705253316484445,
+    "error_percent": 0.05658880188471309
+   },
+   "verdict": "isolated"
+  },
+  "16": {
+   "flags": 1,
+   "flagged_deviation_percent": [
+    -6.5
+   ],
+   "unflagged_within_30_days": {
+    "n": 13,
+    "mean_percent": 0.03774140284604215,
+    "error_percent": 0.05701254227029803
+   },
+   "verdict": "isolated"
+  },
+  "17": {
+   "flags": 2,
+   "flagged_deviation_percent": [
+    -10.3,
+    -22.2
+   ],
+   "unflagged_within_30_days": {
+    "n": 10,
+    "mean_percent": 0.001384377989991581,
+    "error_percent": 0.054040377175914624
+   },
+   "verdict": "isolated"
+  }
+ },
+ "verdict": "all isolated"
+}
