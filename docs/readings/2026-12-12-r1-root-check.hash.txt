@@ -1,0 +1,7 @@
+hashes equal: 85 files
+20f3c1be8d2913f2e44f2e34b38b93633608e04d1e9add543decba817d252665
+798697365a149d282423db7cdcf8ff1adb1eeca456d2028c74c4ba496d8fcd0b
+scorecard exit 0
+judge exit 2
+alone exit 0
+compare exit 0
