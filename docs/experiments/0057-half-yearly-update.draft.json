@@ -1,0 +1,33 @@
+{
+ "id": "0057",
+ "line": "L11",
+ "title": "The half-yearly update (the unified model fitted to 2025-08, E:/NeuBacH/m2_allr1 as it stands) against v1.0 on the sealed blank sky of 2025-09 to 12",
+ "hypothesis": "With the half year after the orbit raise (2025-03 to 08, 61 observations) in the fit, the default product's excess above 73 keV on observations after 2025-08 is smaller than v1.0's on the same observations (v1.0 forward on 2025-03 to 08: 102-154 keV -1.35 +- 0.11 %, 154-258 keV -1.05 +- 0.13 %, model too high).",
+ "mechanism": "None is claimed (H18: the cause of the excess after the raise is unknown). The empirical basis is 0054 (three months in the fit about halved the excess of the next three) and the rehearsal (the fitted months themselves, cross-predicted: -0.40, -0.69, -0.57 % in the three bands above 73 keV). The card tests the operating rule the user accepted: after a change of orbit, refit before use above 73 keV.",
+ "change": "No change of src, no new fit. Candidate: E:/NeuBacH/m2_allr1 (rehearsal of 2026-12-11, recipe scripts/m2/recipes/refit_with.sh with the cut-off 2025-09-01, registration docs/readings/2026-12-11-refit-rehearsal.json). Its comparison with the baseline inside the fit period is known and stored (docs/readings/2026-12-11-refit-rehearsal.result.json): the gate reads 10 guarded rows worse (stated flux error +4.4 %, light-curve scatter +3 to +7 % on some rows) and 11 better. The user accepted that price on 2026-12-11 under rule A, before any sealed result. Plan of the sealed run: docs/experiments/sealed-0004-plan.md.",
+ "targets": [
+  {"metric": "sealed_forward_2.product.bias_102-154", "by": 0.3, "note": "paired, candidate against v1.0 on the same sealed observations; predicted gain 0.3 to 0.8"},
+  {"metric": "sealed_forward_2.product.bias_154-258", "by": 0.2, "note": "predicted gain 0.2 to 0.7"}
+ ],
+ "controls": [
+  {"metric": "sealed_forward_2.product.bias_73-102", "within": 0.3, "side": "worse", "note": "predicted to improve by 0.1 to 0.5"},
+  {"metric": "sealed_forward_2.product.bias_26-100", "within": 0.3, "side": "worse", "note": "the band the products are used in; predicted not separable"},
+  {"metric": "sealed_forward_2.product.sigma_26-100", "within": 0.15, "side": "worse", "note": "scatter of the level between observations"},
+  {"metric": "sealed_forward_2.product.bias_64-73", "within": 0.4, "side": "worse", "note": "SIGNED PREDICTION: worse by 0.1 to 0.4 (0054: +0.43 -> +0.71); beyond the width it fails"},
+  {"metric": "sealed_forward_2.product.bias_50-64", "within": 0.4, "side": "worse", "note": "the price of 0054 fell on 50-73 keV"}
+ ],
+ "readings": [
+  {"name": "rule A, 102-154 keV: improvement of |sealed_forward_2.product.bias_102-154| over its paired error (the gate's resampling over observations, and a resampling over batches of observations within one day)", "threshold": 3.0, "note": "pass: at least 3 by both errors"},
+  {"name": "rule A, 154-258 keV: the same for sealed_forward_2.product.bias_154-258", "threshold": 3.0, "note": "pass: at least 3 by both errors"}
+ ],
+ "reported_only": "The absolute values of the three bands above 73 keV of both arms against +-0.5 % (a reading of -0.5 +- 0.1 means halved, not removed, as in 0054); obs_p90, obs_beyond1, obs_worst and obs_pull of both arms; the residual of 2025-01/02 with its batch error (clue of the L8 reading), from which nothing about H18 is concluded; the lag of the observations (9 to 120 days: no claim for 120 to 180).",
+ "stop_rule": "Rule A (user, 2026-12-11) is met when both readings pass and bias_73-102 is not worse by the gate: the update replaces v1.0 for all observations, with the measured in-fit price stated in the delivery text; the decision is recorded and the mentor reviews before the delivery text changes. Rule A not met: the update is not issued, v1.0 stays, the excess above 73 keV after a change of orbit stays a stated limit, and the operating rule 'refit before use' goes to the user as not confirmed. v1.0 already within +-0.5 % above 73 keV on this set: the offset was transient; the horizon text of the roadmap and of the delivery changes and no update is issued for it. No third configuration is scored under this consent. A second read of the set needs a mentor review first and is reported as second use. Only the first read is blind.",
+ "observations_change": false,
+ "mentor_review": "to be filled in: the review of this draft",
+ "runs_before_registration": [
+  {"what": "the rehearsal: the candidate's fit, its scorecard on the four development suites and the gate's comparison with the baseline run; the report-only scorecard of the 61 fitted observations cross-predicted", "files": ["docs/readings/2026-12-11-refit-rehearsal.result.json", "docs/readings/2026-12-11-refit-rehearsal.judge.txt"], "emulation": false},
+  {"what": "counts of the sealed set from the server's listing and the reduction status only (42 exposures, 21 days, 12 batches); no sealed file was opened", "files": ["harness/sealed_forward_2_listing.txt"], "emulation": false},
+  {"what": "batch scatter of the level after the raise on the released observations", "files": ["docs/readings/2026-12-12-batch-scatter.json"], "emulation": false}
+ ],
+ "cost": "the input pipeline on 42 sealed observations (about an hour), two sealed scorecards of one suite and the gate by the evaluator"
+}
