@@ -1,0 +1,12 @@
+{
+ "suite": "sealed_forward_2",
+ "observations": 42,
+ "batches": 10,
+ "largest difference from the stored metrics": 0.0,
+ "G": 0.4868294215085241,
+ "error by batches": 0.0983134508695974,
+ "error by observations": 0.0856657101786535,
+ "G over its error by batches": 4.951808905113634,
+ "G over its error by observations": 5.682897164959639,
+ "G over the larger error": 4.951808905113634
+}

@@ -1,0 +1,150 @@
+{
+ "logs": {
+  "build.log": {
+   "listed": [
+    "42",
+    "45"
+   ],
+   "trend_with": [
+    "790"
+   ],
+   "gain": [
+    "45",
+    "0.106",
+    "-0.531",
+    "25"
+   ],
+   "without_csi": [
+    "0"
+   ],
+   "table": [
+    "758801",
+    "42",
+    "365732",
+    "132581"
+   ]
+  },
+  "trees.log": {
+   "trees": [
+    "758801",
+    "42"
+   ]
+  },
+  "input_table.log": {
+   "searched": [
+    "45",
+    "0",
+    "0"
+   ],
+   "nothing": [
+    "nothing to repair"
+   ]
+  },
+  "cache.log": {
+   "cache": [
+    "758801",
+    "42",
+    "5000",
+    "5112",
+    "132581",
+    "109",
+    "123755",
+    "0"
+   ]
+  },
+  "add_states.log": {
+   "states": [
+    "7.8e-08"
+   ]
+  },
+  "template_rows.log": {
+   "template": [
+    "758801",
+    "0",
+    "0",
+    "45",
+    "0"
+   ],
+   "nothing": [
+    "no exposure differs from the template"
+   ]
+  },
+  "predict.log": {
+   "fits": [
+    "758801",
+    "4"
+   ],
+   "predictions": [
+    "758801",
+    "758801",
+    "42",
+    "42",
+    "96202"
+   ]
+  },
+  "commit.txt": [
+   "4ff8ff8d125cf16062b82b5af5265b4653872fd4"
+  ]
+ },
+ "split": 431308800.0,
+ "gain": {
+  "with_an_outlier": {
+   "before": {
+    "n": 0,
+    "flagged": 0
+   },
+   "from": {
+    "n": 45,
+    "flagged": 25
+   }
+  },
+  "with_five_or_more": {
+   "before": {
+    "n": 0,
+    "flagged": 0
+   },
+   "from": {
+    "n": 45,
+    "flagged": 0
+   }
+  }
+ },
+ "repairs": {
+  "exposures": {
+   "before": 0,
+   "from": 0
+  }
+ },
+ "pairing": {
+  "trees.parquet": {
+   "seconds": 758801,
+   "observations": {
+    "before": 0,
+    "from": 42
+   },
+   "usable_seconds": 365732,
+   "usable_without_prediction": 0
+  },
+  "predictions.parquet": {
+   "seconds": 758801,
+   "observations": {
+    "before": 0,
+    "from": 42
+   },
+   "usable_seconds": 365732,
+   "usable_without_prediction": 0
+  }
+ },
+ "floor": {
+  "D:\\NeuBacH\\sealed\\_root\\fwd2\\predictions.parquet": {
+   "observations_with_usable_time": 42,
+   "predicted_for_99_percent": 42,
+   "batches": 10
+  },
+  "D:\\NeuBacH\\sealed\\_root\\fwd2\\r1\\predictions.parquet": {
+   "observations_with_usable_time": 42,
+   "predicted_for_99_percent": 42,
+   "batches": 10
+  }
+ }
+}

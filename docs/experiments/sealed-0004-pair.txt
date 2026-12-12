@@ -1,0 +1,45 @@
+verdict: reject | errors: []
+  reason: 5 guarded metrics are worse: sealed_forward_2.trees.bias_26-100, sealed_forward_2.trees.bias_50-64, sealed_forward_2.trees.bias_64-73, sealed_forward_2.product_level.obs_beyond1_26-100, sealed_forward_2.product_level.lc_sigma_good
+  reason: control worse: sealed_forward_2.product.bias_26-100 by 0.175, allowed 0.16
+worse (5):
+  sealed_forward_2.trees.bias_26-100                      0.306 -> 0.5394  (worse by 0.233, paired error 0.0455, share worse 1.0)
+  sealed_forward_2.trees.bias_50-64                       1.399 -> 1.559  (worse by 0.16, paired error 0.0529, share worse 1.0)
+  sealed_forward_2.trees.bias_64-73                       0.9591 -> 1.095  (worse by 0.136, paired error 0.0435, share worse 1.0)
+  sealed_forward_2.product_level.obs_beyond1_26-100       8.696 -> 13.04  (worse by 4.35, paired error 4.0267, share worse 1.0)
+  sealed_forward_2.product_level.lc_sigma_good            0.7057 -> 0.795  (worse by 0.0893, paired error 0.0246, share worse 0.9966666666666667)
+better (31):
+  sealed_forward_2.trees.batch_26-100                     0.4818 -> 0.3663  (worse by -0.116, paired error 0.0495, share worse 0.013333333333333334)
+  sealed_forward_2.trees.sigma_26-100                     0.8088 -> 0.6918  (worse by -0.117, paired error 0.0385, share worse 0.0)
+  sealed_forward_2.trees.bias_27-35                       -1.009 -> -0.6035  (worse by -0.405, paired error 0.0494, share worse 0.0)
+  sealed_forward_2.trees.sigma_27-35                      1.034 -> 0.8771  (worse by -0.157, paired error 0.0505, share worse 0.0)
+  sealed_forward_2.trees.sigma_35-50                      0.8651 -> 0.7244  (worse by -0.141, paired error 0.0444, share worse 0.0)
+  sealed_forward_2.trees.sigma_50-64                      0.926 -> 0.8388  (worse by -0.0872, paired error 0.0374, share worse 0.01)
+  sealed_forward_2.trees.sigma_73-102                     0.7841 -> 0.6173  (worse by -0.167, paired error 0.0416, share worse 0.0)
+  sealed_forward_2.trees.sigma_102-154                    1.038 -> 0.8493  (worse by -0.189, paired error 0.0643, share worse 0.006666666666666667)
+  sealed_forward_2.trees.bias_154-258                     -1.394 -> -0.2706  (worse by -1.12, paired error 0.118, share worse 0.0)
+  sealed_forward_2.trees.sigma_154-258                    1.205 -> 1.038  (worse by -0.167, paired error 0.0642, share worse 0.016666666666666666)
+  sealed_forward_2.trees.shape_line                       0.3523 -> 0.273  (worse by -0.0793, paired error 0.0362, share worse 0.010135135135135136)
+  sealed_forward_2.trees.chi2_dof                         1.779 -> 1.481  (worse by -0.298, paired error 0.0188, share worse 0.0)
+  sealed_forward_2.trees.chi2_tail                        64.29 -> 38.1  (worse by -26.2, paired error 6.6839, share worse 0.0)
+  sealed_forward_2.product.bias_27-35                     -0.8709 -> -0.5974  (worse by -0.274, paired error 0.0504, share worse 0.0)
+  sealed_forward_2.product.sigma_50-64                    0.5354 -> 0.4689  (worse by -0.0665, paired error 0.0305, share worse 0.01)
+  sealed_forward_2.product.sigma_73-102                   0.6913 -> 0.5794  (worse by -0.112, paired error 0.0558, share worse 0.02)
+  sealed_forward_2.product.bias_102-154                   -0.6731 -> -0.06039  (worse by -0.613, paired error 0.1045, share worse 0.0)
+  sealed_forward_2.product.sigma_102-154                  0.8199 -> 0.629  (worse by -0.191, paired error 0.0617, share worse 0.0)
+  sealed_forward_2.product.bias_154-258                   -0.6689 -> -0.2136  (worse by -0.455, paired error 0.0774, share worse 0.0)
+  sealed_forward_2.product.sigma_154-258                  0.9008 -> 0.6865  (worse by -0.214, paired error 0.065, share worse 0.0)
+  sealed_forward_2.product.chi2_dof                       1.557 -> 1.353  (worse by -0.205, paired error 0.0266, share worse 0.0)
+  sealed_forward_2.product.chi2_tail                      47.62 -> 26.19  (worse by -21.4, paired error 6.5647, share worse 0.0)
+  sealed_forward_2.product_level.bias_26-100              0.5042 -> 0.4095  (worse by -0.0947, paired error 0.0418, share worse 0.0033333333333333335)
+  sealed_forward_2.product_level.bias_35-50               0.9609 -> 0.643  (worse by -0.318, paired error 0.0471, share worse 0.0)
+  sealed_forward_2.product_level.bias_50-64               1.064 -> 0.9198  (worse by -0.145, paired error 0.0484, share worse 0.0033333333333333335)
+  sealed_forward_2.product_level.sigma_50-64              0.4729 -> 0.3493  (worse by -0.124, paired error 0.0391, share worse 0.0)
+  sealed_forward_2.product_level.bias_64-73               0.9828 -> 0.8801  (worse by -0.103, paired error 0.0378, share worse 0.0033333333333333335)
+  sealed_forward_2.product_level.bias_154-258             -0.6689 -> -0.2136  (worse by -0.455, paired error 0.0774, share worse 0.0)
+  sealed_forward_2.product_level.sigma_154-258            0.9008 -> 0.6865  (worse by -0.214, paired error 0.065, share worse 0.0)
+  sealed_forward_2.product_level.chi2_dof                 1.522 -> 1.316  (worse by -0.206, paired error 0.0294, share worse 0.0)
+  sealed_forward_2.product_level.chi2_tail                42.86 -> 23.81  (worse by -19, paired error 7.0075, share worse 0.0)
+main rows:
+  sealed_forward_2.product.sigma_26-100         0.5712 -> 0.5037  worse by -0.0675 +/- 0.037; smallest worsening that would be flagged 0.0861; flagged: False
+  sealed_forward_2.product.chi2_dof             1.557 -> 1.353  worse by -0.205 +/- 0.0266; smallest worsening that would be flagged 0.0619; flagged: False
+  sealed_forward_2.product.sigma_64-73          0.5285 -> 0.4808  worse by -0.0477 +/- 0.0324; smallest worsening that would be flagged 0.0754; flagged: False
