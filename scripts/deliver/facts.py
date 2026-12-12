@@ -27,7 +27,19 @@ from pathlib import Path
 import numpy as np
 
 BANDS = ["27-35", "35-50", "50-64", "64-73", "73-102", "102-154", "154-258"]
-PERIODS = {"blank": "2017-11 至 2020-06（拟合期内，交叉预言）", "blank_new": "2020-07 至 2025-02（拟合期内，交叉预言）", "blank_raise": "2025-03 至 08（拟合之后，抬轨后，前向）"}
+PERIODS = {"blank": "2017-11 至 2020-06（拟合期内，交叉预言）", "blank_new": "2020-07 至 2025-08（拟合期内，交叉预言）", "sealed_forward_2": "2025-09 至 12（拟合之后，前向，封存的 42 次）"}
+SEALED = "sealed_forward_2"
+
+
+def summary_rows(card: Path, column: int) -> dict:
+    """Rows of a file written by scripts/harness/sealed_read.py card (summary numbers of two sealed runs; the sealed
+    scorecards themselves are not opened): key -> {value, se}; column 0 is the first run, 1 the second."""
+    out = {}
+    for line in card.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"(\S+)\s+(\S+) \+/- (\S+) \(n \d+\)\s+(\S+) \+/- (\S+) \(n \d+\)", line)
+        if m:
+            out[m.group(1)] = {"value": float(m.group(2 + 2 * column)), "se": float(m.group(3 + 2 * column))}
+    return out
 
 
 def stats(v: np.ndarray) -> dict:
@@ -55,14 +67,15 @@ def stated_level(directory: Path, obsid: str) -> tuple[float, float, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", type=Path, default=Path("D:/NeuBacH/runs/0056-xspec-form-reread"))
-    ap.add_argument("--forward", type=Path, default=Path("D:/NeuBacH/runs/raise-reference-unified"))
+    ap.add_argument("--run", type=Path, default=Path("D:/NeuBacH/runs/v1.1-baseline"))
+    ap.add_argument("--sealed-card", type=Path, default=Path("docs/experiments/sealed-0004-card.txt"), help="summary rows of sealed run 4: first column v1.0, second the update")
+    ap.add_argument("--sealed-batch", type=Path, default=Path("docs/experiments/sealed-0004-batch.json"))
     ap.add_argument("--official", type=Path, default=Path("out/report/stage_full/assess.json"))
     ap.add_argument("--direction", type=Path, default=Path("out/harness/level_offset/readings.json"))
     ap.add_argument("--out", type=Path, default=Path("docs/delivery"))
     a = ap.parse_args()
     (a.out / "figs").mkdir(parents=True, exist_ok=True)
-    cards = {"blank": a.run, "blank_new": a.run, "blank_raise": a.forward}
+    cards = {"blank": a.run, "blank_new": a.run}
     facts = {"sources": {k: str(v / "scorecard.json") for k, v in cards.items()}, "periods": {}, "single_observation": {}}
     levels = {}
     for name, run in cards.items():
@@ -94,6 +107,18 @@ def main() -> None:
                                                                           "beyond_2_sigma": float(100 * (np.abs(pull[m]) > 2).mean())}
                                                                     for tag, m in (("unflagged", ok & ~fl), ("flagged", ok & fl)) if m.any()}}
         levels[name] = (lv, fl)
+    keys = ("chi2_dof", "time_ratio", "flagged", "lc_z_good", "lc_z_added", "lc_sigma_good", "lc_sigma_added", "obs_p90_26-100", "obs_beyond1_26-100", "obs_worst_26-100", "obs_pull_26-100")
+    for tag, column in (("forward", 1), ("forward_v1.0", 0)):          # the sealed forward set: summary rows only
+        r = summary_rows(a.sealed_card, column)
+        block = {"label": PERIODS[SEALED], "source": str(a.sealed_card), "bias": {b: r.get(f"{SEALED}.product.bias_{b}") for b in ["26-100"] + BANDS},
+                 "sigma": {b: r.get(f"{SEALED}.product.sigma_{b}") for b in ["26-100"] + BANDS}, **{k: r.get(f"{SEALED}.product.{k}") for k in keys}}
+        if column == 1:
+            facts["periods"][SEALED] = block
+        else:
+            facts[tag] = block
+    facts["sources"][SEALED] = str(a.sealed_card)
+    if a.sealed_batch.exists():
+        facts["rule_A"] = json.loads(a.sealed_batch.read_text(encoding="utf-8"))
     if a.official.exists():
         o = json.loads(a.official.read_text(encoding="utf-8"))
         per = o["per_observation"]
@@ -111,7 +136,7 @@ def main() -> None:
     import matplotlib.pyplot as plt
     plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
     plt.rcParams["axes.unicode_minus"] = False
-    COL = {"blank": "#0B5CAD", "blank_new": "#15803D", "blank_raise": "#D97706"}
+    COL = {"blank": "#0B5CAD", "blank_new": "#15803D", SEALED: "#D97706"}
     clean = lambda q: [q.spines[s].set_visible(False) for s in ("top", "right")] and q.grid(color="#E5E7EB", lw=0.6) or q.set_axisbelow(True)   # noqa: E731
 
     fig, ax = plt.subplots(1, 2, figsize=(13.5, 4.2), gridspec_kw={"wspace": 0.25})
