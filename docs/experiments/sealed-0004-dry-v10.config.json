@@ -1,0 +1,17 @@
+{
+ "name": "rehearsal of the fourth sealed run on 26 development observations (released, from 2025-06-01), arm v10 (E:/NeuBacH/m2_allm1): the scorecard stage in the sealed form, no sealed flag, start cut at 2025-06-01 in place of 2025-09-01 (mentor review 25, section 4b)",
+ "model_root": "E:/NeuBacH/m2_allm1",
+ "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
+ "suites": {
+  "sealed_dry_forward_2": {
+   "kind": "blank",
+   "predictions": "E:/NeuBacH/dry57/work/predictions.parquet",
+   "table": "E:/NeuBacH/dry57/work/root/table.parquet",
+   "wide_band": "E:/NeuBacH/dry57/work/wide_band.parquet",
+   "reduced": "D:/NeuBacH/reduced_fwd25",
+   "injection": false,
+   "calibration_in_sample": false,
+   "starts": [423360000.0, null]
+  }
+ }
+}

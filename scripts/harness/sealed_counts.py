@@ -17,6 +17,10 @@ the forward suite; default 415411200 = 2025-03-01):
              unified model predicts their repaired seconds, the trees' file (made on the table before the repairs)
              flags them as faulty, so the two scorecards would hold other observations and the gate could not judge
              (found by the dry run of the scorecard stage). Printed: their number per suite, not their names.
+  floor      (always; --also <predictions.parquet> adds another arm's file) the observations with a prediction for at
+             least 99 % of their usable seconds, and the batches among them (starts chained within one day, the
+             scorecard's rule): the floor of docs/harness.md section 5 (20 observations, 6 batches) is applied to these
+             two numbers before the first sealed scorecard (mentor review 25).
 A log that ends in an error gives its last line. Mentor's sixth review, 2026-12-10 (H17).
 """
 import json
@@ -116,6 +120,21 @@ def files(work: Path, split: float, old_gain: Path | None) -> dict:
     return res
 
 
+def floor(work: Path, also) -> dict:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from neubach.eval.scorecard import batches
+
+    res = {}
+    for f in [work / "predictions.parquet"] + [Path(x) for x in also]:
+        t = pq.read_table(f, columns=["time", "obsid", "mask_wide", "p_00"]).to_pandas()
+        t = t[t.mask_wide.astype(bool)]
+        per = t.groupby(t.obsid.astype(str)).agg(start=("time", "min"), share=("p_00", lambda x: x.notna().mean()))
+        ok = per[per.share >= 0.99]
+        res[str(f)] = {"observations_with_usable_time": int(len(per)), "predicted_for_99_percent": int(len(ok)),
+                       "batches": int(batches(ok.start.to_numpy(float)).max() + 1) if len(ok) else 0}
+    return res
+
+
 def pair(work: Path, split: float, configs, out: Path) -> dict:
     rows = work / "inputs" / "rows.parquet"
     ids = sorted(pd.read_parquet(rows, columns=["exp_id"]).exp_id.astype(str).str[:11].unique()) if rows.exists() else []
@@ -137,6 +156,11 @@ def main():
         i = args.index("--pair")
         opt["--pair"] = args[i + 1:i + 4]
         del args[i:i + 4]
+    also = []
+    while "--also" in args:
+        i = args.index("--also")
+        also.append(args[i + 1])
+        del args[i:i + 2]
     for k in ("--split", "--old-gain", "--out"):
         if k in args:
             i = args.index(k)
@@ -144,6 +168,7 @@ def main():
             del args[i:i + 2]
     work, split = Path(args[0]), float(opt.get("--split", 415411200.0))
     res = {"logs": logs(work), "split": split} | files(work, split, Path(opt["--old-gain"]) if "--old-gain" in opt else None)
+    res["floor"] = floor(work, also)
     if "--pair" in opt:
         res["pair"] = pair(work, split, opt["--pair"][:2], Path(opt["--pair"][2]))
     print(json.dumps(res, indent=1))
