@@ -1,0 +1,179 @@
+{
+ "c1": {
+  "exposures_2025": 76,
+  "flagged_detector8": 6,
+  "flagged_deviation_percent": [
+   -40.6700944432059,
+   -48.07529388421272,
+   -47.981842710322994,
+   -37.80859531939406,
+   -48.96515654269695,
+   -38.295105474637836
+  ],
+  "jitter_percent": 0.14956623641213496,
+  "detector8_unflagged_within_30_days": {
+   "n": 58,
+   "mean_percent": 0.03573225230336875,
+   "error_percent": 0.026323405321503405
+  },
+  "other_detectors": {
+   "largest_abs_mean_over_error": 1.0134156217056085,
+   "means_percent": {
+    "0": -0.006,
+    "1": -0.021,
+    "2": -0.002,
+    "3": 0.005,
+    "4": -0.02,
+    "5": 0.015,
+    "6": -0.004,
+    "7": -0.003,
+    "9": 0.026,
+    "10": -0.005,
+    "11": -0.017,
+    "12": 0.005,
+    "13": -0.015,
+    "14": -0.003,
+    "15": -0.024,
+    "16": -0.012,
+    "17": 0.003
+   }
+  },
+  "verdict": "isolated"
+ },
+ "c2": {
+  "flagged_observations": 5,
+  "v1.0": {
+   "flagged_in_run": 5,
+   "64-73": {
+    "difference": 0.5961628958866768,
+    "error": 0.18362834060019279,
+    "moves": true
+   },
+   "slope_all": 0.41386765018047506,
+   "slope_without_flagged": 0.4108316847085292,
+   "flags_carry_the_trend": false,
+   "50-64": {
+    "difference": 0.09306251680483155,
+    "error": 0.3196586489753321,
+    "moves": false
+   }
+  },
+  "refit, cross-predicted": {
+   "flagged_in_run": 5,
+   "64-73": {
+    "difference": 0.4611391112964966,
+    "error": 0.34202611189153936,
+    "moves": false
+   },
+   "slope_all": 0.3604109894593463,
+   "slope_without_flagged": 0.36217750933449533,
+   "flags_carry_the_trend": false,
+   "50-64": {
+    "difference": 0.24403621278157345,
+    "error": 0.35828896728481346,
+    "moves": false
+   }
+  }
+ },
+ "c4": {
+  "v1.0": [
+   {
+    "month": 3,
+    "mean_days_since_2025-03-01": 6.909090909090909,
+    "bias_64-73": -1.5847466717338499,
+    "n": 11
+   },
+   {
+    "month": 4,
+    "mean_days_since_2025-03-01": 43.375,
+    "bias_64-73": -0.6644398250373662,
+    "n": 16
+   },
+   {
+    "month": 5,
+    "mean_days_since_2025-03-01": 79.125,
+    "bias_64-73": -0.2042238853565359,
+    "n": 8
+   },
+   {
+    "month": 6,
+    "mean_days_since_2025-03-01": 108.63636363636364,
+    "bias_64-73": 0.618079925411652,
+    "n": 11
+   },
+   {
+    "month": 7,
+    "mean_days_since_2025-03-01": 140.9,
+    "bias_64-73": 0.27230945231142556,
+    "n": 10
+   },
+   {
+    "month": 8,
+    "mean_days_since_2025-03-01": 177.8,
+    "bias_64-73": 0.29410364590432003,
+    "n": 5
+   }
+  ],
+  "refit, cross-predicted": [
+   {
+    "month": 3,
+    "mean_days_since_2025-03-01": 6.909090909090909,
+    "bias_64-73": -1.2607092967607425,
+    "n": 11
+   },
+   {
+    "month": 4,
+    "mean_days_since_2025-03-01": 43.375,
+    "bias_64-73": -0.5139445840953272,
+    "n": 16
+   },
+   {
+    "month": 5,
+    "mean_days_since_2025-03-01": 79.125,
+    "bias_64-73": -0.14503483924194205,
+    "n": 8
+   },
+   {
+    "month": 6,
+    "mean_days_since_2025-03-01": 108.63636363636364,
+    "bias_64-73": 0.8049817665543468,
+    "n": 11
+   },
+   {
+    "month": 7,
+    "mean_days_since_2025-03-01": 140.9,
+    "bias_64-73": 0.22491578900569742,
+    "n": 10
+   },
+   {
+    "month": 8,
+    "mean_days_since_2025-03-01": 177.8,
+    "bias_64-73": 0.351904031510597,
+    "n": 5
+   }
+  ]
+ },
+ "c3": {
+  "flagged_pairs_2024": 19,
+  "flagged_observations_2024": 5,
+  "observations_2024_in_run": 84,
+  "flagged_in_run": 5,
+  "64-73": {
+   "difference": NaN,
+   "error": NaN,
+   "moves": false
+  },
+  "50-64": {
+   "difference": NaN,
+   "error": NaN,
+   "moves": false
+  }
+ },
+ "verdict": {
+  "c1": "isolated",
+  "c2 flags move the residual": true,
+  "c2 flags carry the trend": false,
+  "c3 flags move the residual": false,
+  "outcome": "closed for the trend; stated only"
+ }
+}
