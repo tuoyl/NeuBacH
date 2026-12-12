@@ -99,10 +99,10 @@ try:
         nleft = len((asx or {}).get("left_out", {}).get("observations", []))
         T(s, 616, 328, 310, 194, [
             (f"单次观测仍有整条谱一起偏的水平误差：{asx['observations']} 次观测里 {100 * ul['share_beyond_1']:.0f}% 偏差超过 1%（官方 {100 * ol['share_beyond_1']:.0f}%），最差 {ul['largest']:.1f}%（官方 {ol['largest']:.1f}%）；新定的逐次观测验收未通过" if asx else "单次观测仍有整条谱一起偏的水平误差"),
-            ("原因未明，已有的不依赖源的信息都试过，这条线已停。" + (f"产品给出的水平误差是真的（1σ {min(stated):.2f}–{max(stated):.2f}%，实际/给出 {min(pulls):.2f}–{max(pulls):.2f}），第一版把它写成系统误差" if pulls else "第一版把它写成系统误差")),
-            (f"拟合期内谱形参数的误差约小五分之一（实际/给出 {M('blank.product.inject_fit.shape_pull'):.2f}、{M('blank_new.product.inject_fit.shape_pull'):.2f}，标准 0.85–1.15），原因未查明"),
+            ("原因未明，已有的不依赖源的信息都试过，这条线已停。" + (f"产品给出的水平误差是真的（1σ {min(stated):.2f}–{max(stated):.2f}%，实际/给出 {min(pulls):.2f}–{max(pulls):.2f}），写成系统误差" if pulls else "写成系统误差")),
+            (f"2017–2020 谱形参数的误差偏小（实际/给出 {M('blank.product.inject_fit.shape_pull'):.2f}、{M('blank_new.product.inject_fit.shape_pull'):.2f}，标准 0.85–1.15），原因未查明"),
             ("XSPEC 里要用产品带的表模型和先验拟合" + (f"；只用对角误差时流量偏差是给出误差的 {min(diag):.1f}–{max(diag):.1f} 倍" if diag else "")),
-            (f"{nleft} 次观测未进比较；" if nleft else "") + "2025-03 抬轨后 73 keV 以上给高 0.8–1.3%；拟合期之后给出的误差偏小（同一时期共有的偏移），产品带“未经验证”的说明"], size=10.5, color=WHITE, bullet=True, after=4)
+            (f"{nleft} 次观测未进比较；" if nleft else "") + "拟合期之后（2025-09 起）73 keV 以上回到 ±0.5% 内，但 50–73 keV 给低 0.7–0.8%，给出的误差未经验证；比较里本模型一侧是 v1.0 的产品"], size=10.5, color=WHITE, bullet=True, after=4)
         d.notes(s, src_note + "。" + ours_note + "；下排默认产品的数字来自基线评分卡 " + RUN + "。"
                 + (f" 有 {len(left)} 次观测（{', '.join(left)}）在官方好时间里有超过 1% 的时间被本模型的产品标记为不可用或没有预言，两个模型都不计入。" if left else ""))
 
