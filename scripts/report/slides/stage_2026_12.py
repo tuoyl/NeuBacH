@@ -8,8 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from deck import CYAN, DARK, INK, MUTED, NAVY, ORANGE, PALE, PILL, WHITE, Deck  # noqa: E402
 
 src, out, figs = sys.argv[1], sys.argv[2], sys.argv[3]
-RUN = "D:/NeuBacH/runs/0056-xspec-form-reread"
+RUN = "D:/NeuBacH/runs/v1.1-baseline"          # the development scorecard of v1.1 (harness/baseline.json)
 FACTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "delivery", "facts.json")
+SEALED_CARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "experiments", "sealed-0004-card.txt")
 work = os.path.splitext(out)[0] + ".work.pptx"
 shutil.copyfile(src, work)
 d = Deck(work)
@@ -22,7 +23,7 @@ def numbers(name):
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
 
 
-SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍；空天区单次观测的本底水平偏差由约1.9%降到0.7%；第一版已冻结，这一项写成系统误差；"),
+SUMMARY = [("HE新本底模型：", "可用时间约为官方好时间的2倍；空天区单次观测的本底水平偏差由约1.9%降到0.7%；v1.1已发布，封存的前向检验里73 keV以上的偏差回到±0.5%以内；"),
            ("方法：", "AI智能体在“登记假设—独立评分—质疑复核”闭环中自我迭代，两周55个实验。")]
 
 
@@ -153,13 +154,13 @@ try:
     # ---------------------------------------------------------------- after the fit, against the official model
     ar = numbers("assess_raise")
     if ar and fig("assess_raise"):
-        s = new("抬轨后（拟合期之外）对官方模型的比较")
+        s = new("v1.0 在抬轨后对官方模型的比较：半年更新的理由")
         d.picture(s, fig("assess_raise"), 24, 100, 640, 386)
         o, u, oh, uh = ar["official_low"], ar["ours_low"], ar["official_high"], ar["ours_high"]
         near = ar["observations_where_ours_is_nearer"]
         T(s, 24, 66, 912, 28, [[("单次观测本模型更近；", {}), ("100 keV 以上本模型给高约 1.2%，官方模型没有测到偏差", {"color": ORANGE, "bold": True})]], size=16)
         T(s, 680, 100, 256, 386, [
-            [(f"{ar['observations']} 次空天区观测，本模型没有见过", {"bold": True, "color": NAVY}), ("（拟合到 2025-02）；官方一侧是服务器 hpipeline 的输出", {})],
+            [(f"{ar['observations']} 次空天区观测，v1.0 没有见过", {"bold": True, "color": NAVY}), ("（拟合到 2025-02）；官方一侧是服务器 hpipeline 的输出", {})],
             [("26–100 keV 单次水平：", {"bold": True, "color": NAVY}), (f"弥散 {o['sd']:.1f}% → {u['sd']:.1f}%，{near['low']}/{ar['observations']} 次本模型更近", {})],
             [("100 keV 以上单次水平：", {"bold": True, "color": NAVY}), (f"均方根 {oh['rms']:.1f}% → {uh['rms']:.1f}%，{near['high']}/{ar['observations']} 次本模型更近", {})],
             [("官方模型更好的地方：", {"bold": True, "color": ORANGE}), (f"100 keV 以上的平均，官方 {oh['mean']:+.1f}%，本模型 {uh['mean']:+.1f}%（给高），给出的误差不覆盖；合并约 4 次以上观测时官方的平均更准", {})],
@@ -167,6 +168,36 @@ try:
         T(s, 24, 492, 912, 30, "要报的量在读到任何服务器输出之前写下；61 次里 52 次进比较（1 次没有官方好时间，4 次官方好时间不足 300 s 没有产品，4 次按同一规则对两个模型都排除）。残差 = 实测/模型 − 1。", size=10.5, color=MUTED)
         d.notes(s, "数字来自 docs/delivery/forward_official.json（scripts/report/stage_figures.py assess，官方一侧是服务器 hxmtsoft v2.07 的 hpipeline 输出）。26–100 keV 平均：官方 "
                 f"{o['mean']:+.2f}%，本模型 {u['mean']:+.2f}%；按 15 个批次间的弥散，平均值的误差约 0.41% 和 0.13%。52 次合并后的能谱在 26–100 keV 两者相当，100 keV 以上的差别来自本模型的水平。")
+
+    # ---------------------------------------------------------------- the half-yearly update
+    if fig("v11_forward"):
+        rows = {}
+        for ln in open(SEALED_CARD, encoding="utf-8"):
+            q = ln.split()
+            if len(q) >= 9 and q[0].startswith("sealed_forward_2.product."):
+                rows[q[0].split("product.")[1]] = (float(q[1]), float(q[6]))            # v1.0, v1.1 (summary rows of sealed run 4)
+        s = new("半年更新 v1.1：封存的前向检验")
+        T(s, 24, 66, 912, 28, [[("把抬轨后的半年放进拟合，在模型没见过的 2025-09 至 12 上检验：", {}), ("73 keV 以上回到 ±0.5% 以内，有代价", {"color": ORANGE, "bold": True})]], size=16)
+        d.picture(s, fig("v11_forward"), 24, 100, 912, 300)
+        b = lambda k: f"{rows['bias_' + k][0]:+.2f}% → {rows['bias_' + k][1]:+.2f}%"  # noqa: E731
+        T(s, 24, 408, 448, 112, [
+            [("得到的：", {"bold": True, "color": NAVY}), (f"73–102、102–154、154–258 keV 的平均偏差 {b('73-102')}、{b('102-154')}、{b('154-258')}；能谱 χ²/自由度 {rows['chi2_dof'][0]:.2f} → {rows['chi2_dof'][1]:.2f}", {})],
+            [("怎么检验的：", {"bold": True, "color": NAVY}), ("42 次空天区观测事先封存，判据先于读数写定，候选模型只读一次；拟合后 9 到 120 天，一个时期、一次变轨", {})]], size=12, color=INK, bullet=True, after=5)
+        T(s, 488, 408, 448, 112, [
+            [("付出的：", {"bold": True, "color": ORANGE}), (f"2025-03 之前的观测给出的流量误差大 {100 * (M('blank.product.inject_0.error') / 1.311 - 1):.1f}%，几项光变弥散大 3–7%；26–100 keV 平均 {b('26-100')}", {})],
+            [("没有治好的：", {"bold": True, "color": ORANGE}), (f"50–73 keV 两个版本都给低（v1.1：{rows['bias_50-64'][1]:+.2f}%、{rows['bias_64-73'][1]:+.2f}%），27–35 keV 给高；拟合期之后给出的误差仍未经验证", {})]], size=12, color=INK, bullet=True, after=5)
+        d.notes(s, "数字来自 docs/experiments/sealed-0004-card.txt（封存运行的汇总行；封存的评分卡不打开）和两个开发评分卡。闸门按规则给的是不通过；用户事先定的取舍规则 A（73 keV 以上成对的改善至少是其误差的三倍）满足，为 4.95 倍；用户 2026-12-12 决定发布。不作的声明：抬轨后的局限已经消除；拟合后 120 天以外；对源；机制。")
+    if fig("line_region_by_month"):
+        s = new("还不对的地方：64–73 keV 的线区在抬轨后逐月漂移")
+        T(s, 24, 66, 912, 28, [[("半年平均看不出来，按月看从给高 1.6% 变到给低 0.3–0.6%：", {}), ("两个版本都有，原因不明", {"color": ORANGE, "bold": True})]], size=16)
+        d.picture(s, fig("line_region_by_month"), 24, 100, 640, 386)
+        T(s, 680, 100, 256, 386, [
+            [("是什么：", {"bold": True, "color": NAVY}), ("64–73 keV（活化线区）的平均残差在 2025-03 抬轨后逐月上升，6 月前后变号", {})],
+            [("更新治不了它：", {"bold": True, "color": ORANGE}), ("放进拟合后交叉预言仍是同样的走势；2025-09 之后两个版本都给低 0.7–0.8%", {})],
+            [("查过的：", {"bold": True, "color": NAVY}), ("增益离群的测量（不带这个趋势）；一个滞后的剂量量（分辨不了）；2024-05 的一次剂量台阶（前向数据里没有重现）", {})],
+            [("怎么处理：", {"bold": True, "color": NAVY}), ("写明为已知局限，不给机制；线区的谱线分析按这个量级的系统误差读", {})]], size=12, color=INK, bullet=True, after=6)
+        d.notes(s, "读数和事先的登记在 docs/readings/2026-12-12-shared-structure*.json、-h31-line-lag*.json、-h32-line-step-2024*.json。抬轨后已释放的 61 次空天区观测，默认产品。")
+
 
     # ---------------------------------------------------------------- how the model is built
     s = new("现阶段怎么做的：一个统一的数据驱动模型")
@@ -258,12 +289,12 @@ try:
     d.notes(s, "数字来源：docs/experiments/LEDGER.md（55 个编号：15 accept、37 reject、另有基线、撤回、未评分各项）；docs/reviews（19 份导师复核）；*.skeptic.md 14 份、*.evaluator.md 48 份；git 自 2026-11-15 起 305 次提交；评分卡 286 个指标；单元测试 197 个。")
 
     # ---------------------------------------------------------------- limits and next stage
-    s = new("下阶段：第一版已冻结")
+    s = new("现状与下阶段：v1.1 已发布")
     T(s, 24, 66, 912, 28, [[("目标是任何新观测都能直接用的本底：", {}), ("水平对、谱形对、误差真实、在源上成立", {"color": ORANGE, "bold": True})]], size=16)
     level = f"（1σ {min(stated):.1f}–{max(stated):.1f}%）" if stated else ""
-    stages = [("已完成", "12 月 10–11 日", "第一版冻结（v1.0）", ["统一模型成为基线：一个模型覆盖 2017–2025 年", "一条命令从约化数据到本底产品，与评过的产品逐项相同", "亮硬源的修正进了交付路径；稀疏的观测列表、拟合期后 200 天以外有防护", "与服务器上 hpipeline 的真实输出逐次观测对比（124 次空天区）", "误差的 XSPEC 形式已采用：11 个带先验的成分，与协方差拟合等价，真 XSPEC 里核对三次", "抬轨后 52 次观测与 hpipeline 的前向比较"]),
-              ("带着结束的", "写明在交付说明里", "已知局限", ["单次观测的水平写成系统误差" + level + "；逐次观测的验收照实报未达到", "能谱拟合里谱形参数的误差约小五分之一", "拟合期之后：给出的误差未经验证；73 keV 以上给高，官方本底在那里没有测到偏差", "没有检验：与 LE、ME 的联合拟合；从 1L 开始的全流程；Crab 以外的硬源"]),
-              ("之后", "依赖外部条件", "水平的原因与扩展", ["单次观测水平的原因：已有的不依赖源的信息都试过，有新的（如粒子监测器流量）才重开", "抬轨后 73 keV 以上的前向水平：先读“官方本底/本模型”的时期平均能否量出偏移（不需要新的空天区）", "取得 2025-09 之后的空天区，建立新的前向封存集", "把同一套方法推广到 ME、LE（建议，待定）"])]
+    stages = [("已完成", "12 月 10–12 日", "v1.0 冻结，v1.1 发布", ["统一模型：一个模型覆盖 2017–2025 年；一条命令从约化数据到本底产品", "半年更新 v1.1：空天区拟合到 2025-08，对所有观测取代 v1.0", "封存的前向检验（2025-09 至 12，42 次，只读一次）：73 keV 以上回到 ±0.5% 以内", "与官方模型的比较全部用服务器 hpipeline 的真实输出"]),
+              ("带着发布的", "写明在交付说明里", "已知局限", ["单次观测的水平写成系统误差" + level + "；逐次观测的验收照实报未达到", "拟合期之后给出的误差未经验证（封存集上能谱 χ²/自由度 1.35）", "50–73 keV 给低 0.7–0.8%，27–35 keV 给高 0.6%，线区逐月漂移，原因不明", "更新的代价：2025-03 之前的观测给出的流量误差大 4.4%"]),
+              ("之后", "依赖外部条件", "下一次更新与扩展", ["每半年、或变轨后有了新的空天区时重拟合；这个封存集还剩一次读取", "单次观测水平的原因：有新的不依赖源的信息（如粒子监测器流量）才重开", "服务器上从 1L 数据的全流程、Crab 以外的硬源：未验证"])]
     x, w, g, y, h = 24, 296, 12, 104, 296
     for i, (tag, when, head, items) in enumerate(stages):
         xx = x + i * (w + g)
@@ -275,8 +306,8 @@ try:
         if i < 2:
             d.arrow(s, xx + w + 1, y + 26, xx + w + g - 1, y + 26)
     d.card(s, 24, 414, 912, 110, fill=DARK)
-    T(s, 40, 420, 880, 98, [[("需要团队支持的事项　", {"bold": True, "color": CYAN}), ("① 2025-09 之后的空天区数据（做独立的前向检验）；② 2017–2018 年连续工程数据（1T/1K）的读权限，用来补全早期剂量历史；③ 官方软件侧的对接方式：以独立工具发布，还是并入 hxmtsoft。", {})]], size=14, color=WHITE, spacing=1.2, anchor=3)
-    d.notes(s, "里程碑见 docs/roadmap.md：M1 结束（2026-12-10），M2 冻结第一版并交付（当前；用户 2026-12-11：逐次观测的六项标准不再是它的出口，水平写成系统误差），M3 依赖外部条件。单次观测水平这条线（L9）由导师第十二次复核停止。XSPEC 的读数：out/harness/xspec_form。ME、LE 的推广不在现有路线图里，是建议。")
+    T(s, 40, 420, 880, 98, [[("需要团队支持的事项　", {"bold": True, "color": CYAN}), ("① 之后每半年释放的空天区数据（做下一次更新和前向检验）；② 2017–2018 年连续工程数据（1T/1K）的读权限，用来补全早期剂量历史；③ 官方软件侧的对接方式：以独立工具发布，还是并入 hxmtsoft。", {})]], size=14, color=WHITE, spacing=1.2, anchor=3)
+    d.notes(s, "里程碑见 docs/roadmap.md。v1.1：实验卡 0057 和第 4 次封存运行（docs/experiments/sealed-0004-result.md），闸门不通过、用户事先定的取舍规则 A 满足，用户 2026-12-12 决定发布。单次观测水平这条线（L9）已停止。交付说明：docs/delivery/README.md。")
 
     # ---------------------------------------------------------------- the summary slide of the deck: its empty line
     last = d.pres.Slides(d.pres.Slides.Count)

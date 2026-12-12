@@ -1,11 +1,11 @@
 {
- "name": "0050: the unified model (E:/NeuBacH/m2_allm1, fits all, four seeds), baseline since 2026-12-10 by the user's decision after sealed run 3 (scored as 0052)",
- "model_root": "E:/NeuBacH/m2_allm1",
+ "name": "v1.1: the unified model refitted with blank sky to 2025-08 (E:/NeuBacH/m2_allr1_p08, fits all, four seeds), baseline since 2026-12-12 by the user's decision after sealed run 4 (card 0057: rule A met, gate reject, trade-off accepted by the user); v1.0 was E:/NeuBacH/m2_allm1",
+ "model_root": "E:/NeuBacH/m2_allr1_p08",
  "caldb": "D:/NeuBacH/caldb/CALDB2.08/data/hxmt/he",
  "suites": {
   "blank": {
    "kind": "blank",
-   "predictions": "E:/NeuBacH/m2_allm1/cross_live/test_predictions.parquet",
+   "predictions": "E:/NeuBacH/m2_allr1_p08/cross_live/test_predictions.parquet",
    "table": "D:/NeuBacH/y17_25r/table.parquet",
    "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
    "reduced": "D:/NeuBacH/reduced3",
@@ -19,7 +19,7 @@
   },
   "blank_new": {
    "kind": "blank",
-   "predictions": "E:/NeuBacH/m2_allm1/cross_live/test_predictions.parquet",
+   "predictions": "E:/NeuBacH/m2_allr1_p08/cross_live/test_predictions.parquet",
    "table": "D:/NeuBacH/y17_25r/table.parquet",
    "wide_band": "E:/NeuBacH/inputs_v1/wide_band.parquet",
    "reduced": "D:/NeuBacH/reduced3",
@@ -34,9 +34,9 @@
   "crab_tested": {
    "kind": "source",
    "epoch": "tested",
-   "predictions": "E:/NeuBacH/crab_m2allm1/predictions.parquet",
+   "predictions": "E:/NeuBacH/crab_m2allr1/predictions.parquet",
    "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
-   "wide_band": "E:/NeuBacH/crab_m2allm1/wide_band.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2allr1/wide_band.parquet",
    "starts": [
     184222859.0,
     297798359.0
@@ -45,9 +45,9 @@
   "crab_after": {
    "kind": "source",
    "epoch": "after",
-   "predictions": "E:/NeuBacH/crab_m2allm1/predictions.parquet",
+   "predictions": "E:/NeuBacH/crab_m2allr1/predictions.parquet",
    "seconds": "D:/NeuBacH/crab_frozen/seconds.parquet",
-   "wide_band": "E:/NeuBacH/crab_m2allm1/wide_band.parquet",
+   "wide_band": "E:/NeuBacH/crab_m2allr1/wide_band.parquet",
    "starts": [
     266262359.0,
     null
