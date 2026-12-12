@@ -1261,3 +1261,7 @@ A——如果封存集上 73 keV 以上相对 v1.0 的改善至少是其误差�
 - **第 6 步。** `harness/baseline.json` 是新根的配置（与 `docs/experiments/r1-root-check.config.json` 相同，只改了名字）；基线运行 `D:/NeuBacH/runs/v1.1-baseline`，286 个量与 `r1-root-check` 逐项相同（差 0）；`docs/state.md` 由它生成。决定：基线从 `0056-xspec-form-reread`（v1.0）换成 `v1.1-baseline`，依据是用户的决定，不是闸门（闸门对 0057 给的是不通过）。
 - **第 7 步。** `scripts/deliver/facts.py` 的前向一栏改为封存集 2025-09 至 12，只读 `docs/experiments/sealed-0004-card.txt` 的汇总行和 `sealed-0004-batch.json`，不打开封存的评分卡；`facts.json` 和图已重出。交付说明改为 v1.1：版本和截止、“得到的和付出的”、适用范围、前向一列、第 4 节第 2 条按导师第二十七、二十八次复核的“要说的”和“不作的声明”重写、v1.0 的抬轨后比较改标为 v1.0 的、v1.1 核对过什么。
 - **没有做的**：v1.1 的源修正没有在 Crab 上重做；与官方模型的 124 次比较没有用 v1.1 的产品重做；标签不推送；封存集不再读。
+
+## 2026-12-12 导师第三十一次复核；标签 `v1.1`
+
+`docs/reviews/2026-12-12-mentor-31.md`（原文）。交付改动和基线评分卡通过；要求的五处文字改动（交付说明两处、阶段报告三处）已照改，另按它的可选建议在阶段报告里写明 90% 分位没有变好。L11 在标签处关闭，第二轮作废；标签之后没有开着的线。标签 `v1.1` 打在本机，不推送（用户没有说要推标签）。基线：`D:/NeuBacH/runs/v1.1-baseline`，模型根 `E:/NeuBacH/m2_allr1_p08`；v1.0 的根 `E:/NeuBacH/m2_allm1` 和它的标签保留。PPT 第八稿 `out/report/NeuBacH_stage_report_v8.pptx`（不入库），阶段报告 `docs/report/2026-12-12-stage-report.md`。
