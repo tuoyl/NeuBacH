@@ -249,6 +249,20 @@ def seconds(a):
     return m[["obsid", "time", "obs", "official", "ours"]].assign(official_err=0.0, ours_sys=0.0), spec, (kev, mid, width, lo)
 
 
+TYPICAL_TAGS = ["两个模型差别较小的一次（下四分位）", "差别居中的一次（中位）", "差别较大的一次（上四分位）"]
+TYPICAL_RULE = ("of the observations with at least 2 ks of official good time, ranked by |level of the official background| - |level of ours| "
+                "(26-100 keV), those at the lower quartile, the median and the upper quartile of that difference")
+
+
+def typical(per):
+    """Three typical observations (the user, 2026-12-14: a few typical ones): TYPICAL_RULE. ``per``: obsid -> official,
+    ours (levels in per cent) and exposure_s."""
+    ids = [o for o in sorted(per) if per[o]["exposure_s"] >= 2000.0]
+    d = np.array([abs(per[o]["official"]) - abs(per[o]["ours"]) for o in ids])
+    order = np.argsort(d, kind="stable")
+    return [ids[order[int(round(q * (len(ids) - 1)))]] for q in (0.25, 0.5, 0.75)]
+
+
 MAP_STEP = 16      # s: hebkgmap gives the error of its light curve at the points of its map, 16 s apart, and interpolates between them
 
 
@@ -350,9 +364,27 @@ def curves_time(a):
     of ``product_in_gti.py --usable``). Observed counts are drawn for every second either side has; the two bars under
     the curves are the seconds each background covers. Nothing is fitted or averaged."""
     from astropy.io import fits
-    ex_ = json.loads(a.examples.read_text(encoding="utf-8"))["examples"]
-    pick = [ex_["median_of_ours"], ex_["worst_of_ours"], ex_["worst_of_official"]]
-    tag = {pick[0]: "本模型水平居中的一次", pick[1]: "本模型水平最差的一次", pick[2]: "官方模型水平最差的一次"}
+    if a.typical:                                       # the examples of the spectra figure (TYPICAL_RULE), with a residual panel
+        pick = json.loads((a.out / "spectra.json").read_text(encoding="utf-8"))["typical"]
+        tag = dict(zip(pick, TYPICAL_TAGS))
+    else:
+        ex_ = json.loads(a.examples.read_text(encoding="utf-8"))["examples"]
+        pick = [ex_["median_of_ours"], ex_["worst_of_ours"], ex_["worst_of_official"]]
+        tag = {pick[0]: "本模型水平居中的一次", pick[1]: "本模型水平最差的一次", pick[2]: "官方模型水平最差的一次"}
+
+    def residual(t, c, b, e, official, step=64):
+        """Observed / model - 1 in per cent in blocks of ``step`` s of consecutive seconds (shorter than half: dropped),
+        with the counting error and the error the model states in quadrature (as ``blocks``)."""
+        out = []
+        for g in np.split(np.arange(len(t)), np.flatnonzero(np.diff(t) > 1.5) + 1):
+            for k in range(0, len(g), step):
+                q = g[k:k + step]
+                if len(q) < step // 2:
+                    continue
+                C, B = c[q].sum(), b[q].sum()
+                em = e[q].mean() * len(q) / np.sqrt(max(len(q) / MAP_STEP, 1.0)) if official else e[q].sum()
+                out.append((t[q].mean(), 100 * (C / B - 1), 100 * np.sqrt(C + em ** 2) / B))
+        return np.array(out).T
 
     def broken(t, y):                                   # a line that stops where the seconds stop
         gap = np.flatnonzero(np.diff(t) > 1.5) + 1
@@ -362,19 +394,26 @@ def curves_time(a):
         cut = np.flatnonzero(np.diff(t) > 1.5) + 1
         return [(g[0], g[-1] - g[0] + 1.0) for g in np.split(t, cut) if len(g)]
 
-    fig, axes = plt.subplots(3, 1, figsize=(13.2, 5.5), gridspec_kw={"hspace": 0.62})
-    fig.subplots_adjust(left=0.055, right=0.855, top=0.93, bottom=0.095)
+    if a.typical:
+        fig = plt.figure(figsize=(13.2, 6.6))
+        gs = fig.add_gridspec(8, 1, height_ratios=[2, 1, 0.55, 2, 1, 0.55, 2, 1], hspace=0.08, left=0.055, right=0.855, top=0.935, bottom=0.08)
+        axes = [fig.add_subplot(gs[k]) for k in (0, 3, 6)]
+        lower = [fig.add_subplot(gs[k + 1], sharex=axes[n]) for n, k in enumerate((0, 3, 6))]
+    else:
+        fig, axes = plt.subplots(3, 1, figsize=(13.2, 5.5), gridspec_kw={"hspace": 0.62})
+        fig.subplots_adjust(left=0.055, right=0.855, top=0.93, bottom=0.095)
     numbers = {"what": "1 s points on the real time axis; observed counts where either side has them", "official": str(a.official), "ours": str(a.usable), "examples": {}}
     for j, (ax, o) in enumerate(zip(axes, pick)):
         lc = fits.getdata(a.usable / f"{o}_he_lc.fits", "LC_26_100")
         tu, cu, bu = np.asarray(lc["TIME"], float), np.asarray(lc["COUNTS"], float), np.asarray(lc["BKG"], float)
-        to, co, bo = [], [], []
+        to, co, bo, eo = [], [], [], []
         for e in sorted(d.parent for d in a.official.glob(f"{o}/*/DONE")):
             l, b = fits.getdata(product(e, "lc"), 1), fits.getdata(product(e, "bkg_lc"), 1)
-            to.append(np.asarray(l["TIME"], float)); co.append(np.asarray(l["COUNTS"], float)); bo.append(np.asarray(b["Rate"], float))
-        to, co, bo = np.concatenate(to), np.concatenate(co), np.concatenate(bo)
-        k = np.argsort(to); to, co, bo = to[k], co[k], bo[k]
-        k = np.argsort(tu); tu, cu, bu = tu[k], cu[k], bu[k]
+            to.append(np.asarray(l["TIME"], float)); co.append(np.asarray(l["COUNTS"], float)); bo.append(np.asarray(b["Rate"], float)); eo.append(np.asarray(b["Error"], float))
+        to, co, bo, eo = np.concatenate(to), np.concatenate(co), np.concatenate(bo), np.concatenate(eo)
+        k = np.argsort(to); to, co, bo, eo = to[k], co[k], bo[k], eo[k]
+        su = np.asarray(lc["BKG_SYS"], float)
+        k = np.argsort(tu); tu, cu, bu, su = tu[k], cu[k], bu[k], su[k]
         t0 = min(tu[0], to[0])
         x = lambda t: (t - t0) / 1e3                    # noqa: E731
         ax.plot(x(to), co, ".", ms=1.6, color=GREY, alpha=0.55, rasterized=True, zorder=1)
@@ -393,12 +432,28 @@ def curves_time(a):
         numbers["examples"][o] = {"official_good_s": int(len(to)), "usable_s": int(len(tu)), "ratio": float(len(tu) / len(to)), "span_s": float(max(tu[-1], to[-1]) - t0),
                                   "mean_official": float(100 * (co.sum() / bo.sum() - 1)), "mean_ours": float(100 * (cu.sum() / bu.sum() - 1))}
         ax.set_title(f"{o}，{tag[o]}", fontsize=10, loc="left", pad=3)
+        if a.typical:
+            lo2, top_ = lower[j], 3.0
+            for (t, c, b, e, off, col, name, dx) in ((to, co, bo, eo, True, OFF, "official", -6.0), (tu, cu, bu, su, False, OURS, "ours", 6.0)):
+                r = residual(t, c, b, e, off)
+                lo2.errorbar(x(r[0] + dx), r[1], r[2], fmt="o", ms=2.4, lw=0.8, color=col, zorder=3 if off else 4)
+                numbers["examples"][o][f"rms_64s_{name}"] = float(np.sqrt(np.mean(r[1] ** 2)))
+                numbers["examples"][o][f"chi2_64s_{name}"] = float(np.mean((r[1] / r[2]) ** 2))
+                top_ = max(top_, float(np.percentile(np.abs(r[1]) + r[2], 97)))
+            lo2.axhline(0, color="#16A34A", lw=0.9, zorder=2)
+            top_ = min(np.ceil(top_ + 0.5), 12.0)
+            lo2.set_ylim(-top_, top_)
+            lo2.set_ylabel("残差 (%)", fontsize=9)
+            lo2.tick_params(labelsize=9)
+            ex2 = numbers["examples"][o]
+            lo2.text(1.008, 0.5, f"64 s 残差均方根\n官方 {ex2['rms_64s_official']:.1f}%\n本模型 {ex2['rms_64s_ours']:.1f}%", transform=lo2.transAxes, va="center", ha="left", fontsize=9, color=INK)
+            plt.setp(ax.get_xticklabels(), visible=False)
         ax.set_xlim(-0.01 * x(max(tu[-1], to[-1])), 1.01 * x(max(tu[-1], to[-1])))
         ax.set_ylabel("计数率 (s$^{-1}$)")
         ax.tick_params(labelsize=9)
         if j == 0:
             ax.legend(loc="upper center", bbox_to_anchor=(0.62, 1.33), ncol=3, fontsize=9.5, frameon=False, handlelength=1.6, markerscale=5)
-    axes[-1].set_xlabel("从这次观测开始算起的时间 (ks)，真实时间轴，好时间不拼接")
+    (lower[-1] if a.typical else axes[-1]).set_xlabel("从这次观测开始算起的时间 (ks)，真实时间轴，好时间不拼接；上：1 s 一点；下：实测/模型 − 1，64 s 一点，误差含模型自带的误差")
     print(numbers["examples"])
     save(fig, a.out, "curves_time", numbers)
 
@@ -419,7 +474,17 @@ def spectra(a):
         tag = {pick[0]: "本模型水平居中的一次", pick[1]: "本模型水平最差的一次", pick[2]: "官方模型水平最差的一次"}
     else:
         tag = {}
-    fig, axes = plt.subplots(3, 3, figsize=(13.2, 6.1), gridspec_kw={"height_ratios": [2.0, 1, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
+    if a.typical:
+        per0 = {o: {"official": 100 * (spec[o]["obs"][lo].sum() / spec[o]["official"][lo].sum() - 1), "ours": 100 * (spec[o]["obs"][lo].sum() / spec[o]["ours"][lo].sum() - 1),
+                    "exposure_s": float(spec[o]["exposure"])} for o in ids}
+        pick = typical(per0)
+        tag = dict(zip(pick, TYPICAL_TAGS))
+    if a.typical:                                        # the spectrum and delchi only (the user, 2026-12-14)
+        fig, ax2 = plt.subplots(2, 3, figsize=(13.2, 5.6), gridspec_kw={"height_ratios": [1.7, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
+        hidden = plt.figure().subplots(1, 3)
+        axes = np.array([ax2[0], hidden, ax2[1]])
+    else:
+        fig, axes = plt.subplots(3, 3, figsize=(13.2, 6.1), gridspec_kw={"height_ratios": [2.0, 1, 1], "hspace": 0.07, "wspace": 0.2}, sharex="col")
     numbers = {**a.sample, "examples": {}, "errors": "data: counting; official: STAT_ERR of hebkgmap (statistics and its systematic term), channels of a bin in quadrature; ours: SYS_ERR of the product; in quadrature"}
     chi_of = lambda o, k: float(np.mean((spec[o]["obs"] - spec[o][k]) ** 2 / (spec[o]["obs"] + spec[o][f"{k}_err"] ** 2)))  # noqa: E731
     for j, o in enumerate(pick):
@@ -435,7 +500,17 @@ def spectra(a):
         bot.set_xticks([30, 50, 100, 200], ["30", "50", "100", "200"])
         bot.set_xlabel("能量 (keV)")
         rms = {k: float(np.sqrt(np.mean((100 * (ob / mo - 1)) ** 2))) for k, mo in (("official", of), ("ours", ou))}
-        numbers["examples"][o] = {"exposure_s": float(ex), **{f"rms_{k}": v for k, v in rms.items()}, **{f"chi2_{k}": v for k, v in chi.items()}}
+        numbers["examples"][o] = {"exposure_s": float(ex), **{f"rms_{k}": v for k, v in rms.items()}, **{f"chi2_{k}": v for k, v in chi.items()},
+                                  **{f"level_{k}": float(100 * (ob[lo].sum() / mo[lo].sum() - 1)) for k, mo in (("official", of), ("ours", ou))}}
+        if a.typical:
+            lv = numbers["examples"][o]
+            top.set_title(f"{o}，{ex / 1e3:.1f} ks，{tag[o].split('（')[0]}\n26–100 keV 水平偏差：官方 {lv['level_official']:+.1f}%，本模型 {lv['level_ours']:+.1f}%", fontsize=9.5, loc="left")
+            for ax_ in (top, mid_, bot):
+                ax_.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+            if j == 0:
+                top.set_ylabel("计数率 (s$^{-1}$ keV$^{-1}$)"); bot.set_ylabel("del：(实测 − 模型)/误差")
+                top.legend(loc="upper right", fontsize=9.5)
+            continue
         top.set_title(f"{o}，{ex / 1e3:.1f} ks{'，' + tag[o] if o in tag else ''}\n残差均方根 官方 {rms['official']:.1f}% 本模型 {rms['ours']:.1f}%｜$\\chi^2$/道 {chi['official']:.1f}，{chi['ours']:.1f}", fontsize=9.5, loc="left")
         for ax_ in (top, mid_, bot):
             ax_.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
@@ -471,6 +546,8 @@ def spectra(a):
     ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
     fig2.tight_layout()
     save(fig2, a.out, "levels", {k: numbers[k] for k in numbers if k not in ("examples", "per_observation")})
+    if a.typical:
+        numbers["typical"], numbers["typical_rule"] = pick, TYPICAL_RULE
     save(fig, a.out, "spectra", numbers)
 
 
@@ -573,6 +650,7 @@ def main():
     ap.add_argument("--product", type=Path, help="with --official: ours from the products of product_in_gti.py instead of the direct output")
     ap.add_argument("--flags", type=Path, default=Path("E:/NeuBacH/inputs_v1/cache_all_lcs2/meta.parquet"))
     ap.add_argument("--usable", type=Path, help="for curves_time: ours as the default product in its own usable time, 1 s (product_in_gti.py --usable)")
+    ap.add_argument("--typical", action="store_true", help="examples by TYPICAL_RULE instead of the frozen rule; spectra with delchi only, curves_time with a residual panel")
     ap.add_argument("--out", type=Path, default=Path("out/report/stage"))
     a = ap.parse_args()
     for name in a.names:
