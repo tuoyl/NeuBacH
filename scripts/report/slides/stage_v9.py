@@ -149,31 +149,49 @@ try:
     d.notes(s, "out/report/stage_v11/high_band_curves.json（scripts/report/high_band_curves.py）。26–100 keV 一栏与 curves.json 的数字一致（核对）。本模型在 102–258 keV 的光变不给误差，所以这里只比残差和计数涨落，不比残差/误差。")
 
     # ---------------------------------------------------------------- 5 how AI was used
-    s = new("AI 怎么用的：让它做实验，但不让它给自己打分")
-    T(s, 24, 66, 912, 28, [[("模型的每一处改动都当作一次实验：", {}), ("先写下判据，再运行，由另一个 AI 按判据判定", {"color": ORANGE, "bold": True})]], size=16)
-    steps = [("1", "先写下来，再动手", "每个想法先写清：改什么、为什么会变好、哪个数字要好多少、哪些数字不许变差。存档之后才允许运行"),
-             ("2", "换一个 AI 来打分", "它不参与实现，用同一套固定的检验（空天区上的 286 个数字）比较新旧模型，按事先写下的判据给出“采用”或“不采用”"),
-             ("3", "再换一个 AI 来挑毛病", "判为“采用”的结果，由它专门找“这个提升是假的”的理由；找不到才算数"),
-             ("4", "人只管三件事", "验收标准是什么；留作最终检验的数据什么时候打开；有得有失的时候选哪边")]
-    for i_, (k, a, b) in enumerate(steps):
-        yy = 104 + i_ * 98
-        d.card(s, 24, yy, 560, 88, fill=WHITE if i_ < 3 else PALE, shadow=(i_ < 3))
-        d.pill(s, 36, yy + 26, 36, 36, k, size=16)
-        T(s, 84, yy + 8, 490, 24, a, size=16, bold=True, color=NAVY)
-        T(s, 84, yy + 34, 490, 50, b, size=12.5, color=INK, spacing=1.1)
-    d.card(s, 600, 104, 336, 236, fill=WHITE)
-    T(s, 614, 112, 310, 24, "一个例子：第 54 号实验", size=15, bold=True, color=NAVY)
-    T(s, 614, 140, 310, 196, [
-        [("想法：", {"bold": True}), ("卫星抬轨后模型在高能段给高，把抬轨后头三个月的空天区放进拟合", {})],
-        [("事先写下的判据：", {"bold": True}), ("154–258 keV 的偏差要改善至少 1.0 个百分点", {})],
-        [("结果：", {"bold": True}), ("改善 0.90，差一点；另有 10 个不许变差的数字变差了", {})],
-        [("判定：", {"bold": True, "color": ORANGE}), ("不采用。结论照样存档，成为后面“每半年更新一次”方案的依据", {})]], size=12, color=INK, bullet=True, after=5, spacing=1.08)
-    d.card(s, 600, 352, 336, 138, fill=DARK)
-    T(s, 616, 360, 150, 60, [[("56", {"size": 44, "color": CYAN, "bold": True}), (" 个实验", {"size": 15, "color": WHITE, "bold": True})]], size=15, color=WHITE, anchor=3)
-    T(s, 772, 360, 156, 60, "两周多（2026-11-27 至 12-12），全部事先写下判据", size=11.5, color="C9D6EA", anchor=3, spacing=1.1)
-    T(s, 616, 424, 310, 60, [[("36", {"color": ORANGE, "bold": True, "size": 22}), (" 个被判“不采用”，", {}), ("14", {"color": CYAN, "bold": True, "size": 22}), (" 个被采用", {})], "多数想法没有通过：打分的一方是在把关，不是在报喜"], size=12.5, color=WHITE, after=4)
-    T(s, 24, 498, 912, 26, "每次实验的想法、判据、打分结果和复查意见都留在代码仓库里，可以逐条查。", size=12, color=MUTED)
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（56 个编号，36 个判为不采用、14 个采用，其余是基线、撤回和不能判定的）。例子：docs/experiments/0054-refit-with-raise.md（154–258 keV 改善 0.900，要求 1.0；102–154 keV 改善 0.725，要求 0.8）。“闸门”指按事先写下的判据自动判定的程序；“封存数据”指留作最终检验、平时不许读的观测。")
+    s = new("AI 怎么用的：带闸门的自我迭代闭环")
+    T(s, 24, 66, 912, 28, [[("AI 不只是写代码：", {}), ("提出假设、做实验、被独立地评判、再决定下一步", {"color": ORANGE, "bold": True})]], size=16)
+    steps = [("登记假设", "先写机制和判据\r再运行"), ("执行", "只写新目录\r基线不动"), ("独立评分", "另一个 agent\r按规则判定"), ("质疑复核", "专找“提升是假的”\r的理由"), ("记账", "通过或否决\r都留在账本")]
+    x0, w, g, y = 24, 110, 13, 112
+    for i, (a, b) in enumerate(steps):
+        x = x0 + i * (w + g)
+        d.pill(s, x, y, w, 32, a, size=14.5)
+        T(s, x, y + 38, w, 44, b, size=11.5, color=MUTED, align=2, spacing=1.1)
+        if i < len(steps) - 1:
+            d.arrow(s, x + w + 1, y + 16, x + w + g - 1, y + 16)
+    xr = x0 + 5 * w + 4 * g
+    yb = y + 98
+    for xa, ya, xb, yb_, head in ((xr - w / 2, y + 84, xr - w / 2, yb, False), (xr - w / 2, yb, x0 + w / 2, yb, False), (x0 + w / 2, yb, x0 + w / 2, y + 85, True)):
+        ln = s.Shapes.AddLine(xa, ya, xb, yb_)
+        ln.Line.ForeColor.RGB = int("317DED", 16)
+        ln.Line.Weight = 1.5
+        ln.Line.DashStyle = 4
+        if head:
+            ln.Line.EndArrowheadStyle = 2
+    T(s, x0 + 150, yb + 4, 300, 20, "每一轮的结论是下一轮的起点", size=12, color=ORANGE, align=2, bold=True)
+    keys = [("规则先于结果", "判据在实验前写定并提交，不能事后改规则翻案"),
+            ("角色分开", "执行者不给自己打分；导师 agent 管方向和预算，它的“停”有约束力"),
+            ("人管边界", "验收标准、封存数据何时打开、此长彼消时怎么选")]
+    for i, (a, b) in enumerate(keys):
+        yy = 262 + i * 88
+        d.card(s, 24, yy, 598, 78, fill=PALE if i != 2 else WHITE, shadow=(i == 2))
+        T(s, 40, yy + 8, 200, 62, a, size=19, bold=True, color=NAVY, anchor=3)
+        T(s, 232, yy + 8, 378, 62, b, size=14, color=INK, anchor=3, spacing=1.1)
+    d.card(s, 640, 104, 296, 420, fill=DARK)
+    T(s, 656, 116, 270, 22, "两周多（2026-11-27 至 12-12）", size=13, color="C9D6EA")
+    T(s, 656, 140, 270, 76, [[("56", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
+    T(s, 656, 220, 270, 22, "预先登记的实验", size=14, color=WHITE, bold=True)
+    T(s, 656, 250, 270, 44, [[("约三分之二", {"color": ORANGE, "bold": True, "size": 20}), (" 被闸门否决", {})]], size=13, color=WHITE)
+    ln = s.Shapes.AddLine(656, 304, 920, 304)
+    ln.Line.ForeColor.RGB = int("5A4A33", 16)
+    ln.Line.Weight = 0.75
+    yy = 318
+    for a, b in (("4", "个角色：执行、评估、质疑、导师"), ("31", "次导师复核（方向和预算）"), ("4", "次打开封存数据（均经人同意）")):
+        T(s, 656, yy, 56, 34, a, size=22, color=CYAN, bold=True, align=3, anchor=3)
+        T(s, 718, yy, 210, 34, b, size=12.5, color=WHITE, anchor=3)
+        yy += 44
+    T(s, 656, 462, 270, 50, "闸门在替人把关，而不是替 AI 报喜", size=14, color="C9D6EA", bold=True, anchor=3)
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（56 个编号，其中 36 个闸门否决、14 个通过，其余是基线、撤回和不能判定的）；docs/reviews（31 份导师复核）；封存运行 4 次（harness/sealed_log.jsonl）。")
 
     # ---------------------------------------------------------------- 6 the issued version and what comes next
     s = new("现阶段：v1.1 已发布；下一轮要解决的不足")
@@ -237,6 +255,39 @@ try:
                         lab.Font.Color.RGB = before.Characters(1, 1).Font.Color.RGB
                     break
             break
+
+    # ---------------------------------------------------------------- backup: errors, loss, inputs of the components
+    tr = num("training")["fits"]
+    s = d.slide(d.pres.Slides.Count + 1, "备份：误差、损失函数、三个成分的输入", lay)
+    cols = [(24, 300), (334, 300), (644, 292)]
+    for (x, w_), head in zip(cols, ("每个能道的误差怎么给", "损失函数与收敛", "三个成分各依赖什么输入")):
+        d.card(s, x, 70, w_, 454, fill=WHITE)
+        T(s, x + 12, 78, w_ - 24, 24, head, size=15, bold=True, color=NAVY)
+    x, w_ = cols[0]
+    T(s, x + 12, 108, w_ - 24, 410, [
+        [("只给系统误差：", {"bold": True}), ("本底文件的 STAT_ERR 为 0，SYS_ERR 是每道的相对误差（1σ）。观测计数的统计误差在源谱里，拟合时两者一起用", {})],
+        [("来源是实测：", {"bold": True}), ("每次空天区观测由没见过它的拟合预言，残差里超出计数涨落的部分就是模型的误差", {})],
+        [("形式是协方差：", {"bold": True}), ("大部分误差是很多道共有的，写成 11 个形状（水平、斜率、增益、各条线、联动）加每道独立的一部分。只用对角的 SYS_ERR 不够：流量的实际偏差会是给出误差的 2.6 倍", {})],
+        [("验证：", {"bold": True}), ("拟合期内能谱 χ²/自由度 0.98 和 0.97；拟合期之后 1.35，未经验证", {"color": ORANGE})],
+        [("光变：", {"bold": True}), ("每个能段一个相对系统误差（空天区实测），与计数误差平方相加", {})]], size=11.5, color=INK, bullet=True, after=6, spacing=1.08)
+    x, w_ = cols[1]
+    T(s, x + 12, 108, w_ - 24, 112, [
+        [("损失：", {"bold": True}), ("泊松似然。每秒每道 λ = 活时间 × 模型的率，损失 = λ − 实测计数 × ln λ，39 道、所有秒求和；没有正则项", {})],
+        [("优化：", {"bold": True}), ("Adam，学习率先升后降到零；固定 120 轮取最后一轮；四个随机种子，三折交叉", {})]], size=11.5, color=INK, bullet=True, after=5, spacing=1.08)
+    d.picture(s, fig("training"), x + 14, 200, w=w_ - 28)
+    worst, bestl = max(v["last_minus_lowest"] for v in tr.values()), min(v["last_minus_lowest"] for v in tr.values())
+    T(s, x + 12, 396, w_ - 24, 122, [[("收敛：", {"bold": True, "color": ORANGE}), (f"验证损失在第 {min(v['lowest_epoch'] for v in tr.values())}–{max(v['lowest_epoch'] for v in tr.values())} 轮最低，之后回升，到最后一轮比最低值高 {bestl:.1f}–{worst:.1f}"
+                                         f"（第一轮高 {tr['all']['first_minus_lowest']:.1f}）：有过拟合，种子之间差别大，一个种子最后比第一轮还差。不取最低一轮是因为它由噪声决定（实验 24），改用固定轮数加种子平均。尚未进一步处理", {})]], size=11, color=INK, spacing=1.08)
+    x, w_ = cols[2]
+    T(s, x + 12, 108, w_ - 24, 410, [
+        [("瞬时成分", {"bold": True, "color": NAVY})],
+        "轨道与指向 10 个量：截止刚度、经纬度、升降轨、指向对地球边缘的仰角、太阳角、是否日照、距上次和下次 SAA 的时间",
+        "监测量 27 个：反符合屏蔽、大事例、粒子监测器、CsI 各能段、盲探测器各能段；其中 15 个自己带活化，先用剂量状态扣掉活化部分再进入",
+        [("活化成分", {"bold": True, "color": NAVY})],
+        "只依赖 8 个剂量状态：粒子监测器的剂量按 0.6 小时到 1 年的寿命累积；权重非负",
+        [("常数成分", {"bold": True, "color": NAVY})],
+        "不依赖任何输入：每个能道一个非负常数"], size=11.5, color=INK, after=6, spacing=1.08)
+    d.notes(s, "模型：src/neubach/models/structured.py；拟合：scripts/m2/fit.py（--epochs 120 --last）；验证损失：模型根 fits/all*/log.json（scripts/report/training_curve.py）；误差：src/neubach/products/background.py 和 docs/delivery/README.md 第 3 节。")
 
     d.close(save_as=out)
 finally:
