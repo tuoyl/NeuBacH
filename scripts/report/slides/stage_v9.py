@@ -69,7 +69,6 @@ try:
         d.card(s, 24, y, 232, h, fill=WHITE)
         T(s, 34, y + 8, 214, 26, [[(a, {"bold": True, "color": NAVY}), ("　" + b, {"color": ORANGE, "bold": True, "size": 12.5})]], size=14.5)
         T(s, 34, y + 40, 214, 68, c, size=13.5, color=MUTED, spacing=1.15)
-        d.arrow(s, 260, y + h / 2, 286, y + h / 2)
     H = 3 * h + 24
     d.card(s, 290, y0, 486, H, fill=DARK)
     T(s, 306, y0 + 10, 456, 22, "每秒、每个能道（39 道，26–258 keV）的本底计数", size=13.5, color="C9D6EA")
@@ -78,13 +77,15 @@ try:
               "宇宙线和俘获粒子打在卫星上当场产生的本底。随地磁截止刚度和轨道位置变化；监测量以幂律进入，粒子环境变了（磁暴、轨道衰减或抬升），预言跟着实测走"),
              ("活化成分", "Σ w·剂量状态，w ≥ 0",
               "穿过 SAA 时探测器和卫星材料被质子活化，之后按各自寿命衰变（含 60–75 keV 的活化线）。用实测剂量的 8 个累积状态描述，从过 SAA 后几十分钟的衰减到逐年累积的长寿命成分"),
-             ("常数成分", "c ≥ 0", "不随轨道变的部分：视场内的宇宙 X 射线背景、探测器本征放射性")]
+             ("常数成分", "c ≥ 0，不用任何输入", "不随轨道变的部分：视场内的宇宙 X 射线背景、探测器本征放射性")]
     yy = y0 + 76
     for (a, b, c), hh in zip(comps, (104, 104, 62)):
         d.card(s, 302, yy, 462, hh - 6, fill="13294F", shadow=False)
         T(s, 312, yy + 5, 442, 22, [[(a + "　", {"color": CYAN, "bold": True}), (b, {"color": WHITE})]], size=13.5)
         T(s, 312, yy + 28, 442, hh - 36, c, size=12.5, color="C9D6EA", spacing=1.1)
         yy += hh
+    for i in range(3):                             # orbit and monitors feed the prompt part, the dose history the activation; the constant has no input
+        d.arrow(s, 258, y0 + i * (h + 12) + h / 2, 302, (y0 + 110, y0 + 140, y0 + 232)[i], color="3D8BFF", weight=2.25)
     d.arrow(s, 780, y0 + H / 2, 806, y0 + H / 2)
     d.card(s, 810, y0, 126, H, fill=WHITE)
     T(s, 818, y0 + 10, 112, 24, "输出", size=15, bold=True, color=NAVY)
