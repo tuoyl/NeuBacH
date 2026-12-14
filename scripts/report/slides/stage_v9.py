@@ -112,9 +112,7 @@ try:
     T(s, 726, 138, 200, 50, f"官方好时间 {srv['official_live_ks']:.0f} ks → 本模型可用时间 {srv['usable_ks']:.0f} ks（{srv['observations']} 次观测）", size=11, color=INK, spacing=1.1, anchor=3)
     d.picture(s, fig("time"), 618, 206, w=308)
     T(s, 622, 404, 300, 78, "2017–2025 年每年都在 2 倍左右；多出的时间里光变的误差同样真实", size=11.5, color=INK, spacing=1.1)
-    T(s, 24, 494, 912, 30, [[("光变（64 s 一点）里超出计数涨落的残差：", {"bold": True, "color": NAVY}),
-                             (f"官方 {po['beyond_noise_official']:.1f}% → 本模型 {po['beyond_noise_ours']:.1f}%（{po['blocks']} 个时间点）。", {}),
-                             ("官方模型的数字全部是服务器上 hxmtsoft v2.07 的 hpipeline 的真实输出，比较在官方好时间内做；本模型每次观测由没见过它的拟合预测。", {"color": MUTED})]], size=11.5, color=INK)
+    T(s, 24, 494, 912, 30, [[("官方模型的数字全部是服务器上 hxmtsoft v2.07 的 hpipeline 的真实输出，比较在官方好时间内做；本模型每次观测由没见过它的拟合预测。", {"color": MUTED})]], size=11.5, color=INK)
     d.notes(s, f"{n} 次空天区观测，{asx['years'][0]}–{asx['years'][-1]} 年，在官方好时间内：out/report/stage_v11/assess.json、curves.json、time.json（scripts/report/stage_figures.py）。"
                f"26–100 keV 官方模型平均 {ol['mean']:+.2f}%，本模型平均 {ul['mean']:+.2f}%；100–250 keV 官方 {oh['mean']:+.2f} ± {oh['error_of_mean']:.2f}%，本模型 {uh['mean']:+.2f} ± {uh['error_of_mean']:.2f}%（正号是模型给低）。102–154 和 154–258 keV 分开看：官方弥散 {asx['official_h1']['sd']:.1f}% 和 {asx['official_h2']['sd']:.1f}%，本模型 {asx['ours_h1']['sd']:.1f}% 和 {asx['ours_h2']['sd']:.1f}%。可用时间：有服务器输出的 {srv['observations']} 次观测；全部 {tm['observations']} 次空天区按本模型自己的好时间判据是 {tm['ratio_of_sums']:.2f} 倍。")
 
@@ -139,50 +137,43 @@ try:
     d.notes(s, "out/report/stage_v11/curves_time.json。官方：helcgen 的 1 s 光变和 hebkgmap 的本底光变，在 hpipeline 的好时间内；本模型：默认产品，在它自己的可用时间内。"
                + "；".join(f"{o}：官方好时间 {v['official_good_s'] / 1e3:.1f} ks，本模型可用时间 {v['usable_s'] / 1e3:.1f} ks" for o, v in ce.items()))
 
+    # ---------------------------------------------------------------- 4b light curves of all observations, both bands
+    hb = num("high_band_curves")
+    s = new("光变对比：全部观测，100 keV 以上也一样")
+    T(s, 24, 66, 912, 28, [[(f"{hb['observations']} 次空天区观测、官方好时间内的全部时间点（64 s 一点）：", {}), ("两个能段本模型的残差都窄一半以上", {"color": ORANGE, "bold": True})]], size=16)
+    d.picture(s, fig("high_band_curves"), 60, 100, w=840)
+    hi, lw = hb["high"], hb["check_26-100"]
+    T(s, 24, 440, 912, 86, [
+        [("超出计数涨落的残差：", {"bold": True, "color": NAVY}), (f"26–100 keV 官方 {lw['official']['beyond_counting']:.1f}% → 本模型 {lw['ours']['beyond_counting']:.1f}%；100–250 keV 官方 {hi['official']['beyond_counting']:.1f}% → 本模型 {hi['ours']['beyond_counting']:.1f}%。扣掉每次观测自己的平均后（只看观测内的变化）：100–250 keV {hi['official']['beyond_counting_inside']:.1f}% → {hi['ours']['beyond_counting_inside']:.1f}%", {})],
+        [("比较是怎么做的：", {"bold": True, "color": NAVY}), ("官方的 100–250 keV 是 hpipeline 两个能段光变之差；本模型在这一段关掉了“高能段联动”（默认产品用观测自身 154–258 keV 的计数跟随观测内的变化，拿它和同一段计数比不公平）。不关联动、只看 102–154 keV，本模型是 " + f"{hb['high_default_102-154']['ours']['beyond_counting']:.1f}%", {})]], size=11.5, color=INK, bullet=True, after=5, spacing=1.08)
+    d.notes(s, "out/report/stage_v11/high_band_curves.json（scripts/report/high_band_curves.py）。26–100 keV 一栏与 curves.json 的数字一致（核对）。本模型在 102–258 keV 的光变不给误差，所以这里只比残差和计数涨落，不比残差/误差。")
+
     # ---------------------------------------------------------------- 5 how AI was used
-    s = new("AI 怎么用的：带闸门的自我迭代闭环")
-    T(s, 24, 66, 912, 28, [[("AI 不只是写代码：", {}), ("提出假设、做实验、被独立地评判、再决定下一步", {"color": ORANGE, "bold": True})]], size=16)
-    steps = [("登记假设", "先写机制和判据\r再运行"), ("执行", "只写新目录\r基线不动"), ("独立评分", "另一个 agent\r按规则判定"), ("质疑复核", "专找“提升是假的”\r的理由"), ("记账", "通过或否决\r都留在账本")]
-    x0, w, g, y = 24, 110, 13, 112
-    for i, (a, b) in enumerate(steps):
-        x = x0 + i * (w + g)
-        d.pill(s, x, y, w, 32, a, size=14.5)
-        T(s, x, y + 38, w, 44, b, size=11.5, color=MUTED, align=2, spacing=1.1)
-        if i < len(steps) - 1:
-            d.arrow(s, x + w + 1, y + 16, x + w + g - 1, y + 16)
-    xr = x0 + 5 * w + 4 * g
-    yb = y + 98
-    for xa, ya, xb, yb_, head in ((xr - w / 2, y + 84, xr - w / 2, yb, False), (xr - w / 2, yb, x0 + w / 2, yb, False), (x0 + w / 2, yb, x0 + w / 2, y + 85, True)):
-        ln = s.Shapes.AddLine(xa, ya, xb, yb_)
-        ln.Line.ForeColor.RGB = int("317DED", 16)
-        ln.Line.Weight = 1.5
-        ln.Line.DashStyle = 4
-        if head:
-            ln.Line.EndArrowheadStyle = 2
-    T(s, x0 + 150, yb + 4, 300, 20, "每一轮的结论是下一轮的起点", size=12, color=ORANGE, align=2, bold=True)
-    keys = [("规则先于结果", "判据在实验前写定并提交，不能事后改规则翻案"),
-            ("角色分开", "执行者不给自己打分；导师 agent 管方向和预算，它的“停”有约束力"),
-            ("人管边界", "验收标准、封存数据何时打开、此长彼消时怎么选")]
-    for i, (a, b) in enumerate(keys):
-        yy = 262 + i * 88
-        d.card(s, 24, yy, 598, 78, fill=PALE if i != 2 else WHITE, shadow=(i == 2))
-        T(s, 40, yy + 8, 200, 62, a, size=19, bold=True, color=NAVY, anchor=3)
-        T(s, 232, yy + 8, 378, 62, b, size=14, color=INK, anchor=3, spacing=1.1)
-    d.card(s, 640, 104, 296, 420, fill=DARK)
-    T(s, 656, 116, 270, 22, "两周多（2026-11-27 至 12-12）", size=13, color="C9D6EA")
-    T(s, 656, 140, 270, 76, [[("56", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
-    T(s, 656, 220, 270, 22, "预先登记的实验", size=14, color=WHITE, bold=True)
-    T(s, 656, 250, 270, 44, [[("约三分之二", {"color": ORANGE, "bold": True, "size": 20}), (" 被闸门否决", {})]], size=13, color=WHITE)
-    ln = s.Shapes.AddLine(656, 304, 920, 304)
-    ln.Line.ForeColor.RGB = int("5A4A33", 16)
-    ln.Line.Weight = 0.75
-    yy = 318
-    for a, b in (("4", "个角色：执行、评估、质疑、导师"), ("31", "次导师复核（方向和预算）"), ("4", "次打开封存数据（均经人同意）")):
-        T(s, 656, yy, 56, 34, a, size=22, color=CYAN, bold=True, align=3, anchor=3)
-        T(s, 718, yy, 210, 34, b, size=12.5, color=WHITE, anchor=3)
-        yy += 44
-    T(s, 656, 462, 270, 50, "闸门在替人把关，而不是替 AI 报喜", size=14, color="C9D6EA", bold=True, anchor=3)
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（56 个编号，其中 36 个闸门否决、14 个通过，其余是基线、撤回和不能判定的）；docs/reviews（31 份导师复核）；封存运行 4 次（harness/sealed_log.jsonl）。")
+    s = new("AI 怎么用的：让它做实验，但不让它给自己打分")
+    T(s, 24, 66, 912, 28, [[("模型的每一处改动都当作一次实验：", {}), ("先写下判据，再运行，由另一个 AI 按判据判定", {"color": ORANGE, "bold": True})]], size=16)
+    steps = [("1", "先写下来，再动手", "每个想法先写清：改什么、为什么会变好、哪个数字要好多少、哪些数字不许变差。存档之后才允许运行"),
+             ("2", "换一个 AI 来打分", "它不参与实现，用同一套固定的检验（空天区上的 286 个数字）比较新旧模型，按事先写下的判据给出“采用”或“不采用”"),
+             ("3", "再换一个 AI 来挑毛病", "判为“采用”的结果，由它专门找“这个提升是假的”的理由；找不到才算数"),
+             ("4", "人只管三件事", "验收标准是什么；留作最终检验的数据什么时候打开；有得有失的时候选哪边")]
+    for i_, (k, a, b) in enumerate(steps):
+        yy = 104 + i_ * 98
+        d.card(s, 24, yy, 560, 88, fill=WHITE if i_ < 3 else PALE, shadow=(i_ < 3))
+        d.pill(s, 36, yy + 26, 36, 36, k, size=16)
+        T(s, 84, yy + 8, 490, 24, a, size=16, bold=True, color=NAVY)
+        T(s, 84, yy + 34, 490, 50, b, size=12.5, color=INK, spacing=1.1)
+    d.card(s, 600, 104, 336, 236, fill=WHITE)
+    T(s, 614, 112, 310, 24, "一个例子：第 54 号实验", size=15, bold=True, color=NAVY)
+    T(s, 614, 140, 310, 196, [
+        [("想法：", {"bold": True}), ("卫星抬轨后模型在高能段给高，把抬轨后头三个月的空天区放进拟合", {})],
+        [("事先写下的判据：", {"bold": True}), ("154–258 keV 的偏差要改善至少 1.0 个百分点", {})],
+        [("结果：", {"bold": True}), ("改善 0.90，差一点；另有 10 个不许变差的数字变差了", {})],
+        [("判定：", {"bold": True, "color": ORANGE}), ("不采用。结论照样存档，成为后面“每半年更新一次”方案的依据", {})]], size=12, color=INK, bullet=True, after=5, spacing=1.08)
+    d.card(s, 600, 352, 336, 138, fill=DARK)
+    T(s, 616, 360, 150, 60, [[("56", {"size": 44, "color": CYAN, "bold": True}), (" 个实验", {"size": 15, "color": WHITE, "bold": True})]], size=15, color=WHITE, anchor=3)
+    T(s, 772, 360, 156, 60, "两周多（2026-11-27 至 12-12），全部事先写下判据", size=11.5, color="C9D6EA", anchor=3, spacing=1.1)
+    T(s, 616, 424, 310, 60, [[("36", {"color": ORANGE, "bold": True, "size": 22}), (" 个被判“不采用”，", {}), ("14", {"color": CYAN, "bold": True, "size": 22}), (" 个被采用", {})], "多数想法没有通过：打分的一方是在把关，不是在报喜"], size=12.5, color=WHITE, after=4)
+    T(s, 24, 498, 912, 26, "每次实验的想法、判据、打分结果和复查意见都留在代码仓库里，可以逐条查。", size=12, color=MUTED)
+    d.notes(s, "数字来源：docs/experiments/LEDGER.md（56 个编号，36 个判为不采用、14 个采用，其余是基线、撤回和不能判定的）。例子：docs/experiments/0054-refit-with-raise.md（154–258 keV 改善 0.900，要求 1.0；102–154 keV 改善 0.725，要求 0.8）。“闸门”指按事先写下的判据自动判定的程序；“封存数据”指留作最终检验、平时不许读的观测。")
 
     # ---------------------------------------------------------------- 6 the issued version and what comes next
     s = new("现阶段：v1.1 已发布；下一轮要解决的不足")
