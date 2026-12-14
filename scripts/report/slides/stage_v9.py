@@ -150,48 +150,52 @@ try:
 
     # ---------------------------------------------------------------- 5 how AI was used
     s = new("AI 怎么用的：带闸门的自我迭代闭环")
-    T(s, 24, 66, 912, 28, [[("AI 不只是写代码：", {}), ("提出假设、做实验、被独立地评判、再决定下一步", {"color": ORANGE, "bold": True})]], size=16)
-    steps = [("登记假设", "先写机制和判据\r再运行"), ("执行", "只写新目录\r基线不动"), ("独立评分", "另一个 agent\r按规则判定"), ("质疑复核", "专找“提升是假的”\r的理由"), ("记账", "通过或否决\r都留在账本")]
-    x0, w, g, y = 24, 110, 13, 112
-    for i, (a, b) in enumerate(steps):
-        x = x0 + i * (w + g)
-        d.pill(s, x, y, w, 32, a, size=14.5)
-        T(s, x, y + 38, w, 44, b, size=11.5, color=MUTED, align=2, spacing=1.1)
-        if i < len(steps) - 1:
-            d.arrow(s, x + w + 1, y + 16, x + w + g - 1, y + 16)
-    xr = x0 + 5 * w + 4 * g
-    yb = y + 98
-    for xa, ya, xb, yb_, head in ((xr - w / 2, y + 84, xr - w / 2, yb, False), (xr - w / 2, yb, x0 + w / 2, yb, False), (x0 + w / 2, yb, x0 + w / 2, y + 85, True)):
+    T(s, 24, 66, 912, 28, [[("AI 不只是写代码：", {}), ("提出假设、做实验、被独立地评判、再决定下一步", {"color": ORANGE, "bold": True}), ("　下面是一次真实的实验（第 49、50 号）", {"color": MUTED, "size": 13})]], size=16)
+    steps = [("登记假设", "先写机制和判据，再运行",
+              [[("想法：", {"bold": True}), ("CsI 监测量是 17 个探测器之和，视场里的硬源会漏进去，模型把它当成粒子，有源时本底就给高了。在地球遮挡的边缘量出漏进多少，预言前扣掉", {})],
+               [("判据：", {"bold": True}), ("Crab 能谱的 χ² 改善 0.01 以上，且在 97.5% 的重采样里成立；空天区的四个量不许动", {})]]),
+             ("执行", "只写新目录，基线不动",
+              [[("不重新拟合，只改预言前的输入；空天区的预言与原来逐字节相同", {})]]),
+             ("独立评分", "另一个 agent 按规则判定",
+              [[("第 49 号：", {"bold": True}), ("χ² 改善 0.025，但只在 97.0% 的重采样里成立", {})],
+               [("判定：否决。", {"bold": True, "color": ORANGE}), ("差 0.5 个百分点也不破例", {})],
+               [("第 50 号：", {"bold": True}), ("查出漏计数的表量得不准、还用了评分用的观测；换成不参与评分的 8 次观测重量。98.3%，", {}), ("通过", {"bold": True, "color": NAVY})]]),
+             ("质疑复核", "专找“提升是假的”的理由",
+              [[("结论：有限的怀疑。", {"bold": True})],
+               [("机制成立：不经模型的独立检验里，154–258 keV 本底给高的量从 9% 降到 3%", {})],
+               [("但提升只来自一个源、2020-05 之前的 14 次观测", {})]]),
+             ("记账", "通过或否决都留在账本",
+              [[("第 50 号成为新的基线", {})],
+               [("复核指出的局限写进使用说明：Crab 以外的硬源，这项修正未验证", {})]])]
+    x0, w, g, y = 24, 172, 13, 102
+    for i_, (a, b, c) in enumerate(steps):
+        x = x0 + i_ * (w + g)
+        d.pill(s, x, y, w, 30, a, size=14.5)
+        T(s, x, y + 33, w, 18, b, size=10.5, color=MUTED, align=2)
+        d.card(s, x, y + 56, w, 232, fill=WHITE)
+        T(s, x + 8, y + 62, w - 16, 222, c, size=12.5, color=INK, after=7, spacing=1.1)
+        if i_ < len(steps) - 1:
+            d.arrow(s, x + w + 1, y + 15, x + w + g - 1, y + 15)
+    xr, yb = x0 + 5 * w + 4 * g, y + 300
+    for xa, ya, xb, yb_, head in ((xr - w / 2, y + 290, xr - w / 2, yb, False), (xr - w / 2, yb, x0 + w / 2, yb, False), (x0 + w / 2, yb, x0 + w / 2, y + 291, True)):
         ln = s.Shapes.AddLine(xa, ya, xb, yb_)
         ln.Line.ForeColor.RGB = int("317DED", 16)
         ln.Line.Weight = 1.5
         ln.Line.DashStyle = 4
         if head:
             ln.Line.EndArrowheadStyle = 2
-    T(s, x0 + 150, yb + 4, 300, 20, "每一轮的结论是下一轮的起点", size=12, color=ORANGE, align=2, bold=True)
-    keys = [("规则先于结果", "判据在实验前写定并提交，不能事后改规则翻案"),
-            ("角色分开", "执行者不给自己打分；导师 agent 管方向和预算，它的“停”有约束力"),
-            ("人管边界", "验收标准、封存数据何时打开、此长彼消时怎么选")]
-    for i, (a, b) in enumerate(keys):
-        yy = 262 + i * 88
-        d.card(s, 24, yy, 598, 78, fill=PALE if i != 2 else WHITE, shadow=(i == 2))
-        T(s, 40, yy + 8, 200, 62, a, size=19, bold=True, color=NAVY, anchor=3)
-        T(s, 232, yy + 8, 378, 62, b, size=14, color=INK, anchor=3, spacing=1.1)
-    d.card(s, 640, 104, 296, 420, fill=DARK)
-    T(s, 656, 116, 270, 22, "两周多（2026-11-27 至 12-12）", size=13, color="C9D6EA")
-    T(s, 656, 140, 270, 76, [[("56", {"size": 66, "color": CYAN, "bold": True}), (" 个", {"size": 20, "color": WHITE, "bold": True})]], size=20, color=WHITE)
-    T(s, 656, 220, 270, 22, "预先登记的实验", size=14, color=WHITE, bold=True)
-    T(s, 656, 250, 270, 44, [[("约三分之二", {"color": ORANGE, "bold": True, "size": 20}), (" 被闸门否决", {})]], size=13, color=WHITE)
-    ln = s.Shapes.AddLine(656, 304, 920, 304)
-    ln.Line.ForeColor.RGB = int("5A4A33", 16)
-    ln.Line.Weight = 0.75
-    yy = 318
-    for a, b in (("4", "个角色：执行、评估、质疑、导师"), ("31", "次导师复核（方向和预算）"), ("4", "次打开封存数据（均经人同意）")):
-        T(s, 656, yy, 56, 34, a, size=22, color=CYAN, bold=True, align=3, anchor=3)
-        T(s, 718, yy, 210, 34, b, size=12.5, color=WHITE, anchor=3)
-        yy += 44
-    T(s, 656, 462, 270, 50, "闸门在替人把关，而不是替 AI 报喜", size=14, color="C9D6EA", bold=True, anchor=3)
-    d.notes(s, "数字来源：docs/experiments/LEDGER.md（56 个编号，其中 36 个闸门否决、14 个通过，其余是基线、撤回和不能判定的）；docs/reviews（31 份导师复核）；封存运行 4 次（harness/sealed_log.jsonl）。")
+    T(s, x0 + 306, yb + 3, 300, 18, "每一轮的结论是下一轮的起点", size=11.5, color=ORANGE, align=2, bold=True)
+    keys = [("规则先于结果", "判据在实验前写定，不能事后改规则翻案"), ("角色分开", "执行者不给自己打分；导师 agent 管方向，它的“停”有约束力"), ("人管边界", "验收标准、封存数据何时打开、此长彼消时怎么选")]
+    for i_, (a, b) in enumerate(keys):
+        x = 24 + i_ * 308
+        d.card(s, x, 428, 296, 46, fill=PALE, shadow=False)
+        T(s, x + 10, 430, 92, 42, a, size=12.5, bold=True, color=NAVY, anchor=3)
+        T(s, x + 102, 430, 188, 42, b, size=10.5, color=INK, anchor=3, spacing=1.05)
+    d.card(s, 24, 482, 912, 42, fill=DARK, shadow=False)
+    T(s, 40, 484, 880, 38, [[("两周多：", {"color": "C9D6EA"}), ("56", {"color": CYAN, "bold": True, "size": 20}), (" 个预先登记的实验，约三分之二被闸门否决　", {}), ("31", {"color": CYAN, "bold": True, "size": 20}), (" 次导师复核　", {}),
+                             ("4", {"color": CYAN, "bold": True, "size": 20}), (" 次打开封存数据（均经人同意）　", {}), ("闸门在替人把关，而不是替 AI 报喜", {"color": ORANGE, "bold": True})]], size=12, color=WHITE, anchor=3)
+    d.notes(s, "例子：docs/experiments/0049-source-out-of-csi.md（闸门不通过：改善 0.0248，97.0% 的重采样，要求 97.5%）和 0050-source-out-of-csi-v2.md（通过：1.2486 → 1.2050，98.3%），复核 0050-source-out-of-csi-v2.skeptic.md（154–258 keV 净计数率对临边台阶 −9.3% → −2.9%）。"
+               "这次实验的判据用的是 Crab 的能谱，是当时的规则；此后评价模型只看空天区，Crab 只作不经响应的保护量。统计数字：docs/experiments/LEDGER.md、docs/reviews、harness/sealed_log.jsonl。")
 
     # ---------------------------------------------------------------- 6 the issued version and what comes next
     s = new("现阶段：v1.1 已发布；下一轮要解决的不足")
@@ -272,11 +276,12 @@ try:
         [("光变：", {"bold": True}), ("每个能段一个相对系统误差（空天区实测），与计数误差平方相加", {})]], size=11.5, color=INK, bullet=True, after=6, spacing=1.08)
     x, w_ = cols[1]
     T(s, x + 12, 108, w_ - 24, 112, [
-        [("损失：", {"bold": True}), ("泊松似然。每秒每道 λ = 活时间 × 模型的率，损失 = λ − 实测计数 × ln λ，39 道、所有秒求和；没有正则项", {})],
-        [("优化：", {"bold": True}), ("Adam，学习率先升后降到零；固定 120 轮取最后一轮；四个随机种子，三折交叉", {})]], size=11.5, color=INK, bullet=True, after=5, spacing=1.08)
-    d.picture(s, fig("training"), x + 14, 200, w=w_ - 28)
+        [("损失：", {"bold": True}), ("泊松似然。每秒每道的期望计数 λ =（这一秒的活时间）×（模型预言的计数率）；损失 = λ − 实测计数 × ln λ，39 道、所有秒求和；没有正则项", {})],
+        [("优化：", {"bold": True}), ("Adam，学习率先升后降到零；固定 120 轮，取最后一轮，不是损失最低的一轮", {})],
+        [("四个种子：", {"bold": True}), ("同样的数据和设置，只换随机数（网络初值、分批顺序）拟合四次，预言取四次的平均", {})]], size=11, color=INK, bullet=True, after=4, spacing=1.06)
+    d.picture(s, fig("training"), x + 34, 236, w=w_ - 68)
     worst, bestl = max(v["last_minus_lowest"] for v in tr.values()), min(v["last_minus_lowest"] for v in tr.values())
-    T(s, x + 12, 396, w_ - 24, 122, [[("收敛：", {"bold": True, "color": ORANGE}), (f"验证损失在第 {min(v['lowest_epoch'] for v in tr.values())}–{max(v['lowest_epoch'] for v in tr.values())} 轮最低，之后回升，到最后一轮比最低值高 {bestl:.1f}–{worst:.1f}"
+    T(s, x + 12, 400, w_ - 24, 120, [[("收敛：", {"bold": True, "color": ORANGE}), (f"验证损失在第 {min(v['lowest_epoch'] for v in tr.values())}–{max(v['lowest_epoch'] for v in tr.values())} 轮最低，之后回升，到最后一轮比最低值高 {bestl:.1f}–{worst:.1f}"
                                          f"（第一轮高 {tr['all']['first_minus_lowest']:.1f}）：有过拟合，种子之间差别大，一个种子最后比第一轮还差。不取最低一轮是因为它由噪声决定（实验 24），改用固定轮数加种子平均。尚未进一步处理", {})]], size=11, color=INK, spacing=1.08)
     x, w_ = cols[2]
     T(s, x + 12, 108, w_ - 24, 410, [
