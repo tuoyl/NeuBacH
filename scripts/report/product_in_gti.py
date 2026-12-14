@@ -37,8 +37,18 @@ def main():
     ap.add_argument("--tie", default="changes", choices=["off", "changes", "level"], help="changes: the default product; level: the high band of the observation sets the level too")
     ap.add_argument("--usable", action="store_true", help="the product as the user gets it: its own usable time, not the official good time (for the light curves on a real time axis)")
     ap.add_argument("--only", nargs="+", help="these observations only")
+    ap.add_argument("--high-band", action="store_true", help="add the light-curve band 102-258 keV (bins 21-38) for a comparison; no error is stated for it. "
+                    "Use it with --tie off: the tie follows the counts of 154-258 keV of the observation itself, so a tied background is not independent of them")
     ap.add_argument("--suite", default="blank", help="the suite of the configuration whose predictions are used (blank_raise: the observations after the fit)")
     a = ap.parse_args()
+    if a.high_band:                                  # a band for this comparison only: the products of the delivery do not have it
+        from neubach.products import lightcurve as LC
+        LC.BANDS["102-258"] = (21, 39)
+        stated = PB.lightcurve_sys
+        def with_band(*args, **kw):
+            sys_ = stated(*args, **kw)
+            return None if sys_ is None else {k: dict(v) | {"102-258": 0.0} for k, v in sys_.items()}
+        PB.lightcurve_sys = with_band
     if a.out.exists() and any(a.out.iterdir()):
         raise SystemExit(f"{a.out} exists and is not empty: give a new directory")
     cfg = json.loads(a.config.read_text(encoding="utf-8"))
