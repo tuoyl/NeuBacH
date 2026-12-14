@@ -640,6 +640,31 @@ def assess(a):
     print(num.get("ours_by_occultation")); print(num["by_year"])
 
 
+def level_bands(a):
+    """The level of each observation in the two bands of assess.json (26-100 and 100-250 keV), the official background
+    and ours side by side: the numbers are those of assess, this is only their figure."""
+    A = json.loads((a.out / "assess.json").read_text(encoding="utf-8"))
+    per = A["per_observation"]
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 3.9), sharey=True, gridspec_kw={"wspace": 0.06})
+    edges = np.arange(-5.5, 5.51, 1.0)
+    for ax, band, label in zip(axes, ("low", "high"), ("26–100 keV", "100–250 keV")):
+        for k, (who, col, name) in enumerate((("official", OFF, "官方模型"), ("ours", OURS, "本模型"))):
+            v = np.clip([per[o][f"{who}_{band}"] for o in per], -5.4, 5.4)
+            h, _ = np.histogram(v, edges)
+            st = A[f"{who}_{band}"]
+            ax.bar(edges[:-1] + 0.5 - 0.21 + 0.42 * k, h, 0.4, color=col,
+                   label=f"{name}：弥散 {st['sd']:.1f}%，超过 1% 的 {100 * st['share_beyond_1']:.0f}%，平均 {st['mean']:+.1f}%")
+        ax.axvline(0, color=INK, lw=0.8)
+        ax.set_title(label, fontsize=12, loc="left")
+        ax.set_xlabel("每次观测的水平偏差：实测/模型 − 1 (%)")
+        ax.legend(loc="upper left", fontsize=9.5, frameon=False)
+        for sp_ in ("top", "right"):
+            ax.spines[sp_].set_visible(False)
+    axes[0].set_ylabel("观测数")
+    axes[0].set_ylim(0, 1.3 * axes[0].get_ylim()[1])
+    save(fig, a.out, "level_bands", {k: A[k] for k in ("observations", "years", "bands", "official_low", "ours_low", "official_high", "ours_high", "observations_where_ours_is_nearer")})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--predictions", type=Path, default=Path("E:/NeuBacH/m2_allm1/cross_live/test_predictions.parquet"))

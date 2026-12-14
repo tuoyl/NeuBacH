@@ -93,26 +93,30 @@ try:
     d.notes(s, "模型：src/neubach/models/structured.py；发布的模型根见 harness/baseline.json。10 个几何量、27 个监测量、8 个剂量状态、39 个能道。")
 
     # ---------------------------------------------------------------- 2 better than the official model
-    s = new("比官方模型好吗：水平更准，可用时间 2 倍")
+    s = new("比官方模型好吗：单次观测更准，可用时间 2 倍")
     T(s, 24, 66, 912, 28, [[("空天区的真值已知（观测到的就是本底）：", {}), ("两个模型放在同样的观测上，和实测直接比", {"color": ORANGE, "bold": True})]], size=16)
-    arrow = lambda a, b, u="%": [[(f"{a}{u}", {"color": ORANGE}), (" → ", {"color": MUTED, "size": 20}), (f"{b}{u}", {"color": NAVY})]]  # noqa: E731
-    for k, (x, head, big, sub, picture) in enumerate((
-            (24, "改进一　单次观测的本底水平（26–100 keV）", arrow(f"{ol['sd']:.1f}", f"{ul['sd']:.1f}"),
-             f"每次观测整体偏差的弥散，官方 → 本模型；偏差超过 1% 的观测 {100 * ol['share_beyond_1']:.0f}% → {100 * ul['share_beyond_1']:.0f}%；"
-             f"{n} 次里 {asx['observations_where_ours_is_nearer']['low']} 次本模型更接近实测", "levels"),
-            (486, "改进二　可用时间", [[("×", {"size": 26}), (f"{srv['ratio']:.1f}", {"color": NAVY})]],
-             f"官方好时间 {srv['official_live_ks']:.0f} ks → 本模型可用时间 {srv['usable_ks']:.0f} ks（{srv['observations']} 次观测）；"
-             f"多出的时间里光变误差同样真实；2017–2025 年每年都在 2 倍左右", "time"))):
-        d.card(s, x, 104, 450, 384, fill=WHITE)
-        T(s, x + 14, 112, 422, 24, head, size=14.5, bold=True, color=NAVY)
-        T(s, x + 14, 138, 222, 56, big, size=30, color=NAVY, bold=True, anchor=3)
-        T(s, x + 240, 140, 200, 56, sub, size=11.5, color=INK, spacing=1.1, anchor=3)
-        d.picture(s, fig(picture), x + 30, 200, h=280) if picture == "levels" else d.picture(s, fig(picture), x + 14, 208, w=422)
+    oh, uh = asx["official_high"], asx["ours_high"]
+    near = asx["observations_where_ours_is_nearer"]
+    pair = lambda a, b: [[(f"{a:.1f}%", {"color": ORANGE}), (" → ", {"color": MUTED, "size": 18}), (f"{b:.1f}%", {"color": NAVY})]]  # noqa: E731
+    d.card(s, 24, 104, 572, 384, fill=WHITE)
+    T(s, 38, 112, 544, 24, "改进一　单次观测的本底水平：弥散，官方 → 本模型", size=14.5, bold=True, color=NAVY)
+    for x, band, o_, u_, nn in ((38, "26–100 keV", ol, ul, near["low"]), (318, "100–250 keV", oh, uh, near["high"])):
+        T(s, x, 138, 100, 40, band, size=11.5, color=MUTED, bold=True, anchor=3)
+        T(s, x + 92, 138, 180, 40, pair(o_["sd"], u_["sd"]), size=26, color=NAVY, bold=True, anchor=3)
+        T(s, x, 178, 272, 18, f"超过 1% 的观测 {100 * o_['share_beyond_1']:.0f}% → {100 * u_['share_beyond_1']:.0f}%；{n} 次里 {nn} 次本模型更近", size=10, color=INK)
+    d.picture(s, fig("level_bands"), 34, 200, w=552)
+    T(s, 38, 426, 544, 56, [[("官方模型本身不差：", {"bold": True, "color": NAVY}), (f"全体平均接近无偏（26–100 keV {abs(ol['mean']):.1f}%，100–250 keV {oh['mean']:+.1f} ± {oh['error_of_mean']:.1f}%），自带的误差若看作各道共有，与实际偏差相符。差别在单次观测：它的水平弥散约 2%，本模型不到 1%；100 keV 以上本模型的弥散略大于低能段。", {})]], size=11, color=INK, spacing=1.08)
+    d.card(s, 608, 104, 328, 384, fill=WHITE)
+    T(s, 622, 112, 300, 24, "改进二　可用时间", size=14.5, bold=True, color=NAVY)
+    T(s, 622, 138, 110, 50, [[("×", {"size": 22}), (f"{srv['ratio']:.1f}", {"color": NAVY})]], size=30, color=NAVY, bold=True, anchor=3)
+    T(s, 726, 138, 200, 50, f"官方好时间 {srv['official_live_ks']:.0f} ks → 本模型可用时间 {srv['usable_ks']:.0f} ks（{srv['observations']} 次观测）", size=11, color=INK, spacing=1.1, anchor=3)
+    d.picture(s, fig("time"), 618, 206, w=308)
+    T(s, 622, 404, 300, 78, "2017–2025 年每年都在 2 倍左右；多出的时间里光变的误差同样真实", size=11.5, color=INK, spacing=1.1)
     T(s, 24, 494, 912, 30, [[("光变（64 s 一点）里超出计数涨落的残差：", {"bold": True, "color": NAVY}),
                              (f"官方 {po['beyond_noise_official']:.1f}% → 本模型 {po['beyond_noise_ours']:.1f}%（{po['blocks']} 个时间点）。", {}),
                              ("官方模型的数字全部是服务器上 hxmtsoft v2.07 的 hpipeline 的真实输出，比较在官方好时间内做；本模型每次观测由没见过它的拟合预测。", {"color": MUTED})]], size=11.5, color=INK)
     d.notes(s, f"{n} 次空天区观测，{asx['years'][0]}–{asx['years'][-1]} 年，在官方好时间内：out/report/stage_v11/assess.json、curves.json、time.json（scripts/report/stage_figures.py）。"
-               f"官方模型平均 {ol['mean']:+.2f}%，本模型平均 {ul['mean']:+.2f}%（模型给低）。可用时间：有服务器输出的 {srv['observations']} 次观测；全部 {tm['observations']} 次空天区按本模型自己的好时间判据是 {tm['ratio_of_sums']:.2f} 倍。")
+               f"26–100 keV 官方模型平均 {ol['mean']:+.2f}%，本模型平均 {ul['mean']:+.2f}%；100–250 keV 官方 {oh['mean']:+.2f} ± {oh['error_of_mean']:.2f}%，本模型 {uh['mean']:+.2f} ± {uh['error_of_mean']:.2f}%（正号是模型给低）。102–154 和 154–258 keV 分开看：官方弥散 {asx['official_h1']['sd']:.1f}% 和 {asx['official_h2']['sd']:.1f}%，本模型 {asx['ours_h1']['sd']:.1f}% 和 {asx['ours_h2']['sd']:.1f}%。可用时间：有服务器输出的 {srv['observations']} 次观测；全部 {tm['observations']} 次空天区按本模型自己的好时间判据是 {tm['ratio_of_sums']:.2f} 倍。")
 
     # ---------------------------------------------------------------- 3 spectra
     s = new("能谱直接对比：三次典型观测，官方好时间内")
